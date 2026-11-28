@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Task Manager
 
-## Getting Started
+Notion で行っていたタスク管理を置き換える、個人用のタスク管理アプリ。
+1名利用・ローカル専用。Salesforce 構築案件の依頼、確認、対応記録の管理を想定している。
 
-First, run the development server:
+> 状態：開発中（M1 完了）。実在の顧客名・業務データは含まない（サンプルデータのみ）。
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## 解決したい課題
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+共用の Notion では、プロジェクトごとに分けて見られず、依頼の確認や過去の対応も追いにくかった。
+課題と設計の詳細は [要件定義書](docs/requirements.md) にまとめている。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 技術
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Next.js（App Router）/ TypeScript / Route Handler / SQLite / Prisma 7 / Tailwind CSS / Vitest / ESLint / Prettier
 
-## Learn More
+設計判断は [ADR](docs/adr/README.md) に、データ設計は [ER 図](docs/er.md)、画面設計は [画面設計](docs/screens.md) に記録している。
 
-To learn more about Next.js, take a look at the following resources:
+## セットアップ
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Node.js 24（LTS）が必要。
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+    npm install
+    copy .env.example .env
+    npx prisma generate
+    npx prisma migrate deploy
+    npx prisma db seed
+    npm run dev
 
-## Deploy on Vercel
+http://localhost:3000/tasks を開く。
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 開発状況
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [x] M0 準備
+- [x] M1 タスクの登録と一覧
+- [ ] M2 以降（要件定義書 8.3 を参照）
