@@ -1,0 +1,126 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+
+type Option = { id: number; name: string };
+
+type Props = {
+  onCreated: () => void;
+};
+
+export default function TaskForm({ onCreated }: Props) {
+  const [projects, setProjects] = useState<Option[]>([]);
+  const [people, setPeople] = useState<Option[]>([]);
+  const [title, setTitle] = useState("");
+  const [projectId, setProjectId] = useState("");
+  const [assigneeId, setAssigneeId] = useState(""); // 空のとき = 自分（API の初期値）
+  const [dueDate, setDueDate] = useState("");
+  const [error, setError] = useState("");
+
+  // 選択肢（プロジェクトと人）を、最初に1回だけ読み込む
+  useEffect(() => {
+    async function loadOptions() {
+      const [p, q] = await Promise.all([
+        fetch("/api/projects?status=IN_PROGRESS"),
+        fetch("/api/people"),
+      ]);
+      setProjects(await p.json());
+      setPeople(await q.json());
+    }
+    loadOptions();
+  }, []);
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+
+    // TODO: 送るデータを作る
+    const payload: Record<string, unknown> = {
+      title,
+      projectId: Number(projectId),
+    };
+    if (assigneeId !== "") {
+      payload.assigneeId = Number(assigneeId);
+    }
+    if (dueDate !== "") {
+      payload.dueDate = dueDate;
+    }
+
+    // TODO: fetch で POST する
+    const res = await fetch("/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    // TODO: 失敗したら error に入れて終了。成功したら入力欄を空にして onCreated() を呼ぶ
+    if (!res.ok) {
+      const result = await res.json();
+      setError(result.error ?? "登録に失敗しました");
+      return;
+    } else {
+      setTitle("");
+      setProjectId("");
+      setAssigneeId("");
+      setDueDate("");
+      onCreated();
+    }
+  }
+
+  const inputClass = "rounded border bg-white px-2 py-1 text-black";
+
+  return (
+    <div className="mb-6">
+      <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
+        <input
+          className={inputClass}
+          placeholder="タイトル"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+
+        <select
+          className={inputClass}
+          value={projectId}
+          onChange={(e) => setProjectId(e.target.value)}
+        >
+          <option value="">プロジェクトを選択</option>
+          {projects.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          className={inputClass}
+          value={assigneeId}
+          onChange={(e) => setAssigneeId(e.target.value)}
+        >
+          <option value="">担当者：自分</option>
+          {people.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+
+        <input
+          className={inputClass}
+          type="date"
+          value={dueDate}
+          onChange={(e) => setDueDate(e.target.value)}
+        />
+
+        <button
+          type="submit"
+          className="rounded bg-blue-600 px-4 py-1 text-white"
+        >
+          登録
+        </button>
+      </form>
+
+      {error && <p className="mt-2 text-red-500">{error}</p>}
+    </div>
+  );
+}

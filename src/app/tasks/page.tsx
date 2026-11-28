@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import TaskForm from "./TaskForm";
 
 type TaskRow = {
   id: number;
@@ -13,6 +14,7 @@ type TaskRow = {
 export default function TasksPage() {
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     async function load() {
@@ -22,7 +24,7 @@ export default function TasksPage() {
       setLoading(false);
     }
     load();
-  }, []);
+  }, [reloadKey]);
 
   if (loading) {
     return <p className="p-8">読み込み中…</p>;
@@ -31,6 +33,9 @@ export default function TasksPage() {
   return (
     <main className="p-8">
       <h1 className="mb-4 text-2xl font-bold">タスク一覧</h1>
+
+      <TaskForm onCreated={() => setReloadKey((k) => k + 1)} />
+
       <table className="w-full text-left">
         <thead>
           <tr className="border-b">
