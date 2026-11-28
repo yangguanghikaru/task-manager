@@ -41,12 +41,44 @@ export async function POST(request: Request) {
     );
   }
 
+  // --- 担当者 ---
+  let assigneeId: number;
+
+  if (data.assigneeId === undefined) {
+    // 指定なし：自分（isMe の人）を使う
+    const me = await prisma.person.findFirst({ where: { isMe: true } });
+    if (me === null) {
+      return Response.json(
+        { error: "自分（isMe）の人が登録されていません" },
+        { status: 500 },
+      );
+    }
+    assigneeId = me.id;
+  } else {
+    // 指定あり：整数か確認 → 存在するか確認
+    const raw = data.assigneeId;
+    if (typeof raw !== "number" || !Number.isInteger(raw)) {
+      return Response.json(
+        { error: "assigneeId は整数で指定してください" },
+        { status: 400 },
+      );
+    }
+    const assignee = await prisma.person.findUnique({ where: { id: raw } });
+    if (assignee === null) {
+      return Response.json(
+        { error: "指定された担当者が存在しません" },
+        { status: 400 },
+      );
+    }
+    assigneeId = assignee.id;
+  }
+
   // --- 作成 ---
   const task = await prisma.task.create({
     data: {
       title,
       projectId,
-      assigneeId: me.id,
+      assigneeId,
       kind: TaskKind.NEW,
     },
     include: { project: true, assignee: true },
