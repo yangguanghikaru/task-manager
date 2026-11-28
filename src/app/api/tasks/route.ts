@@ -9,6 +9,25 @@ function parseOptionalDate(value: unknown): string | null | undefined {
   return value;
 }
 
+import { TaskStatus } from "@/generated/prisma/client";
+// （TaskKind と一緒に、1行にまとめて書いても構いません）
+
+export async function GET(request: Request) {
+  const includeCompleted =
+    new URL(request.url).searchParams.get("includeCompleted") === "true";
+
+  const tasks = await prisma.task.findMany({
+    where: includeCompleted ? {} : { status: { not: TaskStatus.FINISHED } },
+    orderBy: [
+      { dueDate: { sort: "asc", nulls: "last" } },
+      { createdAt: "desc" },
+    ],
+    include: { project: true, assignee: true, requester: true },
+  });
+
+  return Response.json(tasks);
+}
+
 export async function POST(request: Request) {
   let body: unknown;
   try {
