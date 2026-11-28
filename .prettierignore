@@ -1,5 +1,6 @@
 node_modules
 .next
 package-lock.json
-prisma/*.db
+*.db
+*.db-journal
 src/generated

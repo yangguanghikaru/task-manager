@@ -18,3 +18,4 @@
 | [012](012-local-attachment-storage.md)       | 添付はローカルのフォルダに保存し、DB にはパスのみ持つ        | 採用       |
 | [013](013-prisma-7-pinned.md)                | Prisma は 7 系に固定する                                     | 採用       |
 | [014](014-defer-priority-field.md)           | 優先度の項目を MVP から外す                                  | 採用       |
+| [015](015-date-as-string.md)                 | 日付だけの項目は "YYYY-MM-DD" の文字列で持つ                 | 採用       |
