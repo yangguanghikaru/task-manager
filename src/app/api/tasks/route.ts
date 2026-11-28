@@ -1,5 +1,13 @@
 import { prisma } from "@/lib/prisma";
 import { TaskKind } from "@/generated/prisma/client";
+import { isValidDateString } from "@/lib/date";
+
+// 任意の日付項目：未指定なら null、不正なら undefined（エラー）を返す
+function parseOptionalDate(value: unknown): string | null | undefined {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string" || !isValidDateString(value)) return undefined;
+  return value;
+}
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -29,15 +37,6 @@ export async function POST(request: Request) {
     return Response.json(
       { error: "指定されたプロジェクトが存在しません" },
       { status: 400 },
-    );
-  }
-
-  // --- 担当者の初期値（isMe の人） ---
-  const me = await prisma.person.findFirst({ where: { isMe: true } });
-  if (me === null) {
-    return Response.json(
-      { error: "自分（isMe）の人が登録されていません" },
-      { status: 500 },
     );
   }
 
@@ -112,6 +111,37 @@ export async function POST(request: Request) {
     kind = raw as TaskKind;
   }
 
+  // --- 日付 ---
+  const requestedDate = parseOptionalDate(data.requestedDate);
+  const dueDate = parseOptionalDate(data.dueDate);
+  const followUpDate = parseOptionalDate(data.followUpDate);
+
+  if (
+    requestedDate === undefined ||
+    dueDate === undefined ||
+    followUpDate === undefined
+  ) {
+    return Response.json(
+      { error: "日付は YYYY-MM-DD の形式で、実在する日付を指定してください" },
+      { status: 400 },
+    );
+  }
+
+  // --- 依頼元URL（任意） ---
+  let sourceUrl: string | null = null;
+
+  if (data.sourceUrl !== undefined && data.sourceUrl !== null) {
+    const raw = data.sourceUrl;
+    if (typeof raw !== "string") {
+      return Response.json(
+        { error: "sourceUrl は文字列で指定してください" },
+        { status: 400 },
+      );
+    }
+    const trimmed = raw.trim();
+    sourceUrl = trimmed === "" ? null : trimmed;
+  }
+
   // --- 作成 ---
   const task = await prisma.task.create({
     data: {
@@ -120,6 +150,10 @@ export async function POST(request: Request) {
       assigneeId,
       requesterId,
       kind,
+      requestedDate,
+      dueDate,
+      followUpDate,
+      sourceUrl,
     },
     include: { project: true, assignee: true, requester: true },
   });
