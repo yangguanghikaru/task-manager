@@ -4,7 +4,10 @@ import { ProjectStatus } from "@/generated/prisma/client";
 export async function GET(request: Request) {
   const status = new URL(request.url).searchParams.get("status");
 
-  if (status !== null && !(status in ProjectStatus)) {
+  if (
+    status !== null &&
+    !Object.values(ProjectStatus).includes(status as ProjectStatus)
+  ) {
     return Response.json({ error: "status が不正です" }, { status: 400 });
   }
 

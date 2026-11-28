@@ -73,15 +73,55 @@ export async function POST(request: Request) {
     assigneeId = assignee.id;
   }
 
+  // --- 依頼者（任意） ---
+  let requesterId: number | null = null;
+
+  if (data.requesterId !== undefined && data.requesterId !== null) {
+    // 整数か確認 → その人が存在するか確認 → requesterId に入れる
+    const raw = data.requesterId;
+    if (typeof raw !== "number" || !Number.isInteger(raw)) {
+      return Response.json(
+        { error: "requesterId は整数で指定してください" },
+        { status: 400 },
+      );
+    }
+    const requester = await prisma.person.findUnique({ where: { id: raw } });
+    if (requester === null) {
+      return Response.json(
+        { error: "指定された依頼者が存在しません" },
+        { status: 400 },
+      );
+    }
+    requesterId = requester.id;
+  }
+
+  // --- 種類 ---
+  let kind: TaskKind = TaskKind.NEW;
+
+  if (data.kind !== undefined) {
+    const raw = data.kind;
+    if (
+      typeof raw !== "string" ||
+      !Object.values(TaskKind).includes(raw as TaskKind)
+    ) {
+      return Response.json(
+        { error: "kind は NEW / FIX / RESEARCH のどれかで指定してください" },
+        { status: 400 },
+      );
+    }
+    kind = raw as TaskKind;
+  }
+
   // --- 作成 ---
   const task = await prisma.task.create({
     data: {
       title,
       projectId,
       assigneeId,
-      kind: TaskKind.NEW,
+      requesterId,
+      kind,
     },
-    include: { project: true, assignee: true },
+    include: { project: true, assignee: true, requester: true },
   });
 
   return Response.json(task, { status: 201 });
