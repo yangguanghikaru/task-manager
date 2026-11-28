@@ -224,20 +224,21 @@ MVPの画面は6つとする。タスクの詳細は一覧の横のパネルに�
 
 APIはリソース単位のREST形式とする。
 
-| メソッド             | パス                            | 用途                                             |
-| -------------------- | ------------------------------- | ------------------------------------------------ |
-| GET / POST           | `/api/projects`                 | プロジェクトの一覧・登録                         |
-| PATCH                | `/api/projects/[id]`            | プロジェクトの更新                               |
-| GET / POST           | `/api/tasks`                    | タスクの一覧（絞り込み条件はクエリで指定）・登録 |
-| GET / PATCH / DELETE | `/api/tasks/[id]`               | タスクの取得・更新・削除                         |
-| GET / POST           | `/api/tasks/[id]/records`       | 対応記録の一覧・登録                             |
-| PATCH / DELETE       | `/api/records/[id]`             | 対応記録の更新・削除                             |
-| POST                 | `/api/records/[id]/attachments` | 添付のアップロード                               |
-| GET                  | `/api/attachments/[id]`         | 添付ファイルの取得                               |
-| GET                  | `/api/search?q=`                | 全文検索                                         |
-| GET                  | `/api/report`                   | 未報告の完了タスクを依頼者別に取得               |
-| POST                 | `/api/report/mark-reported`     | 指定したタスクを報告済みにする                   |
-| GET / POST           | `/api/people`、`/api/tags`      | 人・技術タグの一覧・登録                         |
+| メソッド             | パス                                 | 用途                                             |
+| -------------------- | ------------------------------------ | ------------------------------------------------ |
+| GET / POST           | `/api/projects`                      | プロジェクトの一覧・登録                         |
+| PATCH                | `/api/projects/[id]`                 | プロジェクトの更新                               |
+| GET / POST           | `/api/tasks`                         | タスクの一覧（絞り込み条件はクエリで指定）・登録 |
+| GET / PATCH / DELETE | `/api/tasks/[id]`                    | タスクの取得・更新・削除                         |
+| GET / POST           | `/api/tasks/[id]/records`            | 対応記録の一覧・登録                             |
+| PATCH / DELETE       | `/api/records/[id]`                  | 対応記録の更新・削除                             |
+| POST                 | `/api/records/[id]/attachments`      | 添付のアップロード                               |
+| GET                  | `/api/attachments/[id]`              | 添付ファイルの取得                               |
+| GET                  | `/api/search?q=`                     | 全文検索                                         |
+| GET                  | `/api/report`                        | 未報告の完了タスクを依頼者別に取得               |
+| POST                 | `/api/report/mark-reported`          | 指定したタスクを報告済みにする                   |
+| GET / POST           | `/api/people`、`/api/tags`           | 人・技術タグの一覧・登録                         |
+| PATCH                | `/api/people/[id]`、`/api/tags/[id]` | 人・技術タグの更新（名前など）                   |
 
 ### 8.3 開発順序
 
