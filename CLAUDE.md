@@ -41,3 +41,10 @@ Next.js 16（App Router）+ TypeScript / Route Handler / SQLite / Prisma **7系*
 - 完了を報告する前に、`npm run lint` と `npm run format:check`（テストがあれば `npm test` も）を通す。
 - 作業のあと、`docs/dev-log/YYYY-MM-DD.md` に作業メモを追記する。形式は次のとおり。
   - やったこと／変更したファイル／判断と理由／未解決・気になった点／次にやること
+
+## Git の操作
+
+- 実行してよいのは、変更を伴わない確認用のコマンドだけ：git status、git diff、git log
+  - git diff と git log は --no-pager をつけて実行する
+- 次のコマンドは実行しない：git add、commit、push、reset、restore、checkout、stash、rebase
+- 作業の報告の最後に、git status と git --no-pager diff --stat の出力を、加工せずにコードブロックで貼る
