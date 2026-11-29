@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { TaskKind } from "@/generated/prisma/client";
-import { isValidDateString } from "@/lib/date";
+import { isValidDateString, MIN_YEAR } from "@/lib/date";
 
 // 任意の日付項目：未指定なら null、不正なら undefined（エラー）を返す
 function parseOptionalDate(value: unknown): string | null | undefined {
@@ -141,7 +141,9 @@ export async function POST(request: Request) {
     followUpDate === undefined
   ) {
     return Response.json(
-      { error: "日付は YYYY-MM-DD の形式で、実在する日付を指定してください" },
+      {
+        error: `日付は YYYY-MM-DD の形式で、${MIN_YEAR}年以降の実在する日付を指定してください`,
+      },
       { status: 400 },
     );
   }

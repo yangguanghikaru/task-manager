@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { MIN_YEAR } from "@/lib/date";
+
+// 日付入力で選べる最小の日付（例："2000-01-01"）。API の入力チェックと同じ下限にする
+const MIN_DATE = `${MIN_YEAR}-01-01`;
 
 type Option = { id: number; name: string };
 
@@ -108,6 +112,7 @@ export default function TaskForm({ onCreated }: Props) {
         <input
           className={inputClass}
           type="date"
+          min={MIN_DATE}
           value={dueDate}
           onChange={(e) => setDueDate(e.target.value)}
         />
