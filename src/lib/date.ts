@@ -54,3 +54,18 @@ export function getEndOfWeek(today: string): string {
   date.setUTCDate(date.getUTCDate() + daysUntilSunday);
   return date.toISOString().slice(0, 10);
 }
+
+/**
+ * date に days 日を足した日付を "YYYY-MM-DD" で返す（days が負なら引く）。
+ *
+ * 前提：date は正しい日付の文字列（isValidDateString が true になるもの）。
+ * この関数では入力チェックをしない。
+ *
+ * getEndOfWeek と同じく、日付を UTC の0時として扱い、setUTCDate() だけで計算するので、
+ * 実行環境のタイムゾーンに依存しない。月末・年末・うるう年の繰り上がりは、Date が自動で行う。
+ */
+export function addDays(date: string, days: number): string {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}

@@ -126,11 +126,11 @@ describe("classifyTodayTasks", () => {
     });
   });
 
-  it("toConfirm は「確認する日」の古い順に並ぶ（確認日と、期日での代用が混ざる）", () => {
+  it("toConfirm は「確認する日」の古い順に並ぶ（入力した確認日と、期日から計算した日が混ざる）", () => {
     const byFollowUp1130 = task(1, OTHER, "2026-11-25", "2026-11-30"); // 確認日 11-30（期日は見ない）
-    const byDue1128 = task(2, OTHER, "2026-11-28", null); // 期日で代用 11-28
+    const byDue1128 = task(2, OTHER, "2026-11-28", null); // 期日の7日前 → 11-21
     const byFollowUp1202 = task(3, OTHER, null, "2026-12-02"); // 確認日 12-02
-    const byDue1201 = task(4, OTHER, "2026-12-01", null); // 期日で代用 12-01
+    const byDue1201 = task(4, OTHER, "2026-12-01", null); // 期日の7日前 → 11-24
     const buckets = classifyTodayTasks(
       [byFollowUp1130, byDue1128, byFollowUp1202, byDue1201],
       ME,
@@ -138,10 +138,27 @@ describe("classifyTodayTasks", () => {
     );
     expect(buckets.toConfirm).toEqual([
       byDue1128,
-      byFollowUp1130,
       byDue1201,
+      byFollowUp1130,
       byFollowUp1202,
     ]);
+  });
+
+  describe("確認日が空なら、期日の7日前で判定する（今日 2026-11-29、担当は他人）", () => {
+    const today = "2026-11-29";
+    it.each([
+      { dueDate: "2026-12-06", expected: ["toConfirm"], note: "7日前が今日" },
+      { dueDate: "2026-12-07", expected: [], note: "7日前が明日" },
+      {
+        dueDate: "2026-11-28",
+        expected: ["toConfirm"],
+        note: "期日が過ぎている",
+      },
+    ])("期日 $dueDate（$note）→ $expected", ({ dueDate, expected }) => {
+      const input = task(1, OTHER, dueDate, null);
+      const buckets = classifyTodayTasks([input], ME, today);
+      expect(bucketsContaining(buckets, input)).toEqual(expected);
+    });
   });
 
   it.each(["IN_PROGRESS", "PENDING_CONFIRMATION"] as const)(
@@ -168,26 +185,58 @@ describe("classifyTodayTasks", () => {
 
 describe("getConfirmDate", () => {
   it.each([
+    // 既存のケース（ADR-016 に合わせて期待値を変更）
     {
       note: "確認日だけある → 確認日",
       dueDate: null,
       followUpDate: "2026-12-01",
-      expected: { source: "followUpDate", date: "2026-12-01" },
+      expected: { source: "followUp", date: "2026-12-01" },
     },
     {
-      note: "期日だけある → 期日で代用",
+      note: "期日だけある → 期日の7日前",
       dueDate: "2026-12-01",
       followUpDate: null,
-      expected: { source: "dueDate", date: "2026-12-01" },
+      expected: { source: "auto", date: "2026-11-24" },
     },
     {
       note: "両方ある → 確認日（期日は見ない）",
       dueDate: "2026-11-25",
       followUpDate: "2026-12-01",
-      expected: { source: "followUpDate", date: "2026-12-01" },
+      expected: { source: "followUp", date: "2026-12-01" },
     },
     {
       note: "両方ない → null",
+      dueDate: null,
+      followUpDate: null,
+      expected: null,
+    },
+    // ADR-016 の仕様のケース
+    {
+      note: "確認日 12-01・期日なし → 確認日",
+      dueDate: null,
+      followUpDate: "2026-12-01",
+      expected: { source: "followUp", date: "2026-12-01" },
+    },
+    {
+      note: "確認日なし・期日 12-08 → 期日の7日前",
+      dueDate: "2026-12-08",
+      followUpDate: null,
+      expected: { source: "auto", date: "2026-12-01" },
+    },
+    {
+      note: "確認日 12-05・期日 12-08 → 確認日",
+      dueDate: "2026-12-08",
+      followUpDate: "2026-12-05",
+      expected: { source: "followUp", date: "2026-12-05" },
+    },
+    {
+      note: "確認日 12-10・期日 12-08 → 期日より後でも確認日",
+      dueDate: "2026-12-08",
+      followUpDate: "2026-12-10",
+      expected: { source: "followUp", date: "2026-12-10" },
+    },
+    {
+      note: "両方なし → null（仕様のケース）",
       dueDate: null,
       followUpDate: null,
       expected: null,

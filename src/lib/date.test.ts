@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getEndOfWeek, getTodayInTokyo, isValidDateString } from "@/lib/date";
+import {
+  addDays,
+  getEndOfWeek,
+  getTodayInTokyo,
+  isValidDateString,
+} from "@/lib/date";
 
 describe("isValidDateString", () => {
   it.each([
@@ -74,5 +79,43 @@ describe("getEndOfWeek", () => {
     },
   ])("$note（$today）→ $expected", ({ today, expected }) => {
     expect(getEndOfWeek(today)).toBe(expected);
+  });
+});
+
+describe("addDays", () => {
+  it.each([
+    {
+      date: "2026-12-08",
+      days: -7,
+      expected: "2026-12-01",
+      note: "同じ月の中",
+    },
+    {
+      date: "2026-12-03",
+      days: -7,
+      expected: "2026-11-26",
+      note: "月をまたぐ",
+    },
+    {
+      date: "2027-01-05",
+      days: -7,
+      expected: "2026-12-29",
+      note: "年をまたぐ",
+    },
+    {
+      date: "2028-03-05",
+      days: -7,
+      expected: "2028-02-27",
+      note: "うるう年の2月をまたぐ",
+    },
+    {
+      date: "2027-03-05",
+      days: -7,
+      expected: "2027-02-26",
+      note: "うるう年でない2月をまたぐ",
+    },
+    { date: "2026-11-29", days: 0, expected: "2026-11-29", note: "0日" },
+  ])("$note（$date, $days）→ $expected", ({ date, days, expected }) => {
+    expect(addDays(date, days)).toBe(expected);
   });
 });

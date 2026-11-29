@@ -1,4 +1,7 @@
-import { getEndOfWeek } from "@/lib/date";
+import { addDays, getEndOfWeek } from "@/lib/date";
+
+// 確認日が空のとき、期日の何日前を「確認する日」にするか（ADR-016）。使いながら調整する
+export const FOLLOW_UP_LEAD_DAYS = 7;
 
 // TaskStatus（schema.prisma）と同じ値。Prisma の型は import せず、ここで定義する
 export type TodayTaskStatus =
@@ -35,26 +38,31 @@ function byDateThenId<T extends TodayTaskInput>(
   };
 }
 
-// 「確認する日」と、それが確認日・期日のどちらから来たか
+// 「確認する日」と、それが入力した確認日か、自動で計算した日か
 export type ConfirmDate = {
-  source: "followUpDate" | "dueDate";
+  source: "followUp" | "auto"; // followUp：入力した確認日／auto：期日から計算した日
   date: string; // "YYYY-MM-DD"
 };
 
 /**
- * 依頼の確認で使う「確認する日」を返す。確認日があれば確認日、なければ期日。
- * どちらもなければ null。
+ * 依頼の確認で使う「確認する日」を返す（ADR-016）。
+ * - 確認日が入力されていれば、確認日（期日は見ない。期日より後でも、入力した値を使う）
+ * - 確認日が空で期日があれば、期日の FOLLOW_UP_LEAD_DAYS 日前（表示のたびに計算し、保存しない）
+ * - どちらもなければ null
  * 振り分け・並べ替え（classifyTodayTasks）と、画面のラベル表示の両方で使い、
- * 「確認日がなければ期日」の考え方を1か所にまとめる。
+ * 「確認する日」の考え方を1か所にまとめる。
  */
 export function getConfirmDate(
   task: Pick<TodayTaskInput, "dueDate" | "followUpDate">,
 ): ConfirmDate | null {
   if (task.followUpDate !== null) {
-    return { source: "followUpDate", date: task.followUpDate };
+    return { source: "followUp", date: task.followUpDate };
   }
   if (task.dueDate !== null) {
-    return { source: "dueDate", date: task.dueDate };
+    return {
+      source: "auto",
+      date: addDays(task.dueDate, -FOLLOW_UP_LEAD_DAYS),
+    };
   }
   return null;
 }

@@ -19,3 +19,4 @@
 | [013](013-prisma-7-pinned.md)                | Prisma は 7 系に固定する                                     | 採用       |
 | [014](014-defer-priority-field.md)           | 優先度の項目を MVP から外す                                  | 採用       |
 | [015](015-date-as-string.md)                 | 日付だけの項目は "YYYY-MM-DD" の文字列で持つ                 | 採用       |
+| [016](016-auto-follow-up-date.md)            | 確認日が空なら、期日の7日前を表示のたびに計算する            | 採用       |

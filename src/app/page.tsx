@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getTodayInTokyo } from "@/lib/date";
 import {
   classifyTodayTasks,
+  FOLLOW_UP_LEAD_DAYS,
   getConfirmDate,
   type TodayBuckets,
   type TodayTaskStatus,
@@ -150,8 +151,9 @@ function ConfirmBox({ title, tasks }: { title: string; tasks: TaskFromApi[] }) {
                 <span className="ml-2">{task.assignee.name}</span>
                 {confirm !== null && (
                   <span className="ml-2">
-                    {confirm.source === "followUpDate" ? "確認日" : "期日"}{" "}
-                    {confirm.date}
+                    確認日 {confirm.date}
+                    {confirm.source === "auto" &&
+                      `（期日の${FOLLOW_UP_LEAD_DAYS}日前）`}
                   </span>
                 )}
               </li>
