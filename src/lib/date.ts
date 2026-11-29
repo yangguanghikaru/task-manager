@@ -21,3 +21,36 @@ export function isValidDateString(s: string): boolean {
   // 3. 実在する日付か確認（2026-02-30 は、変換すると 2026-03-02 になり、一致しない）
   return date.toISOString().slice(0, 10) === s;
 }
+
+// 日本時間（UTC+9）と UTC の差（ミリ秒）
+const TOKYO_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+/**
+ * now を日本時間に直した日付を "YYYY-MM-DD" で返す。
+ *
+ * 計算方法：UTC の時刻に9時間を足し、UTC として日付を取り出す。
+ * 日本には夏時間がなく、時差は常に +9 時間なので、この足し算で正しく求められる。
+ * getDate() などの、実行環境のタイムゾーンに依存するメソッドを使わないため、
+ * どの PC・サーバーで実行しても同じ結果になる。
+ */
+export function getTodayInTokyo(now: Date): string {
+  return new Date(now.getTime() + TOKYO_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * today を含む週（月曜〜日曜）の、日曜日を "YYYY-MM-DD" で返す。
+ * today が日曜日のときは、today 自身を返す。
+ *
+ * 前提：today は正しい日付の文字列（isValidDateString が true になるもの）。
+ * この関数では入力チェックをしない。
+ *
+ * 日付を UTC の0時として扱い、getUTCDay() と setUTCDate() だけで計算するので、
+ * 実行環境のタイムゾーンに依存しない。
+ */
+export function getEndOfWeek(today: string): string {
+  const date = new Date(today + "T00:00:00Z");
+  const dayOfWeek = date.getUTCDay(); // 0 = 日曜、1 = 月曜、…、6 = 土曜
+  const daysUntilSunday = (7 - dayOfWeek) % 7; // 日曜なら 0
+  date.setUTCDate(date.getUTCDate() + daysUntilSunday);
+  return date.toISOString().slice(0, 10);
+}

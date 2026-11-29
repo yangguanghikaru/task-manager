@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidDateString } from "@/lib/date";
+import { getEndOfWeek, getTodayInTokyo, isValidDateString } from "@/lib/date";
 
 describe("isValidDateString", () => {
   it.each([
@@ -34,5 +34,45 @@ describe("isValidDateString", () => {
     { input: "2000-01-01", expected: true, note: "年の下限ちょうど" },
   ])("$note（$input）→ $expected", ({ input, expected }) => {
     expect(isValidDateString(input)).toBe(expected);
+  });
+});
+
+describe("getTodayInTokyo", () => {
+  it.each([
+    {
+      now: "2026-11-29T14:59:59Z",
+      expected: "2026-11-29",
+      note: "日本時間 23:59:59",
+    },
+    {
+      now: "2026-11-29T15:00:00Z",
+      expected: "2026-11-30",
+      note: "日本時間 0:00 で日付が変わる",
+    },
+    { now: "2026-11-30T15:00:00Z", expected: "2026-12-01", note: "月をまたぐ" },
+    { now: "2026-12-31T15:00:00Z", expected: "2027-01-01", note: "年をまたぐ" },
+    {
+      now: "2028-02-28T15:00:00Z",
+      expected: "2028-02-29",
+      note: "うるう年の2月29日",
+    },
+  ])("$note（$now）→ $expected", ({ now, expected }) => {
+    expect(getTodayInTokyo(new Date(now))).toBe(expected);
+  });
+});
+
+describe("getEndOfWeek", () => {
+  it.each([
+    { today: "2026-11-30", expected: "2026-12-06", note: "月曜" },
+    { today: "2026-12-05", expected: "2026-12-06", note: "土曜" },
+    { today: "2026-12-06", expected: "2026-12-06", note: "日曜は自分自身" },
+    { today: "2026-12-31", expected: "2027-01-03", note: "木曜・年をまたぐ" },
+    {
+      today: "2028-02-28",
+      expected: "2028-03-05",
+      note: "月曜・うるう年の2月をまたぐ",
+    },
+  ])("$note（$today）→ $expected", ({ today, expected }) => {
+    expect(getEndOfWeek(today)).toBe(expected);
   });
 });
