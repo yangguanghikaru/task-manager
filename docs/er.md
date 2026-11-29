@@ -14,30 +14,37 @@ erDiagram
 
   Project {
     Int id PK
-    String name
-    String phase
-    String plName
-    String status
+    String name UK
+    ProjectPhase phase
+    String plName "任意"
+    ProjectStatus status
+    DateTime createdAt
+    DateTime updatedAt
   }
   Person {
     Int id PK
-    String name
+    String name UK
     Boolean isMe
+    DateTime createdAt
+    DateTime updatedAt
   }
   Task {
     Int id PK
     String title
     Int projectId FK
+    TaskStatus status
     Int assigneeId FK
-    Int requesterId FK
-    Int fixOfId FK
-    String status
-    String kind
-    DateTime dueDate
-    DateTime followUpDate
-    String sourceUrl
+    Int requesterId FK "任意"
+    String requestedDate "任意・YYYY-MM-DD"
+    String dueDate "任意・YYYY-MM-DD"
+    String followUpDate "任意・YYYY-MM-DD"
+    TaskKind kind
+    Int fixOfId FK "任意・M3で追加"
+    String sourceUrl "任意"
     Boolean reported
-    DateTime completedAt
+    DateTime completedAt "任意"
+    DateTime createdAt
+    DateTime updatedAt
   }
   Record {
     Int id PK
@@ -58,3 +65,8 @@ erDiagram
     String name
   }
 ```
+
+- この図は完成形（M3 以降の予定を含む）である。M1 時点で実装済みのモデルは Project・Person・Task（fixOfId を除く）。Record・Attachment・Tag・fixOfId は M3〜M5 で追加する。
+- 「任意」と書いた項目は省略できる（null を許す）。それ以外は必須。UK は重複を許さない項目。
+- 日付だけの項目（requestedDate・dueDate・followUpDate）は "YYYY-MM-DD" 形式の文字列で持つ（ADR-015）。
+- ProjectPhase・ProjectStatus・TaskStatus・TaskKind は選択肢（enum）。値は `prisma/schema.prisma` を参照。
