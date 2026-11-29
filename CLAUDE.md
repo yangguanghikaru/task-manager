@@ -48,3 +48,8 @@ Next.js 16（App Router）+ TypeScript / Route Handler / SQLite / Prisma **7系*
   - git diff と git log は --no-pager をつけて実行する
 - 次のコマンドは実行しない：git add、commit、push、reset、restore、checkout、stash、rebase
 - 作業の報告の最後に、git status と git --no-pager diff --stat の出力を、加工せずにコードブロックで貼る
+
+## ビルド
+
+- npm run build は、開発サーバー（npm run dev）と同じ .next フォルダーを使う。開発サーバーが動いている間に実行すると、開発サーバーが不安定になる
+- build が必要なときは、実行する前に作者へ「開発サーバーを止めてください」と依頼し、止めたという返事を待ってから実行する

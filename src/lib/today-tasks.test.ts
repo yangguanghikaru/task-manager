@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyTodayTasks,
+  getConfirmDate,
   type TodayBuckets,
   type TodayTaskInput,
 } from "@/lib/today-tasks";
@@ -162,5 +163,36 @@ describe("classifyTodayTasks", () => {
     expect(buckets.thisWeek).toEqual([]);
     expect(buckets.today).toEqual([dueToday]);
     expect(bucketsContaining(buckets, dueNextMonday)).toEqual([]);
+  });
+});
+
+describe("getConfirmDate", () => {
+  it.each([
+    {
+      note: "確認日だけある → 確認日",
+      dueDate: null,
+      followUpDate: "2026-12-01",
+      expected: { source: "followUpDate", date: "2026-12-01" },
+    },
+    {
+      note: "期日だけある → 期日で代用",
+      dueDate: "2026-12-01",
+      followUpDate: null,
+      expected: { source: "dueDate", date: "2026-12-01" },
+    },
+    {
+      note: "両方ある → 確認日（期日は見ない）",
+      dueDate: "2026-11-25",
+      followUpDate: "2026-12-01",
+      expected: { source: "followUpDate", date: "2026-12-01" },
+    },
+    {
+      note: "両方ない → null",
+      dueDate: null,
+      followUpDate: null,
+      expected: null,
+    },
+  ])("$note", ({ dueDate, followUpDate, expected }) => {
+    expect(getConfirmDate({ dueDate, followUpDate })).toEqual(expected);
   });
 });

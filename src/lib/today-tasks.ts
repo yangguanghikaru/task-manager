@@ -35,9 +35,32 @@ function byDateThenId<T extends TodayTaskInput>(
   };
 }
 
-// 依頼の確認で使う「確認する日」：確認日があれば確認日、なければ期日
+// 「確認する日」と、それが確認日・期日のどちらから来たか
+export type ConfirmDate = {
+  source: "followUpDate" | "dueDate";
+  date: string; // "YYYY-MM-DD"
+};
+
+/**
+ * 依頼の確認で使う「確認する日」を返す。確認日があれば確認日、なければ期日。
+ * どちらもなければ null。
+ * 振り分け・並べ替え（classifyTodayTasks）と、画面のラベル表示の両方で使い、
+ * 「確認日がなければ期日」の考え方を1か所にまとめる。
+ */
+export function getConfirmDate(
+  task: Pick<TodayTaskInput, "dueDate" | "followUpDate">,
+): ConfirmDate | null {
+  if (task.followUpDate !== null) {
+    return { source: "followUpDate", date: task.followUpDate };
+  }
+  if (task.dueDate !== null) {
+    return { source: "dueDate", date: task.dueDate };
+  }
+  return null;
+}
+
 function confirmDateOf(task: TodayTaskInput): string | null {
-  return task.followUpDate ?? task.dueDate;
+  return getConfirmDate(task)?.date ?? null;
 }
 
 /**
