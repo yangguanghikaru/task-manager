@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { TaskKind } from "@/generated/prisma/client";
 import { isValidDateString, MIN_YEAR } from "@/lib/date";
+import { isValidDelegatedTaskDates } from "@/lib/task-validation";
 
 // 任意の日付項目：未指定なら null、不正なら undefined（エラー）を返す
 function parseOptionalDate(value: unknown): string | null | undefined {
@@ -60,19 +61,10 @@ export async function POST(request: Request) {
   }
 
   // --- 担当者 ---
-  let assigneeId: number;
+  // 指定なし（null のまま）のときは、あとで自分（isMe の人）を入れる
+  let specifiedAssigneeId: number | null = null;
 
-  if (data.assigneeId === undefined) {
-    // 指定なし：自分（isMe の人）を使う
-    const me = await prisma.person.findFirst({ where: { isMe: true } });
-    if (me === null) {
-      return Response.json(
-        { error: "自分（isMe）の人が登録されていません" },
-        { status: 500 },
-      );
-    }
-    assigneeId = me.id;
-  } else {
+  if (data.assigneeId !== undefined) {
     // 指定あり：整数か確認 → 存在するか確認
     const raw = data.assigneeId;
     if (typeof raw !== "number" || !Number.isInteger(raw)) {
@@ -88,7 +80,7 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    assigneeId = assignee.id;
+    specifiedAssigneeId = assignee.id;
   }
 
   // --- 依頼者（任意） ---
@@ -161,6 +153,36 @@ export async function POST(request: Request) {
     }
     const trimmed = raw.trim();
     sourceUrl = trimmed === "" ? null : trimmed;
+  }
+
+  // --- 自分（isMe の人）の取得 ---
+  // 項目ごとのチェックが終わってから、1回だけ取得する。
+  // 担当者の初期値と、他人に振ったタスクの判定の両方で使う
+  const me = await prisma.person.findFirst({ where: { isMe: true } });
+  if (me === null) {
+    return Response.json(
+      { error: "自分（isMe）の人が登録されていません" },
+      { status: 500 },
+    );
+  }
+  const assigneeId = specifiedAssigneeId ?? me.id;
+
+  // --- 他人に振ったタスクの日付 ---
+  if (
+    !isValidDelegatedTaskDates({
+      assigneeId,
+      meId: me.id,
+      dueDate,
+      followUpDate,
+    })
+  ) {
+    return Response.json(
+      {
+        error:
+          "担当者が自分以外のときは、確認日か期日のどちらかを入力してください",
+      },
+      { status: 400 },
+    );
   }
 
   // --- 作成 ---

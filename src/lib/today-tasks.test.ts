@@ -101,4 +101,66 @@ describe("classifyTodayTasks", () => {
     const buckets = classifyTodayTasks([input], ME, TODAY);
     expect(buckets.overdue[0]).toBe(input);
   });
+
+  describe("日付が同じときは、id の小さい順に並ぶ（id の大きいほうを先に渡す）", () => {
+    it("overdue", () => {
+      const big = task(2, ME, "2026-12-01", null);
+      const small = task(1, ME, "2026-12-01", null);
+      const buckets = classifyTodayTasks([big, small], ME, TODAY);
+      expect(buckets.overdue).toEqual([small, big]);
+    });
+
+    it("thisWeek", () => {
+      const big = task(2, ME, "2026-12-04", null);
+      const small = task(1, ME, "2026-12-04", null);
+      const buckets = classifyTodayTasks([big, small], ME, TODAY);
+      expect(buckets.thisWeek).toEqual([small, big]);
+    });
+
+    it("toConfirm", () => {
+      const big = task(2, OTHER, null, "2026-12-01");
+      const small = task(1, OTHER, null, "2026-12-01");
+      const buckets = classifyTodayTasks([big, small], ME, TODAY);
+      expect(buckets.toConfirm).toEqual([small, big]);
+    });
+  });
+
+  it("toConfirm は「確認する日」の古い順に並ぶ（確認日と、期日での代用が混ざる）", () => {
+    const byFollowUp1130 = task(1, OTHER, "2026-11-25", "2026-11-30"); // 確認日 11-30（期日は見ない）
+    const byDue1128 = task(2, OTHER, "2026-11-28", null); // 期日で代用 11-28
+    const byFollowUp1202 = task(3, OTHER, null, "2026-12-02"); // 確認日 12-02
+    const byDue1201 = task(4, OTHER, "2026-12-01", null); // 期日で代用 12-01
+    const buckets = classifyTodayTasks(
+      [byFollowUp1130, byDue1128, byFollowUp1202, byDue1201],
+      ME,
+      TODAY,
+    );
+    expect(buckets.toConfirm).toEqual([
+      byDue1128,
+      byFollowUp1130,
+      byDue1201,
+      byFollowUp1202,
+    ]);
+  });
+
+  it.each(["IN_PROGRESS", "PENDING_CONFIRMATION"] as const)(
+    "ステータスが %s のタスクも、未完了として振り分けられる",
+    (status) => {
+      const mine = { ...task(1, ME, "2026-12-01", null), status };
+      const delegated = { ...task(2, OTHER, null, "2026-12-01"), status };
+      const buckets = classifyTodayTasks([mine, delegated], ME, TODAY);
+      expect(buckets.overdue).toEqual([mine]);
+      expect(buckets.toConfirm).toEqual([delegated]);
+    },
+  );
+
+  it("今日が日曜日（2026-12-06）のとき、thisWeek は空になる", () => {
+    const sunday = "2026-12-06";
+    const dueToday = task(1, ME, "2026-12-06", null);
+    const dueNextMonday = task(2, ME, "2026-12-07", null);
+    const buckets = classifyTodayTasks([dueToday, dueNextMonday], ME, sunday);
+    expect(buckets.thisWeek).toEqual([]);
+    expect(buckets.today).toEqual([dueToday]);
+    expect(bucketsContaining(buckets, dueNextMonday)).toEqual([]);
+  });
 });

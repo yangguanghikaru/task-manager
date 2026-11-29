@@ -1,0 +1,18 @@
+// タスクの入力チェックのうち、DB を使わずに判定できるもの（Prisma を import しない）
+
+/**
+ * 担当者が自分以外のタスクに、確認日か期日の少なくとも一方があるかを判定する。
+ * 担当者が自分のタスクは、両方とも空でもよい（true を返す）。
+ *
+ * 理由：他人に振ったタスクは、確認日（なければ期日）で S1 の「依頼の確認」に出す。
+ * 両方とも空だと、S1 に一度も出ず、見落としてしまうため（docs/screens.md の S1「前提」）。
+ */
+export function isValidDelegatedTaskDates(input: {
+  assigneeId: number;
+  meId: number;
+  dueDate: string | null;
+  followUpDate: string | null;
+}): boolean {
+  if (input.assigneeId === input.meId) return true;
+  return input.dueDate !== null || input.followUpDate !== null;
+}
