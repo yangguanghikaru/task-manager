@@ -69,3 +69,26 @@ export function addDays(date: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+const WEEKDAYS_JA = "日月火水木金土";
+
+/**
+ * 画面に表示するための日付の文字列を返す。
+ * - date の年が today の年と同じなら "M/D（曜）"（例：12/1（火））
+ * - 違えば "YYYY/M/D（曜）"（例：2027/1/5（火））
+ * - 月と日はゼロ埋めしない。括弧は全角
+ *
+ * 前提：today は getTodayInTokyo の値（"YYYY-MM-DD"）。today の形式はチェックしない。
+ * date が正しい日付でない（isValidDateString が false の）ときは、例外を投げずに date をそのまま返す。
+ *
+ * 曜日は、日付を UTC の0時として扱い getUTCDay() で求めるので、実行環境のタイムゾーンに依存しない。
+ */
+export function formatDateJa(date: string, today: string): string {
+  if (!isValidDateString(date)) return date;
+
+  const [year, month, day] = date.split("-");
+  const weekday = WEEKDAYS_JA[new Date(date + "T00:00:00Z").getUTCDay()];
+  const monthDay = `${Number(month)}/${Number(day)}（${weekday}）`;
+
+  return year === today.slice(0, 4) ? monthDay : `${year}/${monthDay}`;
+}

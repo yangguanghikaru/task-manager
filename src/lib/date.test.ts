@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  formatDateJa,
   getEndOfWeek,
   getTodayInTokyo,
   isValidDateString,
@@ -117,5 +118,75 @@ describe("addDays", () => {
     { date: "2026-11-29", days: 0, expected: "2026-11-29", note: "0日" },
   ])("$note（$date, $days）→ $expected", ({ date, days, expected }) => {
     expect(addDays(date, days)).toBe(expected);
+  });
+});
+
+describe("formatDateJa", () => {
+  it.each([
+    {
+      no: 1,
+      note: "今年（基本）",
+      date: "2026-12-01",
+      today: "2026-12-01",
+      expected: "12/1（火）",
+    },
+    {
+      no: 2,
+      note: "月と日をゼロ埋めしない",
+      date: "2026-01-05",
+      today: "2026-12-01",
+      expected: "1/5（月）",
+    },
+    {
+      no: 3,
+      note: "来年は年を出す",
+      date: "2027-01-05",
+      today: "2026-12-01",
+      expected: "2027/1/5（火）",
+    },
+    {
+      no: 4,
+      note: "去年も年を出す",
+      date: "2025-12-31",
+      today: "2026-01-01",
+      expected: "2025/12/31（水）",
+    },
+    {
+      no: 5,
+      note: "曜日の端（日曜）",
+      date: "2026-12-06",
+      today: "2026-12-01",
+      expected: "12/6（日）",
+    },
+    {
+      no: 6,
+      note: "曜日の端（土曜）",
+      date: "2026-12-05",
+      today: "2026-12-01",
+      expected: "12/5（土）",
+    },
+    {
+      no: 7,
+      note: "うるう日",
+      date: "2028-02-29",
+      today: "2028-01-01",
+      expected: "2/29（火）",
+    },
+    {
+      no: 8,
+      note: "存在しない日はそのまま返す",
+      date: "2026-02-30",
+      today: "2026-12-01",
+      expected: "2026-02-30",
+    },
+    {
+      no: 9,
+      note: "空文字はそのまま返す",
+      date: "",
+      today: "2026-12-01",
+      expected: "",
+    },
+  ])("#$no $note（$date）→ $expected", ({ date, today, expected }) => {
+    expect(formatDateJa(date, today)).toBe(expected);
   });
 });
