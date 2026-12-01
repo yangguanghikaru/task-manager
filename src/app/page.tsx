@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getTodayInTokyo } from "@/lib/date";
+import { formatDateJa, getTodayInTokyo } from "@/lib/date";
 import {
   classifyTodayTasks,
   FOLLOW_UP_LEAD_DAYS,
@@ -77,20 +77,44 @@ export default function TodayPage() {
   return (
     <main className="p-8">
       <h1 className="mb-1 text-2xl font-bold">今日</h1>
-      <p className="mb-6 text-sm">{result.today}</p>
+      <p className="mb-6 text-sm">{formatDateJa(result.today, result.today)}</p>
 
       <div className="grid grid-cols-2 gap-8">
         <section>
           <h2 className="mb-3 text-lg font-bold">自分の作業</h2>
-          <Box title="期限切れ" tasks={buckets.overdue} showDueDate />
-          <Box title="今日" tasks={buckets.today} showDueDate />
-          <Box title="今週" tasks={buckets.thisWeek} showDueDate />
-          <Box title="期日未設定" tasks={buckets.noDueDate} />
+          {/* 日付の表示には、振り分けと同じ「今日」（result.today）を使う */}
+          <Box
+            title="期限切れ"
+            tasks={buckets.overdue}
+            today={result.today}
+            showDueDate
+          />
+          <Box
+            title="今日"
+            tasks={buckets.today}
+            today={result.today}
+            showDueDate
+          />
+          <Box
+            title="今週"
+            tasks={buckets.thisWeek}
+            today={result.today}
+            showDueDate
+          />
+          <Box
+            title="期日未設定"
+            tasks={buckets.noDueDate}
+            today={result.today}
+          />
         </section>
 
         <section>
           <h2 className="mb-3 text-lg font-bold">依頼の確認</h2>
-          <ConfirmBox title="確認日が来た依頼" tasks={buckets.toConfirm} />
+          <ConfirmBox
+            title="確認日が来た依頼"
+            tasks={buckets.toConfirm}
+            today={result.today}
+          />
         </section>
       </div>
     </main>
@@ -101,10 +125,12 @@ export default function TodayPage() {
 function Box({
   title,
   tasks,
+  today,
   showDueDate = false,
 }: {
   title: string;
   tasks: TaskFromApi[];
+  today: string;
   showDueDate?: boolean;
 }) {
   return (
@@ -121,7 +147,9 @@ function Box({
               <span className="font-medium">{task.title}</span>
               <span className="ml-2">{task.project.name}</span>
               {showDueDate && task.dueDate !== null && (
-                <span className="ml-2">期日 {task.dueDate}</span>
+                <span className="ml-2">
+                  期日 {formatDateJa(task.dueDate, today)}
+                </span>
               )}
             </li>
           ))}
@@ -132,7 +160,15 @@ function Box({
 }
 
 // 右「依頼の確認」の箱
-function ConfirmBox({ title, tasks }: { title: string; tasks: TaskFromApi[] }) {
+function ConfirmBox({
+  title,
+  tasks,
+  today,
+}: {
+  title: string;
+  tasks: TaskFromApi[];
+  today: string;
+}) {
   return (
     <div className="mb-4 rounded border p-3">
       <h3 className="mb-2 font-bold">
@@ -146,15 +182,22 @@ function ConfirmBox({ title, tasks }: { title: string; tasks: TaskFromApi[] }) {
             const confirm = getConfirmDate(task);
             return (
               <li key={task.id} className="border-t py-1 text-sm">
-                <span className="font-medium">{task.title}</span>
-                <span className="ml-2">{task.project.name}</span>
-                <span className="ml-2">{task.assignee.name}</span>
-                {confirm !== null && (
-                  <span className="ml-2">
-                    確認日 {confirm.date}
-                    {confirm.source === "auto" &&
-                      `（期日の${FOLLOW_UP_LEAD_DAYS}日前）`}
-                  </span>
+                {/* 1行目：タイトル・プロジェクト・担当者・確認日 */}
+                <div>
+                  <span className="font-medium">{task.title}</span>
+                  <span className="ml-2">{task.project.name}</span>
+                  <span className="ml-2">{task.assignee.name}</span>
+                  {confirm !== null && (
+                    <span className="ml-2">
+                      確認日 {formatDateJa(confirm.date, today)}
+                      {confirm.source === "auto" &&
+                        `（期日の${FOLLOW_UP_LEAD_DAYS}日前）`}
+                    </span>
+                  )}
+                </div>
+                {/* 2行目：期日（期日がないタスクでは出さない） */}
+                {task.dueDate !== null && (
+                  <div>期日 {formatDateJa(task.dueDate, today)}</div>
                 )}
               </li>
             );
