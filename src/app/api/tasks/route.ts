@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { TaskKind } from "@/generated/prisma/client";
 import { isValidDateString, MIN_YEAR } from "@/lib/date";
@@ -17,6 +18,11 @@ import { TaskStatus } from "@/generated/prisma/client";
 // （TaskKind と一緒に、1行にまとめて書いても構いません）
 
 export async function GET(request: Request) {
+  // リクエストのたびに実行する（build 時に結果を作って保存させない）。
+  // この GET は request の URL を読むので、これがなくても今は事前描画（prerender）されないが、
+  // その処理に頼らずに保証するため、明示する（ADR-017）
+  await connection();
+
   const includeCompleted =
     new URL(request.url).searchParams.get("includeCompleted") === "true";
 
