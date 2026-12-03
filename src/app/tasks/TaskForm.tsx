@@ -10,15 +10,26 @@ const OPTIONS_ERROR = "選択肢の取得に失敗しました";
 
 type Option = { id: number; name: string };
 
+// POST /api/tasks が返すタスクのうち、親に渡す項目
+export type CreatedTask = { id: number; projectId: number };
+
 type Props = {
-  onCreated: () => void;
+  initialProjectId: number | null; // 最初に選んでおくプロジェクト。null なら選ばない
+  onCreated: (task: CreatedTask) => void;
+  onCancel: () => void;
 };
 
-export default function TaskForm({ onCreated }: Props) {
+export default function TaskForm({
+  initialProjectId,
+  onCreated,
+  onCancel,
+}: Props) {
+  const initialProject =
+    initialProjectId === null ? "" : String(initialProjectId);
   const [projects, setProjects] = useState<Option[]>([]);
   const [people, setPeople] = useState<Option[]>([]);
   const [title, setTitle] = useState("");
-  const [projectId, setProjectId] = useState("");
+  const [projectId, setProjectId] = useState(initialProject);
   const [assigneeId, setAssigneeId] = useState(""); // 空のとき = 自分（API の初期値）
   const [dueDate, setDueDate] = useState("");
   const [error, setError] = useState("");
@@ -65,17 +76,18 @@ export default function TaskForm({ onCreated }: Props) {
       body: JSON.stringify(payload),
     });
 
-    // TODO: 失敗したら error に入れて終了。成功したら入力欄を空にして onCreated() を呼ぶ
+    // TODO: 失敗したら error に入れて終了。成功したら入力欄を最初の状態に戻して onCreated() を呼ぶ
     if (!res.ok) {
       const result = await res.json();
       setError(result.error ?? "登録に失敗しました");
       return;
     } else {
+      const created: CreatedTask = await res.json();
       setTitle("");
-      setProjectId("");
+      setProjectId(initialProject);
       setAssigneeId("");
       setDueDate("");
-      onCreated();
+      onCreated(created);
     }
   }
 
@@ -83,7 +95,7 @@ export default function TaskForm({ onCreated }: Props) {
 
   return (
     <div className="mb-6">
-      <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <input
           className={inputClass}
           placeholder="タイトル"
@@ -130,6 +142,14 @@ export default function TaskForm({ onCreated }: Props) {
           className="rounded bg-blue-600 px-4 py-1 text-white"
         >
           登録
+        </button>
+
+        <button
+          type="button"
+          className="rounded border px-4 py-1"
+          onClick={onCancel}
+        >
+          キャンセル
         </button>
       </form>
 

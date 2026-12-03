@@ -14,7 +14,7 @@ import {
 } from "@/lib/task-list";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
 import TaskDetailPanel from "./TaskDetailPanel";
-import TaskForm from "./TaskForm";
+import TaskForm, { type CreatedTask } from "./TaskForm";
 
 export type TaskRow = {
   id: number;
@@ -56,11 +56,10 @@ export default function TasksView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [result, setResult] = useState<LoadResult | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     loadTasks().then(setResult);
-  }, [reloadKey]);
+  }, []);
 
   if (result === null) {
     return <p className="p-8">読み込み中…</p>;
@@ -71,7 +70,7 @@ export default function TasksView() {
 
   const { tasks, projects, today } = result;
 
-  // 絞り込みと選択は useState に写さず、描画のたびに URL から求める
+  // 絞り込みと、右のパネルに何を出すかは useState に写さず、描画のたびに URL から求める
   // （画面を移動しても state は残るため、写すと URL とずれるおそれがある。ADR-017）
   const { projectId, notFound } = resolveProjectFilter(
     searchParams.get("project"),
@@ -82,14 +81,42 @@ export default function TasksView() {
     projects.map((p) => p.id),
   );
   const rows = sortTaskList(filterByProject(tasks, projectId));
-  const selectedTask = resolveSelectedTask(searchParams.get("selected"), rows);
+  // ?new=1 のときは登録フォームを出すので、?selected= があっても選択中にしない
+  const isNew = searchParams.get("new") === "1";
+  const selectedTask = isNew
+    ? null
+    : resolveSelectedTask(searchParams.get("selected"), rows);
 
-  // ?project= を残したまま、?selected= だけを変える。
+  // URL のクエリのうち、渡した項目だけを変える（null は項目を外す）。
   // replace は「戻る」の履歴を増やさない。scroll: false は、ページの先頭へのスクロールを止める
-  function selectTask(id: number) {
+  function replaceQuery(changes: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("selected", String(id));
-    router.replace(`/tasks?${params}`, { scroll: false });
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null) params.delete(key);
+      else params.set(key, value);
+    }
+    const query = params.toString();
+    router.replace(query === "" ? "/tasks" : `/tasks?${query}`, {
+      scroll: false,
+    });
+  }
+
+  // 一覧を取得し直してから URL を変える。先に URL を変えると、新しいタスクがまだ一覧にないため、
+  // 一瞬「タスクを選んでください」が出る
+  async function handleCreated(task: CreatedTask) {
+    setResult(await loadTasks());
+
+    // 待っている間に、別の画面や行へ移っていたら、URL を変えない（移動先から引き戻さないため）
+    const { pathname, search } = window.location;
+    if (pathname !== "/tasks" || new URLSearchParams(search).get("new") !== "1")
+      return;
+
+    replaceQuery({
+      selected: String(task.id),
+      new: null,
+      // 絞り込み中なら、登録したタスクのプロジェクトに合わせる（同じなら変わらない）
+      ...(projectId !== null && { project: String(task.projectId) }),
+    });
   }
 
   return (
@@ -121,6 +148,13 @@ export default function TasksView() {
               指定されたプロジェクトは見つかりません。すべてのタスクを表示しています。
             </p>
           )}
+          <button
+            type="button"
+            className="mb-2 rounded bg-blue-600 px-4 py-1 text-white"
+            onClick={() => replaceQuery({ selected: null, new: "1" })}
+          >
+            新規登録
+          </button>
           {rows.length === 0 ? (
             <p>タスクはありません</p>
           ) : (
@@ -129,15 +163,24 @@ export default function TasksView() {
               today={today}
               showProject={projectId === null}
               selectedId={selectedTask?.id ?? null}
-              onSelect={selectTask}
+              onSelect={(id) =>
+                replaceQuery({ selected: String(id), new: null })
+              }
             />
           )}
         </section>
 
-        <div>
+        {isNew ? (
+          // key：「戻る」などで、フォームを開いたままプロジェクトが変わったら、初期値から作り直す
+          <TaskForm
+            key={projectId ?? "all"}
+            initialProjectId={projectId}
+            onCreated={handleCreated}
+            onCancel={() => replaceQuery({ new: null })}
+          />
+        ) : (
           <TaskDetailPanel task={selectedTask} today={today} />
-          <TaskForm onCreated={() => setReloadKey((k) => k + 1)} />
-        </div>
+        )}
       </div>
     </main>
   );
