@@ -3,6 +3,7 @@ import {
   countUnfinishedByProject,
   filterByProject,
   resolveProjectFilter,
+  resolveSelectedTask,
   sortTaskList,
 } from "@/lib/task-list";
 
@@ -166,5 +167,21 @@ describe("sortTaskList", () => {
     ];
     sortTaskList(input);
     expect(input.map((t) => t.id)).toEqual([1, 2]);
+  });
+});
+
+describe("resolveSelectedTask", () => {
+  const task1 = { id: 1 };
+  const task2 = { id: 2 };
+
+  it.each([
+    { no: 19, note: "パラメーターなし", param: null, expected: null },
+    { no: 20, note: "一覧にある id", param: "2", expected: task2 },
+    { no: 21, note: "数字でない", param: "abc", expected: null },
+    { no: 22, note: "空の値", param: "", expected: null },
+    { no: 23, note: "先頭が0の数字", param: "01", expected: null },
+    { no: 24, note: "一覧にない id", param: "3", expected: null },
+  ])("#$no $note（$param）", ({ param, expected }) => {
+    expect(resolveSelectedTask(param, [task1, task2])).toEqual(expected);
   });
 });

@@ -13,14 +13,31 @@ export function resolveProjectFilter(
   if (param === null || param === "") {
     return { projectId: null, notFound: false };
   }
-  // 先頭が0でない正の整数だけを受け付ける（"01" や "1.0" は不正）
-  if (/^[1-9][0-9]*$/.test(param)) {
-    const id = Number(param);
-    if (projects.some((p) => p.id === id)) {
-      return { projectId: id, notFound: false };
-    }
+  const id = parseId(param);
+  if (id !== null && projects.some((p) => p.id === id)) {
+    return { projectId: id, notFound: false };
   }
   return { projectId: null, notFound: true };
+}
+
+/**
+ * URL の ?selected= の値から、選択中のタスクを決める。
+ * 指定がない・不正・visibleTasks にない id のときは、区別せずに null を返す。
+ *
+ * 前提：visibleTasks には、今の絞り込みで一覧に出ているタスク（filterByProject のあと）を渡す。
+ */
+export function resolveSelectedTask<T extends { id: number }>(
+  param: string | null,
+  visibleTasks: T[],
+): T | null {
+  if (param === null) return null;
+  const id = parseId(param);
+  return visibleTasks.find((t) => t.id === id) ?? null;
+}
+
+/** URL の id の文字列を数値にする。先頭が0でない正の整数でなければ null（"01" や "1.0" は不正）。 */
+function parseId(param: string): number | null {
+  return /^[1-9][0-9]*$/.test(param) ? Number(param) : null;
 }
 
 /** プロジェクトで絞り込む。projectId が null なら全件を返す。 */
