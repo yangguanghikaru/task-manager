@@ -1,26 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { formatDateJa, getTodayInTokyo } from "@/lib/date";
+import type { TaskKindValue } from "@/lib/labels";
 import {
   countUnfinishedByProject,
   filterByProject,
   resolveProjectFilter,
+  resolveSelectedTask,
   sortTaskList,
 } from "@/lib/task-list";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
+import TaskDetailPanel from "./TaskDetailPanel";
 import TaskForm from "./TaskForm";
 
-type TaskRow = {
+export type TaskRow = {
   id: number;
   title: string;
   dueDate: string | null;
+  followUpDate: string | null;
   status: TodayTaskStatus;
+  kind: TaskKindValue;
   projectId: number;
   project: { id: number; name: string };
   assignee: { id: number; name: string; isMe: boolean };
+  requester: { id: number; name: string } | null;
 };
 
 type ProjectRow = { id: number; name: string };
@@ -47,6 +53,7 @@ async function loadTasks(): Promise<LoadResult> {
 }
 
 export default function TasksView() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [result, setResult] = useState<LoadResult | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -64,7 +71,7 @@ export default function TasksView() {
 
   const { tasks, projects, today } = result;
 
-  // 絞り込みは useState に写さず、描画のたびに URL から求める
+  // 絞り込みと選択は useState に写さず、描画のたびに URL から求める
   // （画面を移動しても state は残るため、写すと URL とずれるおそれがある。ADR-017）
   const { projectId, notFound } = resolveProjectFilter(
     searchParams.get("project"),
@@ -75,6 +82,15 @@ export default function TasksView() {
     projects.map((p) => p.id),
   );
   const rows = sortTaskList(filterByProject(tasks, projectId));
+  const selectedTask = resolveSelectedTask(searchParams.get("selected"), rows);
+
+  // ?project= を残したまま、?selected= だけを変える。
+  // replace は「戻る」の履歴を増やさない。scroll: false は、ページの先頭へのスクロールを止める
+  function selectTask(id: number) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("selected", String(id));
+    router.replace(`/tasks?${params}`, { scroll: false });
+  }
 
   return (
     <main className="p-8">
@@ -112,11 +128,16 @@ export default function TasksView() {
               tasks={rows}
               today={today}
               showProject={projectId === null}
+              selectedId={selectedTask?.id ?? null}
+              onSelect={selectTask}
             />
           )}
         </section>
 
-        <TaskForm onCreated={() => setReloadKey((k) => k + 1)} />
+        <div>
+          <TaskDetailPanel task={selectedTask} today={today} />
+          <TaskForm onCreated={() => setReloadKey((k) => k + 1)} />
+        </div>
       </div>
     </main>
   );
@@ -150,10 +171,14 @@ function TaskTable({
   tasks,
   today,
   showProject,
+  selectedId,
+  onSelect,
 }: {
   tasks: TaskRow[];
   today: string;
   showProject: boolean;
+  selectedId: number | null;
+  onSelect: (id: number) => void;
 }) {
   return (
     <table className="w-full text-left">
@@ -167,8 +192,17 @@ function TaskTable({
       </thead>
       <tbody>
         {tasks.map((task) => (
-          <tr key={task.id} className="border-b">
-            <td className="py-2">{task.title}</td>
+          <tr
+            key={task.id}
+            className={`cursor-pointer border-b ${task.id === selectedId ? "bg-blue-500/20" : ""}`}
+            onClick={() => onSelect(task.id)}
+          >
+            <td className="py-2">
+              {/* キーボードで選ぶためのボタン。押したときのクリックは <tr> の onClick に伝わる */}
+              <button type="button" className="cursor-pointer text-left">
+                {task.title}
+              </button>
+            </td>
             {showProject && <td className="py-2">{task.project.name}</td>}
             <td className="py-2">
               {task.assignee.name}
