@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatDateJa, getTodayInTokyo } from "@/lib/date";
 import TaskForm from "./TaskForm";
 
 type TaskRow = {
@@ -11,7 +12,8 @@ type TaskRow = {
   assignee: { id: number; name: string; isMe: boolean };
 };
 
-type LoadResult = { ok: true; tasks: TaskRow[] } | { ok: false; error: string };
+type LoadResult =
+  { ok: true; tasks: TaskRow[]; today: string } | { ok: false; error: string };
 
 // API からデータを取得する（S1 の loadTodayData と同じ形）。
 // 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
@@ -22,7 +24,8 @@ async function loadTasks(): Promise<LoadResult> {
     return { ok: false, error: "データの取得に失敗しました" };
   }
   const tasks: TaskRow[] = await res.json();
-  return { ok: true, tasks };
+  // 「今日」は、データを取得するたびに、ブラウザで現在時刻から求める（S1 と同じ）
+  return { ok: true, tasks, today: getTodayInTokyo(new Date()) };
 }
 
 export default function TasksPage() {
@@ -66,7 +69,11 @@ export default function TasksPage() {
                   <span className="ml-2 text-sm text-orange-600">依頼中</span>
                 )}
               </td>
-              <td className="py-2">{task.dueDate ?? "—"}</td>
+              <td className="py-2">
+                {task.dueDate === null
+                  ? "—"
+                  : formatDateJa(task.dueDate, result.today)}
+              </td>
             </tr>
           ))}
         </tbody>
