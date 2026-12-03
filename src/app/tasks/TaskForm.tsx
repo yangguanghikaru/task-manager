@@ -6,6 +6,8 @@ import { MIN_YEAR } from "@/lib/date";
 // 日付入力で選べる最小の日付（例："2000-01-01"）。API の入力チェックと同じ下限にする
 const MIN_DATE = `${MIN_YEAR}-01-01`;
 
+const OPTIONS_ERROR = "選択肢の取得に失敗しました";
+
 type Option = { id: number; name: string };
 
 type Props = {
@@ -28,8 +30,14 @@ export default function TaskForm({ onCreated }: Props) {
         fetch("/api/projects?status=IN_PROGRESS"),
         fetch("/api/people"),
       ]);
+      if (!p.ok || !q.ok) {
+        setError(OPTIONS_ERROR);
+        return;
+      }
       setProjects(await p.json());
       setPeople(await q.json());
+      // 画面を移動しても state は残る（ADR-017）ので、前回の取得失敗の表示だけを消す
+      setError((prev) => (prev === OPTIONS_ERROR ? "" : prev));
     }
     loadOptions();
   }, []);

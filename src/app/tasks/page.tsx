@@ -11,23 +11,33 @@ type TaskRow = {
   assignee: { id: number; name: string; isMe: boolean };
 };
 
+type LoadResult = { ok: true; tasks: TaskRow[] } | { ok: false; error: string };
+
+// API からデータを取得する（S1 の loadTodayData と同じ形）。
+// 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
+// ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
+async function loadTasks(): Promise<LoadResult> {
+  const res = await fetch("/api/tasks");
+  if (!res.ok) {
+    return { ok: false, error: "データの取得に失敗しました" };
+  }
+  const tasks: TaskRow[] = await res.json();
+  return { ok: true, tasks };
+}
+
 export default function TasksPage() {
-  const [tasks, setTasks] = useState<TaskRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<LoadResult | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    async function load() {
-      const res = await fetch("/api/tasks");
-      const data: TaskRow[] = await res.json();
-      setTasks(data);
-      setLoading(false);
-    }
-    load();
+    loadTasks().then(setResult);
   }, [reloadKey]);
 
-  if (loading) {
+  if (result === null) {
     return <p className="p-8">読み込み中…</p>;
+  }
+  if (!result.ok) {
+    return <p className="p-8 text-red-500">{result.error}</p>;
   }
 
   return (
@@ -46,7 +56,7 @@ export default function TasksPage() {
           </tr>
         </thead>
         <tbody>
-          {tasks.map((task) => (
+          {result.tasks.map((task) => (
             <tr key={task.id} className="border-b">
               <td className="py-2">{task.title}</td>
               <td className="py-2">{task.project.name}</td>
