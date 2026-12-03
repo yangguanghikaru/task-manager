@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isFollowUpDateAllowed,
   isValidDelegatedTaskDates,
+  parseIncludeFinished,
 } from "@/lib/task-validation";
 
 const ME = 1;
@@ -83,5 +84,16 @@ describe("isFollowUpDateAllowed", () => {
     expect(isFollowUpDateAllowed({ assigneeId, meId: ME, followUpDate })).toBe(
       expected,
     );
+  });
+});
+
+describe("parseIncludeFinished", () => {
+  it.each([
+    { no: 1, note: "パラメーターなし", param: null, expected: false },
+    { no: 2, note: "含める", param: "true", expected: true },
+    { no: 3, note: "明示して含めない", param: "false", expected: false },
+    { no: 4, note: "正しくない値", param: "yes", expected: null },
+  ])("#$no $note（$param）→ $expected", ({ param, expected }) => {
+    expect(parseIncludeFinished(param)).toBe(expected);
   });
 });

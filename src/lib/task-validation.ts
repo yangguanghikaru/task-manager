@@ -31,3 +31,13 @@ export function isFollowUpDateAllowed(input: {
 }): boolean {
   return input.assigneeId !== input.meId || input.followUpDate === null;
 }
+
+/**
+ * GET /api/tasks の ?includeFinished= の値を読む。
+ * 指定がなければ false（完了したタスクを含めない）。"true"・"false" 以外の値は、正しくない値として null を返す。
+ */
+export function parseIncludeFinished(param: string | null): boolean | null {
+  if (param === null || param === "false") return false;
+  if (param === "true") return true;
+  return null;
+}

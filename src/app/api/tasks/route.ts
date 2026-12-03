@@ -5,6 +5,7 @@ import { isValidDateString, MIN_YEAR } from "@/lib/date";
 import {
   isFollowUpDateAllowed,
   isValidDelegatedTaskDates,
+  parseIncludeFinished,
 } from "@/lib/task-validation";
 
 // 任意の日付項目：未指定なら null、不正なら undefined（エラー）を返す
@@ -23,11 +24,18 @@ export async function GET(request: Request) {
   // その処理に頼らずに保証するため、明示する（ADR-017）
   await connection();
 
-  const includeCompleted =
-    new URL(request.url).searchParams.get("includeCompleted") === "true";
+  const includeFinished = parseIncludeFinished(
+    new URL(request.url).searchParams.get("includeFinished"),
+  );
+  if (includeFinished === null) {
+    return Response.json(
+      { error: "includeFinished は true か false で指定してください" },
+      { status: 400 },
+    );
+  }
 
   const tasks = await prisma.task.findMany({
-    where: includeCompleted ? {} : { status: { not: TaskStatus.FINISHED } },
+    where: includeFinished ? {} : { status: { not: TaskStatus.FINISHED } },
     orderBy: [
       { dueDate: { sort: "asc", nulls: "last" } },
       { createdAt: "desc" },
