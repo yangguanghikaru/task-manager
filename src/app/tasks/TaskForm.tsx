@@ -33,6 +33,7 @@ export default function TaskForm({
   const [assigneeId, setAssigneeId] = useState(""); // 空のとき = 自分（API の初期値）
   const [dueDate, setDueDate] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false); // 登録を送っている間だけ true
 
   // 選択肢（プロジェクトと人）を、最初に1回だけ読み込む
   useEffect(() => {
@@ -55,6 +56,7 @@ export default function TaskForm({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting) return; // 送っている間の2回目（Enter など）は無視する
     setError("");
 
     // TODO: 送るデータを作る
@@ -69,25 +71,33 @@ export default function TaskForm({
       payload.dueDate = dueDate;
     }
 
-    // TODO: fetch で POST する
-    const res = await fetch("/api/tasks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    setSubmitting(true);
+    try {
+      // TODO: fetch で POST する
+      const res = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
 
-    // TODO: 失敗したら error に入れて終了。成功したら入力欄を最初の状態に戻して onCreated() を呼ぶ
-    if (!res.ok) {
-      const result = await res.json();
-      setError(result.error ?? "登録に失敗しました");
-      return;
-    } else {
-      const created: CreatedTask = await res.json();
-      setTitle("");
-      setProjectId(initialProject);
-      setAssigneeId("");
-      setDueDate("");
-      onCreated(created);
+      // TODO: 失敗したら error に入れて終了。成功したら入力欄を最初の状態に戻して onCreated() を呼ぶ
+      if (!res.ok) {
+        const result = await res.json();
+        setError(result.error ?? "登録に失敗しました");
+        return;
+      } else {
+        const created: CreatedTask = await res.json();
+        setTitle("");
+        setProjectId(initialProject);
+        setAssigneeId("");
+        setDueDate("");
+        onCreated(created);
+      }
+    } catch {
+      // サーバーにつながらないときなど（fetch が例外を投げる）
+      setError("登録に失敗しました");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -139,9 +149,10 @@ export default function TaskForm({
 
         <button
           type="submit"
-          className="rounded bg-blue-600 px-4 py-1 text-white"
+          disabled={submitting}
+          className="rounded bg-blue-600 px-4 py-1 text-white disabled:opacity-50"
         >
-          登録
+          {submitting ? "登録中…" : "登録"}
         </button>
 
         <button
