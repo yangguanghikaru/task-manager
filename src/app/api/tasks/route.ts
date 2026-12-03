@@ -1,7 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { TaskKind } from "@/generated/prisma/client";
 import { isValidDateString, MIN_YEAR } from "@/lib/date";
-import { isValidDelegatedTaskDates } from "@/lib/task-validation";
+import {
+  isFollowUpDateAllowed,
+  isValidDelegatedTaskDates,
+} from "@/lib/task-validation";
 
 // 任意の日付項目：未指定なら null、不正なら undefined（エラー）を返す
 function parseOptionalDate(value: unknown): string | null | undefined {
@@ -157,7 +160,7 @@ export async function POST(request: Request) {
 
   // --- 自分（isMe の人）の取得 ---
   // 項目ごとのチェックが終わってから、1回だけ取得する。
-  // 担当者の初期値と、他人に振ったタスクの判定の両方で使う
+  // 担当者の初期値と、確認日・他人に振ったタスクの判定で使う
   const me = await prisma.person.findFirst({ where: { isMe: true } });
   if (me === null) {
     return Response.json(
@@ -166,6 +169,14 @@ export async function POST(request: Request) {
     );
   }
   const assigneeId = specifiedAssigneeId ?? me.id;
+
+  // --- 自分のタスクの確認日 ---
+  if (!isFollowUpDateAllowed({ assigneeId, meId: me.id, followUpDate })) {
+    return Response.json(
+      { error: "担当者が自分のタスクには、確認日を入力できません" },
+      { status: 400 },
+    );
+  }
 
   // --- 他人に振ったタスクの日付 ---
   if (

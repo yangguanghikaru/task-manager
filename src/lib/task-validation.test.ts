@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { isValidDelegatedTaskDates } from "@/lib/task-validation";
+import {
+  isFollowUpDateAllowed,
+  isValidDelegatedTaskDates,
+} from "@/lib/task-validation";
 
 const ME = 1;
 const OTHER = 2;
@@ -43,5 +46,42 @@ describe("isValidDelegatedTaskDates", () => {
         followUpDate,
       }),
     ).toBe(expected);
+  });
+});
+
+describe("isFollowUpDateAllowed", () => {
+  it.each([
+    {
+      no: 1,
+      note: "自分のタスク、確認日なし",
+      assigneeId: ME,
+      followUpDate: null,
+      expected: true,
+    },
+    {
+      no: 2,
+      note: "自分のタスク、確認日あり",
+      assigneeId: ME,
+      followUpDate: "2026-12-10",
+      expected: false,
+    },
+    {
+      no: 3,
+      note: "他人のタスク、確認日あり",
+      assigneeId: OTHER,
+      followUpDate: "2026-12-10",
+      expected: true,
+    },
+    {
+      no: 4,
+      note: "他人のタスク、確認日なし",
+      assigneeId: OTHER,
+      followUpDate: null,
+      expected: true,
+    },
+  ])("#$no $note → $expected", ({ assigneeId, followUpDate, expected }) => {
+    expect(isFollowUpDateAllowed({ assigneeId, meId: ME, followUpDate })).toBe(
+      expected,
+    );
   });
 });

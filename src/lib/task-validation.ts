@@ -16,3 +16,18 @@ export function isValidDelegatedTaskDates(input: {
   if (input.assigneeId === input.meId) return true;
   return input.dueDate !== null || input.followUpDate !== null;
 }
+
+/**
+ * 確認日を入力してよいタスクかを判定する。
+ * 担当者が自分のタスクに確認日があれば false。確認日がなければ、担当者に関係なく true を返す。
+ *
+ * 理由：確認日は「他人に振ったタスクを確認する日」で、自分のタスクでは使わないため
+ * （docs/requirements.md の5章）。
+ */
+export function isFollowUpDateAllowed(input: {
+  assigneeId: number;
+  meId: number;
+  followUpDate: string | null;
+}): boolean {
+  return input.assigneeId !== input.meId || input.followUpDate === null;
+}
