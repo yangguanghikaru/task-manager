@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { MIN_YEAR } from "@/lib/date";
+import { FOLLOW_UP_LEAD_DAYS } from "@/lib/today-tasks";
 
 // 日付入力で選べる最小の日付（例："2000-01-01"）。API の入力チェックと同じ下限にする
 const MIN_DATE = `${MIN_YEAR}-01-01`;
@@ -9,6 +10,7 @@ const MIN_DATE = `${MIN_YEAR}-01-01`;
 const OPTIONS_ERROR = "選択肢の取得に失敗しました";
 
 type Option = { id: number; name: string };
+type PersonOption = Option & { isMe: boolean };
 
 // POST /api/tasks が返すタスクのうち、親に渡す項目
 export type CreatedTask = { id: number; projectId: number };
@@ -27,11 +29,12 @@ export default function TaskForm({
   const initialProject =
     initialProjectId === null ? "" : String(initialProjectId);
   const [projects, setProjects] = useState<Option[]>([]);
-  const [people, setPeople] = useState<Option[]>([]);
+  const [people, setPeople] = useState<PersonOption[]>([]);
   const [title, setTitle] = useState("");
   const [projectId, setProjectId] = useState(initialProject);
   const [assigneeId, setAssigneeId] = useState(""); // 空のとき = 自分（API の初期値）
   const [dueDate, setDueDate] = useState("");
+  const [followUpDate, setFollowUpDate] = useState(""); // 担当者が他人のときだけ入力する
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false); // 登録を送っている間だけ true
 
@@ -54,6 +57,17 @@ export default function TaskForm({
     loadOptions();
   }, []);
 
+  // 担当者の選択肢の値が、自分以外の人か（空の値は自分）
+  function isOtherPerson(value: string): boolean {
+    return people.some((p) => String(p.id) === value && !p.isMe);
+  }
+
+  function handleAssigneeChange(value: string) {
+    setAssigneeId(value);
+    // 自分のタスクには確認日を送らない（API が 400 で弾く）ので、入力した値を消す
+    if (!isOtherPerson(value)) setFollowUpDate("");
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (submitting) return; // 送っている間の2回目（Enter など）は無視する
@@ -69,6 +83,9 @@ export default function TaskForm({
     }
     if (dueDate !== "") {
       payload.dueDate = dueDate;
+    }
+    if (followUpDate !== "") {
+      payload.followUpDate = followUpDate;
     }
 
     setSubmitting(true);
@@ -91,6 +108,7 @@ export default function TaskForm({
         setProjectId(initialProject);
         setAssigneeId("");
         setDueDate("");
+        setFollowUpDate("");
         onCreated(created);
       }
     } catch {
@@ -129,7 +147,7 @@ export default function TaskForm({
         <select
           className={inputClass}
           value={assigneeId}
-          onChange={(e) => setAssigneeId(e.target.value)}
+          onChange={(e) => handleAssigneeChange(e.target.value)}
         >
           <option value="">担当者：自分</option>
           {people.map((p) => (
@@ -139,13 +157,34 @@ export default function TaskForm({
           ))}
         </select>
 
-        <input
-          className={inputClass}
-          type="date"
-          min={MIN_DATE}
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-        />
+        <label className="flex flex-col gap-1">
+          期日
+          <input
+            className={inputClass}
+            type="date"
+            min={MIN_DATE}
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
+        </label>
+
+        {isOtherPerson(assigneeId) && (
+          <label className="flex flex-col gap-1">
+            <span>
+              確認日
+              <span className="ml-2 text-xs">
+                空なら期日の{FOLLOW_UP_LEAD_DAYS}日前
+              </span>
+            </span>
+            <input
+              className={inputClass}
+              type="date"
+              min={MIN_DATE}
+              value={followUpDate}
+              onChange={(e) => setFollowUpDate(e.target.value)}
+            />
+          </label>
+        )}
 
         <button
           type="submit"
