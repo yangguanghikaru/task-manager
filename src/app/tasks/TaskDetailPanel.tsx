@@ -1,16 +1,19 @@
 import type { ReactNode } from "react";
 import { formatDateJa } from "@/lib/date";
-import { TASK_KIND_LABELS, TASK_STATUS_LABELS } from "@/lib/labels";
+import { TASK_KIND_LABELS } from "@/lib/labels";
 import { FOLLOW_UP_LEAD_DAYS, getConfirmDate } from "@/lib/today-tasks";
+import TaskStatusSelect from "./TaskStatusSelect";
 import type { TaskRow } from "./TasksView";
 
-// 右：選択中のタスクの詳細（見るだけ）
+// 右：選択中のタスクの詳細（変えられるのはステータスだけ）
 export default function TaskDetailPanel({
   task,
   today,
+  onStatusUpdated,
 }: {
   task: TaskRow | null;
   today: string;
+  onStatusUpdated: (task: TaskRow) => void;
 }) {
   if (task === null) {
     return <p className="mb-6">タスクを選んでください</p>;
@@ -35,7 +38,14 @@ export default function TaskDetailPanel({
         {!task.assignee.isMe && (
           <Item label="確認日">{formatConfirmDate(task, today)}</Item>
         )}
-        <Item label="ステータス">{TASK_STATUS_LABELS[task.status]}</Item>
+        <Item label="ステータス">
+          {/* key：別のタスクを選んだら、エラーの表示などを消すために作り直す */}
+          <TaskStatusSelect
+            key={task.id}
+            task={task}
+            onUpdated={onStatusUpdated}
+          />
+        </Item>
         <Item label="種類">{TASK_KIND_LABELS[task.kind]}</Item>
       </dl>
     </section>

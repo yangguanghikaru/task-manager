@@ -190,6 +190,19 @@ export default function TasksView() {
     });
   }
 
+  // 手元のデータの1件だけを置き換える。一覧を取り直すと、「未完了」の表示中に完了にしたタスクが
+  // 手元のデータから消え、詳細が「タスクを選んでください」に変わってしまう
+  function handleStatusUpdated(updated: TaskRow) {
+    setResult((prev) =>
+      prev?.ok
+        ? {
+            ...prev,
+            tasks: prev.tasks.map((t) => (t.id === updated.id ? updated : t)),
+          }
+        : prev,
+    );
+  }
+
   return (
     <main className="p-8">
       <h1 className="mb-4 text-2xl font-bold">タスク一覧</h1>
@@ -263,7 +276,11 @@ export default function TasksView() {
                 今の絞り込みでは、一覧に表示されていません
               </p>
             )}
-            <TaskDetailPanel task={selectedTask} today={today} />
+            <TaskDetailPanel
+              task={selectedTask}
+              today={today}
+              onStatusUpdated={handleStatusUpdated}
+            />
           </div>
         )}
       </div>
