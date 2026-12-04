@@ -22,3 +22,4 @@
 | [016](016-auto-follow-up-date.md)            | 確認日が空なら、期日の7日前を表示のたびに計算する                      | 採用       |
 | [017](017-keep-cache-components.md)          | cacheComponents と partialPrefetching を有効のまま使う                 | 採用       |
 | [018](018-filter-on-client.md)               | S2 の絞り込みは画面の側の関数で行い、完了を含めるかだけを API で分ける | 採用       |
+| [019](019-url-as-single-source.md)           | S2 の画面の状態は URL だけに持ち、useState に写さない                  | 採用       |
