@@ -1,5 +1,7 @@
 // タスクの入力チェックのうち、DB を使わずに判定できるもの（Prisma を import しない）
 
+import type { TodayTaskStatus } from "@/lib/today-tasks";
+
 /**
  * 担当者が自分以外のタスクに、確認日か期日の少なくとも一方があるかを判定する。
  * 担当者が自分のタスクは、両方とも空でもよい（true を返す）。
@@ -40,4 +42,68 @@ export function parseIncludeFinished(param: string | null): boolean | null {
   if (param === null || param === "false") return false;
   if (param === "true") return true;
   return null;
+}
+
+/**
+ * URL のタスクの id（/api/tasks/[id] の [id]）を数値にする。
+ * 先頭が0でない正の整数でなければ null（"01" や "1.5" は不正）。
+ * src/lib/task-list.ts の parseId と同じ規則。
+ */
+export function parseTaskId(param: string): number | null {
+  return /^[1-9][0-9]*$/.test(param) ? Number(param) : null;
+}
+
+const TASK_STATUSES: readonly TodayTaskStatus[] = [
+  "NOT_STARTED",
+  "IN_PROGRESS",
+  "PENDING_CONFIRMATION",
+  "FINISHED",
+];
+
+/**
+ * PATCH /api/tasks/[id] のリクエストの中身を調べる。今は status だけを変えられる。
+ * 正しくないときは、最初に見つかった問題のエラー文を返す。
+ */
+export function validateTaskPatch(
+  body: unknown,
+): { ok: true; status: TodayTaskStatus } | { ok: false; error: string } {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return { ok: false, error: "リクエストの形が正しくありません" };
+  }
+
+  const otherKeys = Object.keys(body).filter((key) => key !== "status");
+  if (otherKeys.length > 0) {
+    return {
+      ok: false,
+      error: `変更できない項目が含まれています：${otherKeys.join(", ")}`,
+    };
+  }
+
+  if (!("status" in body)) {
+    return { ok: false, error: "status は必須です" };
+  }
+
+  const status = TASK_STATUSES.find((s) => s === body.status);
+  if (status === undefined) {
+    return {
+      ok: false,
+      error: `status は ${TASK_STATUSES.join(" / ")} のどれかで指定してください`,
+    };
+  }
+  return { ok: true, status };
+}
+
+/**
+ * ステータスを nextStatus に変えたあとの、完了日時を返す。
+ * - 完了以外 → 完了：now（docs/requirements.md の5章「完了日時：完了にしたとき自動で入る」）
+ * - 完了 → 完了：今の値のまま（変化がないので触らない。null なら null のまま）
+ * - 完了以外にする：null（完了から戻したとき、S5 の完了報告に古い完了日時を残さないため）
+ */
+export function resolveCompletedAt(
+  current: { status: TodayTaskStatus; completedAt: Date | null },
+  nextStatus: TodayTaskStatus,
+  now: Date,
+): Date | null {
+  if (nextStatus !== "FINISHED") return null;
+  return current.status === "FINISHED" ? current.completedAt : now;
 }
