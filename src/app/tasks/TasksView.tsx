@@ -124,14 +124,16 @@ export default function TasksView() {
     },
     people,
   );
-  const rows = sortTaskList(
-    filterTasks(filterByProject(tasks, projectId), filters, today),
-  );
+  const projectTasks = filterByProject(tasks, projectId);
+  const rows = sortTaskList(filterTasks(projectTasks, filters, today));
   // ?new=1 のときは登録フォームを出すので、?selected= があっても選択中にしない
   const isNew = searchParams.get("new") === "1";
   const selectedTask = isNew
     ? null
-    : resolveSelectedTask(searchParams.get("selected"), rows);
+    : resolveSelectedTask(searchParams.get("selected"), projectTasks);
+  // 選択中のタスクが、上の絞り込みで一覧から消えているか（一覧を取得している間は判定しない）
+  const selectedIsHidden =
+    selectedTask !== null && !waitingFinished && !rows.includes(selectedTask);
 
   // URL のクエリのうち、渡した項目だけを変える（null は項目を外す）。
   // replace は「戻る」の履歴を増やさない。scroll: false は、ページの先頭へのスクロールを止める。
@@ -255,7 +257,14 @@ export default function TasksView() {
             onCancel={() => replaceQuery({ new: null })}
           />
         ) : (
-          <TaskDetailPanel task={selectedTask} today={today} />
+          <div>
+            {selectedIsHidden && (
+              <p className="mb-2 text-sm text-gray-500">
+                今の絞り込みでは、一覧に表示されていません
+              </p>
+            )}
+            <TaskDetailPanel task={selectedTask} today={today} />
+          </div>
         )}
       </div>
     </main>

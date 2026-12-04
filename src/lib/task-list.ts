@@ -23,17 +23,17 @@ export function resolveProjectFilter(
 
 /**
  * URL の ?selected= の値から、選択中のタスクを決める。
- * 指定がない・不正・visibleTasks にない id のときは、区別せずに null を返す。
+ * 指定がない・不正・projectTasks にない id のときは、区別せずに null を返す。
  *
- * 前提：visibleTasks には、今の絞り込みで一覧に出ているタスク（filterByProject のあと）を渡す。
+ * 前提：projectTasks には、今のプロジェクトのタスク（filterByProject のあと。上の絞り込みの前）を渡す。
  */
 export function resolveSelectedTask<T extends { id: number }>(
   param: string | null,
-  visibleTasks: T[],
+  projectTasks: T[],
 ): T | null {
   if (param === null) return null;
   const id = parseId(param);
-  return visibleTasks.find((t) => t.id === id) ?? null;
+  return projectTasks.find((t) => t.id === id) ?? null;
 }
 
 /** URL の id の文字列を数値にする。先頭が0でない正の整数でなければ null（"01" や "1.0" は不正）。 */
