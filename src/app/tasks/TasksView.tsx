@@ -8,12 +8,17 @@ import type { TaskKindValue } from "@/lib/labels";
 import {
   countUnfinishedByProject,
   filterByProject,
+  filterTasks,
+  needsFinished,
   resolveProjectFilter,
   resolveSelectedTask,
+  resolveTaskFilters,
   sortTaskList,
+  type TaskFilters,
 } from "@/lib/task-list";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
 import TaskDetailPanel from "./TaskDetailPanel";
+import TaskFilterBar, { FILTER_KEYS, type PersonRow } from "./TaskFilterBar";
 import TaskForm, { type CreatedTask } from "./TaskForm";
 
 export type TaskRow = {
@@ -32,24 +37,41 @@ export type TaskRow = {
 type ProjectRow = { id: number; name: string };
 
 type LoadResult =
-  | { ok: true; tasks: TaskRow[]; projects: ProjectRow[]; today: string }
+  | {
+      ok: true;
+      tasks: TaskRow[];
+      projects: ProjectRow[];
+      people: PersonRow[];
+      today: string;
+      includeFinished: boolean; // tasks に完了したタスクも入っているか
+    }
   | { ok: false; error: string };
 
 // API からデータを取得する（S1 の loadTodayData と同じ形）。
 // 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
 // ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
-async function loadTasks(): Promise<LoadResult> {
-  const [tasksRes, projectsRes] = await Promise.all([
-    fetch("/api/tasks"),
+async function loadTasks(includeFinished: boolean): Promise<LoadResult> {
+  const [tasksRes, projectsRes, peopleRes] = await Promise.all([
+    fetch(includeFinished ? "/api/tasks?includeFinished=true" : "/api/tasks"),
     fetch("/api/projects?status=IN_PROGRESS"),
+    fetch("/api/people"),
   ]);
-  if (!tasksRes.ok || !projectsRes.ok) {
+  if (!tasksRes.ok || !projectsRes.ok || !peopleRes.ok) {
     return { ok: false, error: "データの取得に失敗しました" };
   }
   const tasks: TaskRow[] = await tasksRes.json();
   const projects: ProjectRow[] = await projectsRes.json();
+  const people: PersonRow[] = await peopleRes.json();
   // 「今日」は、データを取得するたびに、ブラウザで現在時刻から求める（S1 と同じ）
-  return { ok: true, tasks, projects, today: getTodayInTokyo(new Date()) };
+  const today = getTodayInTokyo(new Date());
+  return { ok: true, tasks, projects, people, today, includeFinished };
+}
+
+// ステータスの条件だけを URL の値から決める。
+// 完了したタスクも取得するかは、人の一覧を取得する前に決める必要があるため、分けている
+function resolveStatus(param: string | null): TaskFilters["status"] {
+  const params = { status: param, assignee: null, requester: null, due: null };
+  return resolveTaskFilters(params, []).status;
 }
 
 export default function TasksView() {
@@ -57,9 +79,19 @@ export default function TasksView() {
   const searchParams = useSearchParams();
   const [result, setResult] = useState<LoadResult | null>(null);
 
+  const status = resolveStatus(searchParams.get("status"));
+  const includeFinished = needsFinished(status);
+
   useEffect(() => {
-    loadTasks().then(setResult);
-  }, []);
+    // すばやく切り替えたとき、古い返事が新しい結果を上書きしないように捨てる
+    let ignore = false;
+    loadTasks(includeFinished).then((loaded) => {
+      if (!ignore) setResult(loaded);
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [includeFinished]);
 
   if (result === null) {
     return <p className="p-8">読み込み中…</p>;
@@ -68,7 +100,10 @@ export default function TasksView() {
     return <p className="p-8 text-red-500">{result.error}</p>;
   }
 
-  const { tasks, projects, today } = result;
+  const { tasks, projects, people, today } = result;
+  // 完了したタスクを取得している間は true。一覧の場所に「読み込み中…」を出す
+  // （手元のデータだけで絞ると、取得が終わるまで「タスクはありません」と出てしまう）
+  const waitingFinished = includeFinished && !result.includeFinished;
 
   // 絞り込みと、右のパネルに何を出すかは useState に写さず、描画のたびに URL から求める
   // （画面を移動しても state は残るため、写すと URL とずれるおそれがある。ADR-017）
@@ -80,7 +115,18 @@ export default function TasksView() {
     tasks,
     projects.map((p) => p.id),
   );
-  const rows = sortTaskList(filterByProject(tasks, projectId));
+  const filters = resolveTaskFilters(
+    {
+      status: searchParams.get("status"),
+      assignee: searchParams.get("assignee"),
+      requester: searchParams.get("requester"),
+      due: searchParams.get("due"),
+    },
+    people,
+  );
+  const rows = sortTaskList(
+    filterTasks(filterByProject(tasks, projectId), filters, today),
+  );
   // ?new=1 のときは登録フォームを出すので、?selected= があっても選択中にしない
   const isNew = searchParams.get("new") === "1";
   const selectedTask = isNew
@@ -88,9 +134,10 @@ export default function TasksView() {
     : resolveSelectedTask(searchParams.get("selected"), rows);
 
   // URL のクエリのうち、渡した項目だけを変える（null は項目を外す）。
-  // replace は「戻る」の履歴を増やさない。scroll: false は、ページの先頭へのスクロールを止める
+  // replace は「戻る」の履歴を増やさない。scroll: false は、ページの先頭へのスクロールを止める。
+  // searchParams ではなく今の URL から作る（登録を待つ間に変えた絞り込みを、handleCreated が元に戻さないため）
   function replaceQuery(changes: Record<string, string | null>) {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(window.location.search);
     for (const [key, value] of Object.entries(changes)) {
       if (value === null) params.delete(key);
       else params.set(key, value);
@@ -101,10 +148,32 @@ export default function TasksView() {
     });
   }
 
+  // 左のプロジェクトのリンク先。上の絞り込みは引き継ぎ、selected と new は引き継がない
+  function projectHref(id: number | null): string {
+    const params = new URLSearchParams();
+    if (id !== null) params.set("project", String(id));
+    for (const key of FILTER_KEYS) {
+      const value = searchParams.get(key);
+      if (value !== null) params.set(key, value);
+    }
+    const query = params.toString();
+    return query === "" ? "/tasks" : `/tasks?${query}`;
+  }
+
   // 一覧を取得し直してから URL を変える。先に URL を変えると、新しいタスクがまだ一覧にないため、
   // 一瞬「タスクを選んでください」が出る
   async function handleCreated(task: CreatedTask) {
-    setResult(await loadTasks());
+    // 登録を待つ間にステータスの欄が変わることがあるので、今の URL から求める
+    const currentIncludeFinished = () =>
+      needsFinished(
+        resolveStatus(
+          new URLSearchParams(window.location.search).get("status"),
+        ),
+      );
+    const requested = currentIncludeFinished();
+    const loaded = await loadTasks(requested);
+    // 取得中に変わったときは、useEffect が取り直すので、この結果は使わない
+    if (requested === currentIncludeFinished()) setResult(loaded);
 
     // 待っている間に、別の画面や行へ移っていたら、URL を変えない（移動先から引き戻さないため）
     const { pathname, search } = window.location;
@@ -127,14 +196,14 @@ export default function TasksView() {
         <nav aria-label="プロジェクト">
           <ul>
             <ProjectLink
-              href="/tasks"
+              href={projectHref(null)}
               label={`すべて（${counts.total}）`}
               selected={projectId === null}
             />
             {projects.map((p) => (
               <ProjectLink
                 key={p.id}
-                href={`/tasks?project=${p.id}`}
+                href={projectHref(p.id)}
                 label={`${p.name}（${counts.byProject.get(p.id) ?? 0}）`}
                 selected={projectId === p.id}
               />
@@ -155,7 +224,14 @@ export default function TasksView() {
           >
             新規登録
           </button>
-          {rows.length === 0 ? (
+          <TaskFilterBar
+            filters={filters}
+            people={people}
+            onChange={(key, value) => replaceQuery({ [key]: value })}
+          />
+          {waitingFinished ? (
+            <p>読み込み中…</p>
+          ) : rows.length === 0 ? (
             <p>タスクはありません</p>
           ) : (
             <TaskTable
