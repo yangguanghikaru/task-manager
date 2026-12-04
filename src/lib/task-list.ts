@@ -1,3 +1,4 @@
+import { getEndOfWeek } from "@/lib/date";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
 
 /**
@@ -85,4 +86,119 @@ export function sortTaskList<T extends { id: number; dueDate: string | null }>(
     if (b.dueDate === null) return -1;
     return a.dueDate < b.dueDate ? -1 : 1;
   });
+}
+
+// URL の ?status= と ?due= で有効な値（大文字小文字を区別する）
+const STATUS_PARAMS = [
+  "NOT_STARTED",
+  "IN_PROGRESS",
+  "PENDING_CONFIRMATION",
+  "FINISHED",
+  "ALL",
+] as const;
+const DUE_PARAMS = ["overdue", "today", "week", "none"] as const;
+
+// S2 の上の絞り込みの条件。null は「すべて」
+export type TaskFilters = {
+  status: "UNFINISHED" | "ALL" | TodayTaskStatus; // UNFINISHED：未完了すべて／ALL：完了も含むすべて
+  assigneeId: number | null;
+  requesterId: number | "NONE" | null; // NONE：依頼者なし
+  due: (typeof DUE_PARAMS)[number] | null;
+};
+
+/**
+ * URL の値から、S2 の上の絞り込みの条件を決める。
+ * 正しくない値はエラーにせず、その項目だけ初期値（status は UNFINISHED、ほかは null）に戻す。
+ * 担当者には自分も選べるが、依頼者には自分を選べない。
+ */
+export function resolveTaskFilters(
+  params: {
+    status: string | null;
+    assignee: string | null;
+    requester: string | null;
+    due: string | null;
+  },
+  people: { id: number; isMe: boolean }[],
+): TaskFilters {
+  const others = people.filter((p) => !p.isMe);
+  return {
+    status: STATUS_PARAMS.find((s) => s === params.status) ?? "UNFINISHED",
+    assigneeId: findPersonId(params.assignee, people),
+    requesterId:
+      params.requester === "none"
+        ? "NONE"
+        : findPersonId(params.requester, others),
+    due: DUE_PARAMS.find((d) => d === params.due) ?? null,
+  };
+}
+
+/** URL の id が people にいる人ならその id を、そうでなければ null を返す。 */
+function findPersonId(
+  param: string | null,
+  people: { id: number }[],
+): number | null {
+  if (param === null) return null;
+  const id = parseId(param);
+  return people.some((p) => p.id === id) ? id : null;
+}
+
+/**
+ * 条件をすべて満たすタスクを、元の順のまま返す（元の配列は変えない）。
+ * 期日の条件は期日だけで判定し、ステータスは見ない（完了したタスクも期限切れに入る）。
+ *
+ * 前提：today は正しい日付の文字列（getTodayInTokyo の結果など）。この関数では入力チェックをしない。
+ */
+export function filterTasks<
+  T extends {
+    status: TodayTaskStatus;
+    dueDate: string | null;
+    assignee: { id: number };
+    requester: { id: number } | null;
+  },
+>(tasks: T[], filters: TaskFilters, today: string): T[] {
+  const { status, assigneeId, requesterId, due } = filters;
+  return tasks.filter(
+    (t) =>
+      matchesStatus(t.status, status) &&
+      (assigneeId === null || t.assignee.id === assigneeId) &&
+      matchesRequester(t.requester, requesterId) &&
+      matchesDue(t.dueDate, due, today),
+  );
+}
+
+function matchesStatus(
+  status: TodayTaskStatus,
+  filter: TaskFilters["status"],
+): boolean {
+  if (filter === "ALL") return true;
+  if (filter === "UNFINISHED") return status !== "FINISHED";
+  return status === filter;
+}
+
+function matchesRequester(
+  requester: { id: number } | null,
+  filter: TaskFilters["requesterId"],
+): boolean {
+  if (filter === null) return true;
+  if (filter === "NONE") return requester === null;
+  return requester?.id === filter;
+}
+
+// 期間の決め方は、S1（classifyTodayTasks）と同じ
+function matchesDue(
+  dueDate: string | null,
+  filter: TaskFilters["due"],
+  today: string,
+): boolean {
+  if (filter === null) return true;
+  if (filter === "none") return dueDate === null;
+  if (dueDate === null) return false;
+  if (filter === "overdue") return dueDate < today;
+  if (filter === "today") return dueDate === today;
+  return today < dueDate && dueDate <= getEndOfWeek(today); // week
+}
+
+/** 完了したタスクを API から取ってくる必要があるか（GET /api/tasks の includeFinished）。 */
+export function needsFinished(status: TaskFilters["status"]): boolean {
+  return status === "FINISHED" || status === "ALL";
 }
