@@ -162,7 +162,7 @@ erDiagram
   }
 ```
 
-- この図は完成形（M3 以降の予定を含む）である。M1 時点で実装済みのモデルは Project・Person・Task（fixOfId を除く）。Record・Attachment・Tag・fixOfId は M3〜M5 で追加する。
+- この図は完成形（M3 以降の予定を含む）である。実装済みのモデルは Project・Person・Task（fixOfId を除く）と、M3 で追加した Record。Attachment・Tag・fixOfId は M3〜M5 で追加する。
 - 「任意」と書いた項目は省略できる（null を許す）。それ以外は必須。UK は重複を許さない項目。
 - 日付だけの項目（requestedDate・dueDate・followUpDate）は "YYYY-MM-DD" 形式の文字列で持つ（ADR-015）。
 - ProjectPhase・ProjectStatus・TaskStatus・TaskKind は選択肢（enum）。値は `prisma/schema.prisma` を参照。

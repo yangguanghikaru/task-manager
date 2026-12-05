@@ -63,6 +63,15 @@ model Task {
   completedAt   DateTime?
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
+  records       Record[]
+}
+
+model Record {
+  id        Int      @id @default(autoincrement())
+  taskId    Int
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  body      String /// Markdown の本文
+  createdAt DateTime @default(now())
 }
 
 enum TaskStatus {
