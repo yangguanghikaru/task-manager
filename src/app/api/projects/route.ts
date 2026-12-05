@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { ProjectStatus } from "@/generated/prisma/client";
+import { Prisma, ProjectStatus } from "@/generated/prisma/client";
+import { validateProjectInput } from "@/lib/master-validation";
 
 export async function GET(request: Request) {
   // リクエストのたびに実行する（build 時に結果を作って保存させない）。
@@ -23,4 +24,36 @@ export async function GET(request: Request) {
   });
 
   return Response.json(projects);
+}
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "JSON の形式が不正です" }, { status: 400 });
+  }
+
+  const input = validateProjectInput(body);
+  if (!input.ok) {
+    return Response.json({ error: input.error }, { status: 400 });
+  }
+
+  try {
+    const project = await prisma.project.create({ data: input.data });
+    return Response.json(project, { status: 201 });
+  } catch (e) {
+    // 名前の重複は、先に探さずに、DB の一意制約の違反（P2002）で判定する。
+    // 探してから作成するまでの間に、同じ名前が入ることがあるため
+    if (
+      e instanceof Prisma.PrismaClientKnownRequestError &&
+      e.code === "P2002"
+    ) {
+      return Response.json(
+        { error: "同じ名前のプロジェクトがすでにあります" },
+        { status: 409 },
+      );
+    }
+    throw e;
+  }
 }
