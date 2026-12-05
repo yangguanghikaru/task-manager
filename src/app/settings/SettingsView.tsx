@@ -11,6 +11,7 @@ import {
 import type { ProjectPhaseValue } from "@/lib/master-validation";
 import PersonForm from "./PersonForm";
 import ProjectForm from "./ProjectForm";
+import ProjectStatusButton from "./ProjectStatusButton";
 
 type ProjectRow = {
   id: number;
@@ -57,7 +58,7 @@ export default function SettingsView() {
     return <p className="p-8 text-red-500">{result.error}</p>;
   }
 
-  // 追加したあとに、一覧を取り直す。返事が来るまで result を変えないので、今の一覧は出たままになる
+  // 追加やステータスの変更のあとに、一覧を取り直す。返事が来るまで result を変えないので、今の一覧は出たままになる
   function reload() {
     loadMasters().then(setResult);
   }
@@ -82,7 +83,7 @@ export default function SettingsView() {
         </>
       ) : (
         <>
-          <ProjectTable projects={result.projects} />
+          <ProjectTable projects={result.projects} onUpdated={reload} />
           <ProjectForm onAdded={reload} />
         </>
       )}
@@ -110,7 +111,13 @@ function TabLink({
   );
 }
 
-function ProjectTable({ projects }: { projects: ProjectRow[] }) {
+function ProjectTable({
+  projects,
+  onUpdated,
+}: {
+  projects: ProjectRow[];
+  onUpdated: () => void;
+}) {
   return (
     <table className="w-full text-left">
       <thead>
@@ -119,6 +126,7 @@ function ProjectTable({ projects }: { projects: ProjectRow[] }) {
           <th className="py-2">フェーズ</th>
           <th className="py-2">PL 名</th>
           <th className="py-2">ステータス</th>
+          <th className="py-2">操作</th>
         </tr>
       </thead>
       <tbody>
@@ -128,6 +136,13 @@ function ProjectTable({ projects }: { projects: ProjectRow[] }) {
             <td className="py-2">{PROJECT_PHASE_LABELS[p.phase]}</td>
             <td className="py-2">{p.plName ?? "—"}</td>
             <td className="py-2">{PROJECT_STATUS_LABELS[p.status]}</td>
+            <td className="py-2">
+              <ProjectStatusButton
+                id={p.id}
+                status={p.status}
+                onUpdated={onUpdated}
+              />
+            </td>
           </tr>
         ))}
       </tbody>

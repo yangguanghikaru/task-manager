@@ -1,16 +1,20 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useAddRequest } from "./useAddRequest";
+import { useSaveRequest } from "./useSaveRequest";
 
 // 人の追加フォーム。追加する人はいつも自分以外なので、「自分」の欄はない
 export default function PersonForm({ onAdded }: { onAdded: () => void }) {
-  const { add, error, submitting } = useAddRequest("/api/people");
+  const { save, error, submitting } = useSaveRequest(
+    "POST",
+    "/api/people",
+    "追加に失敗しました",
+  );
   const [name, setName] = useState("");
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!(await add({ name }))) return;
+    if (!(await save({ name }))) return;
 
     setName("");
     onAdded();

@@ -2,13 +2,17 @@
 
 import { useState, type FormEvent } from "react";
 import { PROJECT_PHASE_LABELS } from "@/lib/labels";
-import { useAddRequest } from "./useAddRequest";
+import { useSaveRequest } from "./useSaveRequest";
 
 const INITIAL_PHASE = "INITIAL_BUILD";
 
 // プロジェクトの追加フォーム。追加するプロジェクトはいつも進行中なので、ステータスの欄はない
 export default function ProjectForm({ onAdded }: { onAdded: () => void }) {
-  const { add, error, submitting } = useAddRequest("/api/projects");
+  const { save, error, submitting } = useSaveRequest(
+    "POST",
+    "/api/projects",
+    "追加に失敗しました",
+  );
   const [name, setName] = useState("");
   const [phase, setPhase] = useState<string>(INITIAL_PHASE);
   const [plName, setPlName] = useState("");
@@ -19,7 +23,7 @@ export default function ProjectForm({ onAdded }: { onAdded: () => void }) {
     if (plName !== "") {
       payload.plName = plName;
     }
-    if (!(await add(payload))) return;
+    if (!(await save(payload))) return;
 
     setName("");
     setPhase(INITIAL_PHASE);
