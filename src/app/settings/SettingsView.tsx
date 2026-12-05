@@ -9,6 +9,8 @@ import {
   type ProjectStatusValue,
 } from "@/lib/labels";
 import type { ProjectPhaseValue } from "@/lib/master-validation";
+import PersonForm from "./PersonForm";
+import ProjectForm from "./ProjectForm";
 
 type ProjectRow = {
   id: number;
@@ -55,6 +57,11 @@ export default function SettingsView() {
     return <p className="p-8 text-red-500">{result.error}</p>;
   }
 
+  // 追加したあとに、一覧を取り直す。返事が来るまで result を変えないので、今の一覧は出たままになる
+  function reload() {
+    loadMasters().then(setResult);
+  }
+
   // どのタブかは useState に写さず、描画のたびに URL から求める（ADR-019）。
   // people 以外の値は、エラーにせず「プロジェクト」にする
   const isPeople = searchParams.get("tab") === "people";
@@ -69,9 +76,15 @@ export default function SettingsView() {
       </nav>
 
       {isPeople ? (
-        <PersonTable people={result.people} />
+        <>
+          <PersonTable people={result.people} />
+          <PersonForm onAdded={reload} />
+        </>
       ) : (
-        <ProjectTable projects={result.projects} />
+        <>
+          <ProjectTable projects={result.projects} />
+          <ProjectForm onAdded={reload} />
+        </>
       )}
     </main>
   );
