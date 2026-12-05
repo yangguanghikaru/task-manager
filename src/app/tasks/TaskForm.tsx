@@ -156,12 +156,14 @@ export default function TaskForm({
             value={assigneeId}
             onChange={(e) => handleAssigneeChange(e.target.value)}
           >
-            <option value="">担当者：自分</option>
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
+            <option value="">自分</option>
+            {people
+              .filter((p) => !p.isMe)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
           </select>
         </label>
 
