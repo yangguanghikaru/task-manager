@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   validatePersonInput,
   validateProjectInput,
+  validateProjectPatch,
 } from "@/lib/master-validation";
 
 const NOT_OBJECT = { ok: false, error: "リクエストの形が正しくありません" };
@@ -123,5 +124,61 @@ describe("validatePersonInput", () => {
   it("#16 オブジェクトでない（null・配列）", () => {
     expect(validatePersonInput(null)).toEqual(NOT_OBJECT);
     expect(validatePersonInput([])).toEqual(NOT_OBJECT);
+  });
+});
+
+describe("validateProjectPatch", () => {
+  const invalidStatus = {
+    ok: false,
+    error: "status は IN_PROGRESS / FINISHED のどれかで指定してください",
+  };
+
+  it.each([
+    {
+      no: 1,
+      note: "終了にする",
+      body: { status: "FINISHED" },
+      expected: { ok: true, status: "FINISHED" },
+    },
+    {
+      no: 2,
+      note: "進行中にする",
+      body: { status: "IN_PROGRESS" },
+      expected: { ok: true, status: "IN_PROGRESS" },
+    },
+    {
+      no: 3,
+      note: "status がない",
+      body: {},
+      expected: { ok: false, error: "status は必須です" },
+    },
+    {
+      no: 4,
+      note: "status が小文字",
+      body: { status: "finished" },
+      expected: invalidStatus,
+    },
+    {
+      no: 5,
+      note: "status が null",
+      body: { status: null },
+      expected: invalidStatus,
+    },
+    {
+      no: 6,
+      note: "status 以外のキーがある",
+      body: { status: "FINISHED", name: "A社" },
+      expected: {
+        ok: false,
+        error: "変更できない項目が含まれています：name",
+      },
+    },
+  ])("#$no $note", ({ body, expected }) => {
+    expect(validateProjectPatch(body)).toEqual(expected);
+  });
+
+  it("#7 オブジェクトでない（null・配列）", () => {
+    expect(validateProjectPatch(null)).toEqual(NOT_OBJECT);
+    expect(validateProjectPatch([])).toEqual(NOT_OBJECT);
   });
 });

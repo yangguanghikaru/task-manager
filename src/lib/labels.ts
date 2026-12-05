@@ -1,11 +1,14 @@
-import type { ProjectPhaseValue } from "@/lib/master-validation";
+import type {
+  ProjectPhaseValue,
+  ProjectStatusValue,
+} from "@/lib/master-validation";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
 
 // TaskKind（schema.prisma）と同じ値。Prisma の型は import せず、ここで定義する
 export type TaskKindValue = "NEW" | "FIX" | "RESEARCH";
 
-// ProjectStatus（schema.prisma）と同じ値
-export type ProjectStatusValue = "IN_PROGRESS" | "FINISHED";
+// 値の定義は master-validation.ts にある。画面から、表示名と一緒に読み込めるようにする
+export type { ProjectStatusValue };
 
 // 画面に出す日本語の名前（docs/requirements.md の5章）
 export const TASK_STATUS_LABELS: Record<TodayTaskStatus, string> = {

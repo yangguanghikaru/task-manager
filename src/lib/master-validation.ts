@@ -5,6 +5,10 @@
 const PROJECT_PHASES = ["INITIAL_BUILD", "MAINTENANCE", "ENHANCEMENT"] as const;
 export type ProjectPhaseValue = (typeof PROJECT_PHASES)[number];
 
+// ProjectStatus（schema.prisma）と同じ値
+const PROJECT_STATUSES = ["IN_PROGRESS", "FINISHED"] as const;
+export type ProjectStatusValue = (typeof PROJECT_STATUSES)[number];
+
 export type ProjectInput = {
   name: string;
   phase: ProjectPhaseValue;
@@ -52,6 +56,40 @@ export function validatePersonInput(body: unknown): Result<PersonInput> {
   const base = validateNameAndKeys(body, ["name"]);
   if (!base.ok) return base;
   return { ok: true, data: { name: base.data.name } };
+}
+
+/**
+ * PATCH /api/projects/[id] のリクエストの中身を調べる。今は status だけを変えられる。
+ * 正しくないときは、最初に見つかった問題のエラー文を返す（validateTaskPatch と同じ形）。
+ * 未完了のタスクがあるかは、DB を見ないと分からないので、ここでは扱わない。
+ */
+export function validateProjectPatch(
+  body: unknown,
+): { ok: true; status: ProjectStatusValue } | { ok: false; error: string } {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return { ok: false, error: "リクエストの形が正しくありません" };
+  }
+
+  const otherKeys = Object.keys(body).filter((key) => key !== "status");
+  if (otherKeys.length > 0) {
+    return {
+      ok: false,
+      error: `変更できない項目が含まれています：${otherKeys.join(", ")}`,
+    };
+  }
+
+  if (!("status" in body)) {
+    return { ok: false, error: "status は必須です" };
+  }
+
+  const status = PROJECT_STATUSES.find((s) => s === body.status);
+  if (status === undefined) {
+    return {
+      ok: false,
+      error: `status は ${PROJECT_STATUSES.join(" / ")} のどれかで指定してください`,
+    };
+  }
+  return { ok: true, status };
 }
 
 /** プロジェクトと人で共通のチェック。形 → 知らないキー → name の順に調べる。 */
