@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Markdown の見た目（prose のクラス）。対応記録の表示に使う */
+@plugin "@tailwindcss/typography";
 
 :root {
   --background: #ffffff;

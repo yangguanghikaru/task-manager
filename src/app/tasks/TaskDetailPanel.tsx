@@ -61,8 +61,8 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// 他人に振ったタスクの確認日。空なら期日から計算した日を出す（ADR-016）
-function formatConfirmDate(task: TaskRow, today: string): string {
+// 他人に振ったタスクの確認日。空なら期日から計算した日を出す（ADR-016）。S3 のタスク詳細でも使う
+export function formatConfirmDate(task: TaskRow, today: string): string {
   const confirm = getConfirmDate(task);
   if (confirm === null) return "—";
   if (confirm.source === "followUp") return formatDateJa(confirm.date, today);
