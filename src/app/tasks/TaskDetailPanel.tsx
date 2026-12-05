@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatDateJa } from "@/lib/date";
 import { TASK_KIND_LABELS } from "@/lib/labels";
@@ -48,6 +49,13 @@ export default function TaskDetailPanel({
         </Item>
         <Item label="種類">{TASK_KIND_LABELS[task.kind]}</Item>
       </dl>
+      {/* S3 へ移る（同じタブ）。「戻る」で、URL に持たせた S2 の絞り込みと選択に戻れる（ADR-019） */}
+      <Link
+        href={`/tasks/${task.id}`}
+        className="mt-2 inline-block text-sm text-blue-600 underline"
+      >
+        詳細を開く
+      </Link>
     </section>
   );
 }
