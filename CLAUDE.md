@@ -28,7 +28,7 @@ Next.js 16（App Router）+ TypeScript / Route Handler / SQLite / Prisma **7系*
 
 - 実在の顧客名・人名・業務データを、コードにも文書にも入れない（ADR-005）。サンプルは、一目で架空と分かる名前にする。
 - `.env`、`*.db`、`src/generated/` はコミットしない。
-- **コミットと push は、指示があるまで行わない。**
+- **コミットは、作者が「コミットして」と指示したときだけ行う。push は作者が行う。**
 - 日付だけの項目は、`"YYYY-MM-DD"` の文字列で持つ（ADR-015）。「今日」の日付は、日本時間で生成する関数を1か所に作って使う。
 - 入力チェックは API で行う（SQLite は enum の値や外部キーを DB 側で十分に守らないため）。
 - `route.ts` は薄く保ち、判定や計算のロジックは `src/lib/` に関数として切り出して、テストできるようにする。
@@ -46,9 +46,14 @@ Next.js 16（App Router）+ TypeScript / Route Handler / SQLite / Prisma **7系*
 
 ## Git の操作
 
-- 実行してよいのは、変更を伴わない確認用のコマンドだけ：git status、git diff、git log
+- 確認のコマンド（git status、git diff、git log）は、いつ実行してもよい
   - git diff と git log は --no-pager をつけて実行する
-- 次のコマンドは実行しない：git add、commit、push、reset、restore、checkout、stash、rebase
+- git add と git commit は、作者が「コミットして」と指示したときだけ実行する。指示に書かれたファイル名とコミットメッセージのとおりにする
+  - add はファイル名を1つずつ指定する。`git add .`、`git add -A`、`git commit -a` は使わない
+  - パスに `[` `]` があるときは `':(literal)パス'` と書く
+  - commit の前に `git --no-pager diff --staged --stat` を実行し、指示にないファイルが入っていたら、commit せずに止めて報告する
+  - commit のあとに `git --no-pager log --oneline -3` と `git status` を実行し、出力を加工せずに貼る
+- 次のコマンドは実行しない：git push、reset、restore、checkout、stash、rebase、commit --amend、履歴を書き換えるコマンド（filter-repo など）
 - 作業の報告の最後に、git status と git --no-pager diff --stat の出力を、加工せずにコードブロックで貼る
 
 ## ビルド
