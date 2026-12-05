@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   formatDateJa,
+  formatDateTimeJa,
   getEndOfWeek,
   getTodayInTokyo,
   isValidDateString,
@@ -188,5 +189,54 @@ describe("formatDateJa", () => {
     },
   ])("#$no $note（$date）→ $expected", ({ date, today, expected }) => {
     expect(formatDateJa(date, today)).toBe(expected);
+  });
+});
+
+describe("formatDateTimeJa", () => {
+  it.each([
+    {
+      no: 1,
+      note: "同じ年",
+      dateTime: "2026-12-05T11:25:20.468Z",
+      today: "2026-12-05",
+      expected: "12/5（土）20:25",
+    },
+    {
+      no: 2,
+      note: "UTC の15時で日本の翌日になる",
+      dateTime: "2026-12-04T15:30:00.000Z",
+      today: "2026-12-05",
+      expected: "12/5（土）00:30",
+    },
+    {
+      no: 3,
+      note: "UTC の15時より前は前日のまま",
+      dateTime: "2026-12-04T14:59:00.000Z",
+      today: "2026-12-05",
+      expected: "12/4（金）23:59",
+    },
+    {
+      no: 4,
+      note: "日本時間で年が変わる",
+      dateTime: "2025-12-31T15:00:00.000Z",
+      today: "2026-01-05",
+      expected: "1/1（木）00:00",
+    },
+    {
+      no: 5,
+      note: "年が違う",
+      dateTime: "2025-12-05T03:04:00.000Z",
+      today: "2026-12-05",
+      expected: "2025/12/5（金）12:04",
+    },
+    {
+      no: 6,
+      note: "日時として読めない",
+      dateTime: "abc",
+      today: "2026-12-05",
+      expected: "abc",
+    },
+  ])("#$no $note（$dateTime）→ $expected", ({ dateTime, today, expected }) => {
+    expect(formatDateTimeJa(dateTime, today)).toBe(expected);
   });
 });

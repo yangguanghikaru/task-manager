@@ -92,3 +92,22 @@ export function formatDateJa(date: string, today: string): string {
 
   return year === today.slice(0, 4) ? monthDay : `${year}/${monthDay}`;
 }
+
+/**
+ * 画面に表示するための日時の文字列を返す（例：12/5（土）20:25）。
+ * - dateTime は API が返す ISO 形式の文字列（例："2026-12-05T11:25:20.468Z"）
+ * - 日本時間に直し、日付の部分は formatDateJa と同じ形、続けて時刻を "HH:mm"（間に空白なし）
+ *
+ * 前提：today は getTodayInTokyo の値（"YYYY-MM-DD"）。today の形式はチェックしない。
+ * dateTime が日時として読めないときは、例外を投げずに dateTime をそのまま返す。
+ *
+ * getTodayInTokyo と同じく、9時間を足して UTC として読むので、実行環境のタイムゾーンに依存しない。
+ */
+export function formatDateTimeJa(dateTime: string, today: string): string {
+  const time = new Date(dateTime).getTime();
+  if (isNaN(time)) return dateTime;
+
+  // 例："2026-12-05T20:25:20.468Z"（日本時間の日時を、UTC の形で表したもの）
+  const tokyo = new Date(time + TOKYO_OFFSET_MS).toISOString();
+  return formatDateJa(tokyo.slice(0, 10), today) + tokyo.slice(11, 16);
+}
