@@ -33,6 +33,7 @@ export default function TaskForm({
   const [title, setTitle] = useState("");
   const [projectId, setProjectId] = useState(initialProject);
   const [assigneeId, setAssigneeId] = useState(""); // 空のとき = 自分（API の初期値）
+  const [requesterId, setRequesterId] = useState(""); // 空のとき = 依頼者なし
   const [dueDate, setDueDate] = useState("");
   const [followUpDate, setFollowUpDate] = useState(""); // 担当者が他人のときだけ入力する
   const [error, setError] = useState("");
@@ -81,6 +82,9 @@ export default function TaskForm({
     if (assigneeId !== "") {
       payload.assigneeId = Number(assigneeId);
     }
+    if (requesterId !== "") {
+      payload.requesterId = Number(requesterId);
+    }
     if (dueDate !== "") {
       payload.dueDate = dueDate;
     }
@@ -107,6 +111,7 @@ export default function TaskForm({
         setTitle("");
         setProjectId(initialProject);
         setAssigneeId("");
+        setRequesterId("");
         setDueDate("");
         setFollowUpDate("");
         onCreated(created);
@@ -144,18 +149,40 @@ export default function TaskForm({
           ))}
         </select>
 
-        <select
-          className={inputClass}
-          value={assigneeId}
-          onChange={(e) => handleAssigneeChange(e.target.value)}
-        >
-          <option value="">担当者：自分</option>
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        <label className="flex flex-col gap-1">
+          担当者
+          <select
+            className={inputClass}
+            value={assigneeId}
+            onChange={(e) => handleAssigneeChange(e.target.value)}
+          >
+            <option value="">担当者：自分</option>
+            {people.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {/* 依頼者に自分は選べない（S2 の依頼者の絞り込みと同じ） */}
+        <label className="flex flex-col gap-1">
+          依頼者
+          <select
+            className={inputClass}
+            value={requesterId}
+            onChange={(e) => setRequesterId(e.target.value)}
+          >
+            <option value="">依頼者なし</option>
+            {people
+              .filter((p) => !p.isMe)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+          </select>
+        </label>
 
         <label className="flex flex-col gap-1">
           期日
