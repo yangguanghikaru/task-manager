@@ -7,6 +7,7 @@ import { formatDateJa, formatDateTimeJa, getTodayInTokyo } from "@/lib/date";
 import { TASK_KIND_LABELS, TASK_STATUS_LABELS } from "@/lib/labels";
 import { formatConfirmDate } from "../TaskDetailPanel";
 import type { TaskRow } from "../TasksView";
+import RecordForm from "./RecordForm";
 
 // GET /api/tasks/[id] が返すタスクのうち、S3 で使う項目（S2 の TaskRow に、詳細だけで出す項目を足したもの）
 type TaskDetail = TaskRow & {
@@ -14,8 +15,8 @@ type TaskDetail = TaskRow & {
   sourceUrl: string | null;
 };
 
-// GET /api/tasks/[id]/records が返す記録の1件
-type RecordRow = { id: number; body: string; createdAt: string };
+// GET /api/tasks/[id]/records が返す記録の1件（POST が返す記録も同じ形）
+export type RecordRow = { id: number; body: string; createdAt: string };
 
 type LoadResult =
   | { ok: true; task: TaskDetail; records: RecordRow[]; today: string }
@@ -73,6 +74,22 @@ export default function TaskDetailView() {
   const date = (value: string | null) =>
     value === null ? "—" : formatDateJa(value, today);
 
+  // 追加した記録を、一覧の先頭に足す（一覧は取り直さない。API が作った記録を返すので、DB と同じになる）。
+  // 送っている間に別のタスクへ移っていたら、そのタスクの一覧には足さない
+  function handleAdded(record: RecordRow) {
+    setLoaded((prev) =>
+      prev?.result.ok && prev.result.task.id === task.id
+        ? {
+            ...prev,
+            result: {
+              ...prev.result,
+              records: [record, ...prev.result.records],
+            },
+          }
+        : prev,
+    );
+  }
+
   return (
     <main className="p-8">
       <h1 className="mb-4 text-2xl font-bold">{task.title}</h1>
@@ -100,6 +117,13 @@ export default function TaskDetailView() {
       </dl>
 
       <h2 className="mb-3 text-lg font-bold">対応記録</h2>
+      {/* key：別のタスクへ移ったら、書きかけを捨てて、そのタスクの種類の型から作り直す */}
+      <RecordForm
+        key={task.id}
+        taskId={task.id}
+        kind={task.kind}
+        onAdded={handleAdded}
+      />
       {records.length === 0 ? (
         <p>まだ記録はありません</p>
       ) : (
