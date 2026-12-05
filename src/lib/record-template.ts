@@ -12,3 +12,19 @@ const TEMPLATES: Record<TaskKindValue, string> = {
 export function recordTemplateFor(kind: TaskKindValue): string {
   return TEMPLATES[kind];
 }
+
+/**
+ * 対応記録の本文が、まだ何も書いていない状態か（true なら保存できない）を返す。
+ * - 前後の空白と改行を除くと空
+ * - 前後の空白と改行を除くと、その種類の型（recordTemplateFor）と同じ（型のまま何も書いていない）。
+ *   型が空文字の種類（NEW・RESEARCH）では、この比べ方はしない
+ *
+ * 理由：最小版には記録の削除がないので、見出しだけの記録を保存すると、あとから消せないため。
+ */
+export function isRecordBodyBlank(body: string, kind: TaskKindValue): boolean {
+  const text = body.trim();
+  if (text === "") return true;
+
+  const template = recordTemplateFor(kind).trim();
+  return template !== "" && text === template;
+}
