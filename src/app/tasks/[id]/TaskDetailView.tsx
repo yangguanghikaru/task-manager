@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Markdown from "@/components/Markdown";
 import { formatDateJa, formatDateTimeJa, getTodayInTokyo } from "@/lib/date";
 import { TASK_KIND_LABELS, TASK_STATUS_LABELS } from "@/lib/labels";
+import { hideEmptyTemplateSections } from "@/lib/record-template";
 import { formatConfirmDate } from "../TaskDetailPanel";
 import type { TaskRow } from "../TasksView";
 import RecordForm from "./RecordForm";
@@ -134,7 +135,10 @@ export default function TaskDetailView() {
               <p className="mb-2 text-sm text-gray-500">
                 {formatDateTimeJa(record.createdAt, today)}
               </p>
-              <Markdown>{record.body}</Markdown>
+              {/* 修正の型で書かなかった見出しは、表示だけ隠す（保存した本文は変えない） */}
+              <Markdown>
+                {hideEmptyTemplateSections(record.body, task.kind)}
+              </Markdown>
             </li>
           ))}
         </ul>

@@ -3,7 +3,11 @@
 import { useState, type FormEvent } from "react";
 import Markdown from "@/components/Markdown";
 import type { TaskKindValue } from "@/lib/labels";
-import { isRecordBodyBlank, recordTemplateFor } from "@/lib/record-template";
+import {
+  hideEmptyTemplateSections,
+  isRecordBodyBlank,
+  recordTemplateFor,
+} from "@/lib/record-template";
 import type { RecordRow } from "./TaskDetailView";
 
 const DEFAULT_ERROR = "保存に失敗しました";
@@ -94,7 +98,8 @@ export default function RecordForm({
 
       {preview ? (
         <div className="min-h-60 rounded border p-3">
-          <Markdown>{body}</Markdown>
+          {/* 一覧と同じく、書かなかった型の見出しは隠す（入力欄の中身と、送る本文は変えない） */}
+          <Markdown>{hideEmptyTemplateSections(body, kind)}</Markdown>
         </div>
       ) : (
         <textarea
