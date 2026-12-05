@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
+import { addDays, getTodayInTokyo } from "../src/lib/date";
 
 const adapter = new PrismaBetterSqlite3({
   url: process.env.DATABASE_URL ?? "file:./dev.db",
@@ -8,37 +9,37 @@ const adapter = new PrismaBetterSqlite3({
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  await prisma.person.upsert({
+  const me = await prisma.person.upsert({
     where: { name: "陽光" },
     update: { isMe: true },
     create: { name: "陽光", isMe: true },
   });
 
-  await prisma.person.upsert({
+  const sample1 = await prisma.person.upsert({
     where: { name: "サンプル1" },
     update: {},
     create: { name: "サンプル1" },
   });
 
-  await prisma.person.upsert({
+  const sample2 = await prisma.person.upsert({
     where: { name: "サンプル2" },
     update: {},
     create: { name: "サンプル2" },
   });
 
-  await prisma.person.upsert({
+  const sample3 = await prisma.person.upsert({
     where: { name: "サンプル3" },
     update: {},
     create: { name: "サンプル3" },
   });
 
-  await prisma.project.upsert({
+  const project1 = await prisma.project.upsert({
     where: { name: "プロジェクト1" },
     update: { plName: "サンプル1" },
     create: { name: "プロジェクト1", plName: "サンプル1" },
   });
 
-  await prisma.project.upsert({
+  const project2 = await prisma.project.upsert({
     where: { name: "プロジェクト2" },
     update: { phase: "ENHANCEMENT", plName: "サンプル2" },
     create: {
@@ -48,11 +49,125 @@ async function main() {
     },
   });
 
-  await prisma.project.upsert({
+  const project3 = await prisma.project.upsert({
     where: { name: "プロジェクト3" },
     update: { phase: "MAINTENANCE", status: "FINISHED" },
     create: { name: "プロジェクト3", phase: "MAINTENANCE", status: "FINISHED" },
   });
+
+  // --- サンプルのタスク ---
+  // 開発用 DB のタスクを消したり増やしたりしないよう、1件もないときだけ入れる
+  if ((await prisma.task.count()) > 0) {
+    console.log("タスクがすでにあるので、サンプルのタスクは入れませんでした");
+    return;
+  }
+
+  // 日付は、seed を実行した日から数える
+  const now = new Date();
+  const today = getTodayInTokyo(now);
+  const completedAt = new Date(now.getTime() - 24 * 60 * 60 * 1000); // 1日前
+
+  // API を通さないので、POST /api/tasks の入力チェックと同じ規則を、ここで守る
+  // - 担当者が自分：確認日を入れない
+  // - 担当者が他人：期日か確認日を必ず入れる
+  const tasks: Prisma.TaskCreateManyInput[] = [
+    // 期限切れ
+    {
+      title: "商談の入力規則を追加する",
+      projectId: project1.id,
+      assigneeId: me.id,
+      status: "IN_PROGRESS",
+      kind: "NEW",
+      dueDate: addDays(today, -3),
+    },
+    // 今日・振られたタスク
+    {
+      title: "取引先レポートの集計条件を直す",
+      projectId: project1.id,
+      assigneeId: me.id,
+      requesterId: sample1.id,
+      status: "NOT_STARTED",
+      kind: "FIX",
+      dueDate: today,
+    },
+    // 今週。日曜日に実行すると、明日は来週なので「今週」は空になる（仕様どおり）
+    {
+      title: "承認プロセスの通知が届かない原因を調べる",
+      projectId: project2.id,
+      assigneeId: me.id,
+      status: "PENDING_CONFIRMATION",
+      kind: "RESEARCH",
+      dueDate: addDays(today, 1),
+    },
+    // 期日なし
+    {
+      title: "ダッシュボードの構成案を作る",
+      projectId: project2.id,
+      assigneeId: me.id,
+      status: "NOT_STARTED",
+      kind: "NEW",
+    },
+    // 依頼の確認（確認日が今日）
+    {
+      title: "権限セットの一覧を作る",
+      projectId: project1.id,
+      assigneeId: sample2.id,
+      status: "NOT_STARTED",
+      kind: "NEW",
+      dueDate: addDays(today, 5),
+      followUpDate: today,
+    },
+    // 依頼（確認はまだ先）
+    {
+      title: "データ移行用の CSV を準備する",
+      projectId: project2.id,
+      assigneeId: sample3.id,
+      status: "IN_PROGRESS",
+      kind: "NEW",
+      dueDate: addDays(today, 14),
+    },
+    // 期限切れの依頼
+    {
+      title: "ページレイアウトの項目の順番を直す",
+      projectId: project1.id,
+      assigneeId: sample1.id,
+      status: "NOT_STARTED",
+      kind: "FIX",
+      dueDate: addDays(today, -2),
+    },
+    // 振られたタスク
+    {
+      title: "Apex バッチの処理時間を調べる",
+      projectId: project2.id,
+      assigneeId: me.id,
+      requesterId: sample2.id,
+      status: "IN_PROGRESS",
+      kind: "RESEARCH",
+      dueDate: addDays(today, 10),
+    },
+    // 完了（報告前）
+    {
+      title: "フローのエラーメッセージを直す",
+      projectId: project1.id,
+      assigneeId: me.id,
+      requesterId: sample1.id,
+      status: "FINISHED",
+      kind: "FIX",
+      dueDate: addDays(today, -1),
+      completedAt,
+    },
+    // 終了したプロジェクトの完了（終了したプロジェクトには、完了のタスクだけを入れる）
+    {
+      title: "カスタムオブジェクトを作成する",
+      projectId: project3.id,
+      assigneeId: me.id,
+      status: "FINISHED",
+      kind: "NEW",
+      dueDate: addDays(today, -20),
+      completedAt,
+    },
+  ];
+  await prisma.task.createMany({ data: tasks });
 }
 
 main()
