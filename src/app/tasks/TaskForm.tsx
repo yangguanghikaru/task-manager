@@ -2,12 +2,15 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { MIN_YEAR } from "@/lib/date";
+import { TASK_KIND_LABELS } from "@/lib/labels";
 import { FOLLOW_UP_LEAD_DAYS } from "@/lib/today-tasks";
 
 // 日付入力で選べる最小の日付（例："2000-01-01"）。API の入力チェックと同じ下限にする
 const MIN_DATE = `${MIN_YEAR}-01-01`;
 
 const OPTIONS_ERROR = "選択肢の取得に失敗しました";
+
+const INITIAL_KIND = "NEW"; // 種類の初期値（新規。API の初期値と同じ）
 
 type Option = { id: number; name: string };
 type PersonOption = Option & { isMe: boolean };
@@ -32,6 +35,7 @@ export default function TaskForm({
   const [people, setPeople] = useState<PersonOption[]>([]);
   const [title, setTitle] = useState("");
   const [projectId, setProjectId] = useState(initialProject);
+  const [kind, setKind] = useState<string>(INITIAL_KIND);
   const [assigneeId, setAssigneeId] = useState(""); // 空のとき = 自分（API の初期値）
   const [requesterId, setRequesterId] = useState(""); // 空のとき = 依頼者なし
   const [dueDate, setDueDate] = useState("");
@@ -78,6 +82,7 @@ export default function TaskForm({
     const payload: Record<string, unknown> = {
       title,
       projectId: Number(projectId),
+      kind,
     };
     if (assigneeId !== "") {
       payload.assigneeId = Number(assigneeId);
@@ -110,6 +115,7 @@ export default function TaskForm({
         const created: CreatedTask = await res.json();
         setTitle("");
         setProjectId(initialProject);
+        setKind(INITIAL_KIND);
         setAssigneeId("");
         setRequesterId("");
         setDueDate("");
@@ -148,6 +154,21 @@ export default function TaskForm({
             </option>
           ))}
         </select>
+
+        <label className="flex flex-col gap-1">
+          種類
+          <select
+            className={inputClass}
+            value={kind}
+            onChange={(e) => setKind(e.target.value)}
+          >
+            {Object.entries(TASK_KIND_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
 
         <label className="flex flex-col gap-1">
           担当者
