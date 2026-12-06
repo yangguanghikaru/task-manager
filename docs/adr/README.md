@@ -23,5 +23,5 @@
 | [017](017-keep-cache-components.md)                  | cacheComponents と partialPrefetching を有効のまま使う                 | 採用       |
 | [018](018-filter-on-client.md)                       | S2 の絞り込みは画面の側の関数で行い、完了を含めるかだけを API で分ける | 採用       |
 | [019](019-url-as-single-source.md)                   | S2 の画面の状態は URL だけに持ち、useState に写さない                  | 採用       |
-| [020](020-keep-fix-of-on-kind-change.md)             | 種類を修正以外に変えても、修正元タスクを残す                           | 決定       |
-| [021](021-no-unfinished-task-in-finished-project.md) | 終了したプロジェクトには、完了以外のタスクを置かない                   | 決定       |
+| [020](020-keep-fix-of-on-kind-change.md)             | 種類を修正以外に変えても、修正元タスクを残す                           | 採用       |
+| [021](021-no-unfinished-task-in-finished-project.md) | 終了したプロジェクトには、完了以外のタスクを置かない                   | 採用       |
