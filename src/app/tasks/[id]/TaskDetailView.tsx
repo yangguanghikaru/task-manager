@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import Markdown from "@/components/Markdown";
@@ -13,16 +14,22 @@ import {
   hideEmptyTemplateSections,
   isRecordBodyBlank,
 } from "@/lib/record-template";
+import type { TodayTaskStatus } from "@/lib/today-tasks";
 import { formatConfirmDate } from "../TaskDetailPanel";
 import type { TaskRow } from "../TasksView";
 import RecordBodyEditor from "./RecordBodyEditor";
 import RecordDeleteButton from "./RecordDeleteButton";
 import RecordForm from "./RecordForm";
 
+// 修正元タスクと、このタスクの修正の1件（GET /api/tasks/[id] は、この3つだけ返す）
+type TaskLinkRow = { id: number; title: string; status: TodayTaskStatus };
+
 // GET /api/tasks/[id] が返すタスクのうち、S3 で使う項目（S2 の TaskRow に、詳細だけで出す項目を足したもの）
 type TaskDetail = TaskRow & {
   requestedDate: string | null;
   sourceUrl: string | null;
+  fixOf: TaskLinkRow | null; // 修正元タスク
+  fixes: TaskLinkRow[]; // このタスクの修正（新しい順）
 };
 
 // GET /api/tasks/[id]/records が返す記録の1件（POST と PATCH /api/records/[id] が返す記録も同じ形）
@@ -147,6 +154,18 @@ export default function TaskDetailView() {
         <Item label="プロジェクト">{task.project.name}</Item>
         <Item label="ステータス">{TASK_STATUS_LABELS[task.status]}</Item>
         <Item label="種類">{TASK_KIND_LABELS[task.kind]}</Item>
+        {task.kind === "FIX" && (
+          <Item label="修正元">
+            {task.fixOf === null ? (
+              "—"
+            ) : (
+              <>
+                <TaskLink task={task.fixOf} />
+                {task.fixOf.status === "FINISHED" && "（完了）"}
+              </>
+            )}
+          </Item>
+        )}
         <Item label="担当者">
           {task.assignee.name}
           {!task.assignee.isMe && (
@@ -164,6 +183,23 @@ export default function TaskDetailView() {
           <SourceUrl url={task.sourceUrl} />
         </Item>
       </dl>
+
+      {task.fixes.length > 0 && (
+        <section className="mb-8 max-w-2xl">
+          <h2 className="mb-3 text-lg font-bold">このタスクの修正</h2>
+          <ul>
+            {/* API が返す順（新しい順）のまま並べる */}
+            {task.fixes.map((fix) => (
+              <li key={fix.id} className="flex gap-2 border-t py-1">
+                <TaskLink task={fix} />
+                <span className="shrink-0 text-gray-500">
+                  {TASK_STATUS_LABELS[fix.status]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <h2 className="mb-3 text-lg font-bold">対応記録</h2>
       {/* key：別のタスクへ移ったら、書きかけを捨てて、そのタスクの種類の型から作り直す */}
@@ -353,6 +389,18 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
       <dt className="w-24 shrink-0">{label}</dt>
       <dd className="min-w-0 break-all">{children}</dd>
     </div>
+  );
+}
+
+// 別のタスクの S3 へのリンク（同じタブで移る。S2 の「詳細を開く」と同じ）
+function TaskLink({ task }: { task: TaskLinkRow }) {
+  return (
+    <Link
+      href={`/tasks/${task.id}`}
+      className="min-w-0 break-all text-blue-600 underline"
+    >
+      {task.title}
+    </Link>
   );
 }
 

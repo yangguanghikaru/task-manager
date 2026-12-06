@@ -6,7 +6,11 @@ import {
   validateTaskPatch,
 } from "@/lib/task-validation";
 
-// タスクを1件取得する（完了したタスクも返す）。形は GET /api/tasks の1件と同じ
+// 修正元タスクと、このタスクの修正は、S3 で出す項目だけ返す
+const TASK_LINK_SELECT = { id: true, title: true, status: true } as const;
+
+// タスクを1件取得する（完了したタスクも返す）。
+// 形は GET /api/tasks の1件に、fixOf（修正元）と fixes（このタスクの修正。新しい順）を足したもの
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -24,7 +28,16 @@ export async function GET(
 
   const task = await prisma.task.findUnique({
     where: { id },
-    include: { project: true, assignee: true, requester: true },
+    include: {
+      project: true,
+      assignee: true,
+      requester: true,
+      fixOf: { select: TASK_LINK_SELECT },
+      fixes: {
+        select: TASK_LINK_SELECT,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      },
+    },
   });
   if (task === null) {
     return Response.json(
