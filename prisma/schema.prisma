@@ -67,11 +67,12 @@ model Task {
 }
 
 model Record {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   taskId    Int
-  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
   body      String /// Markdown の本文
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+  editedAt  DateTime? /// 記録を編集したときに入る。作っただけなら空
 }
 
 enum TaskStatus {

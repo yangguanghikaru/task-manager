@@ -73,7 +73,7 @@ MVP（最初に完成させる版）はMustの12機能とし、Shouldは完成�
 | プロジェクト（Project） | 名前（顧客名）、フェーズ（初期構築／保守／機能追加）、PL名、ステータス（進行中／終了） |
 | 人（Person）            | 名前、自分かどうか（フラグ）                                                           |
 | タスク（Task）          | 下表のとおり                                                                           |
-| 対応記録（Record）      | タスク、記録日時、本文（Markdown）                                                     |
+| 対応記録（Record）      | タスク、記録日時、本文（Markdown）、編集日時（編集したときだけ）                       |
 | 添付（Attachment）      | 対応記録、元のファイル名、種類（PDF／画像）、保存パス、サイズ                          |
 | 技術タグ（Tag）         | 名前（権限、フロー、レポート、Apexなど）                                               |
 
@@ -147,6 +147,7 @@ erDiagram
     Int taskId FK
     String body
     DateTime createdAt
+    DateTime editedAt "任意"
   }
   Attachment {
     Int id PK

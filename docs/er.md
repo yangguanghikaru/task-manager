@@ -51,6 +51,7 @@ erDiagram
     Int taskId FK
     String body
     DateTime createdAt
+    DateTime editedAt "任意"
   }
   Attachment {
     Int id PK
