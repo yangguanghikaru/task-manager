@@ -58,6 +58,9 @@ model Task {
   dueDate       String? /// 日付は "YYYY-MM-DD" 形式の文字列（ADR-015）
   followUpDate  String? /// 日付は "YYYY-MM-DD" 形式の文字列（ADR-015）
   kind          TaskKind
+  fixOfId       Int? /// 種類が修正のとき、元のタスク。元を消したら空になる
+  fixOf         Task?      @relation("FixOf", fields: [fixOfId], references: [id], onDelete: SetNull)
+  fixes         Task[]     @relation("FixOf")
   sourceUrl     String?
   reported      Boolean    @default(false)
   completedAt   DateTime?
