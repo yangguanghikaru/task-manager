@@ -20,12 +20,14 @@ import type { TaskRow } from "../TasksView";
 import RecordBodyEditor from "./RecordBodyEditor";
 import RecordDeleteButton from "./RecordDeleteButton";
 import RecordForm from "./RecordForm";
+import TaskEditForm from "./TaskEditForm";
 
 // 修正元タスクと、このタスクの修正の1件（GET /api/tasks/[id] は、この3つだけ返す）
 type TaskLinkRow = { id: number; title: string; status: TodayTaskStatus };
 
-// GET /api/tasks/[id] が返すタスクのうち、S3 で使う項目（S2 の TaskRow に、詳細だけで出す項目を足したもの）
-type TaskDetail = TaskRow & {
+// GET /api/tasks/[id] が返すタスクのうち、S3 で使う項目（S2 の TaskRow に、詳細だけで出す項目を足したもの）。
+// PATCH /api/tasks/[id] も同じ形を返す
+export type TaskDetail = TaskRow & {
   requestedDate: string | null;
   sourceUrl: string | null;
   fixOf: TaskLinkRow | null; // 修正元タスク
@@ -72,6 +74,9 @@ export default function TaskDetailView() {
     id: string;
     result: LoadResult;
   } | null>(null);
+  // 項目を編集しているタスクの id（null なら表示中）。
+  // タスクの id で持つのは、編集中にリンクで別のタスクへ移ったとき、そのタスクを編集中にしないため
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   useEffect(() => {
     // すばやく移動したとき、古い返事が新しい結果を上書きしないように捨てる（S2 と同じ）
@@ -93,8 +98,6 @@ export default function TaskDetailView() {
   }
 
   const { task, records, today } = result;
-  const date = (value: string | null) =>
-    value === null ? "—" : formatDateJa(value, today);
 
   // 追加した記録を、一覧の先頭に足す（一覧は取り直さない。API が作った記録を返すので、DB と同じになる）。
   // 送っている間に別のタスクへ移っていたら、そのタスクの一覧には足さない
@@ -130,6 +133,17 @@ export default function TaskDetailView() {
     );
   }
 
+  // 項目を保存したら、API が返したタスクで置き換えて、表示に戻す（取り直さない）。
+  // 送っている間に別のタスクへ移っていたら、何もしない（handleAdded と同じ）
+  function handleTaskSaved(updated: TaskDetail) {
+    setLoaded((prev) =>
+      prev?.result.ok && prev.result.task.id === task.id
+        ? { ...prev, result: { ...prev.result, task: updated } }
+        : prev,
+    );
+    setEditingId((prev) => (prev === task.id ? null : prev));
+  }
+
   // 削除した記録（404 でもうなかった記録も）を、一覧から外す（一覧は取り直さない）。
   // 送っている間に別のタスクへ移っていたら、何もしない（handleAdded と同じ）
   function handleDeleted(recordId: number) {
@@ -150,39 +164,28 @@ export default function TaskDetailView() {
     <main className="p-8">
       <h1 className="mb-4 text-2xl font-bold">{task.title}</h1>
 
-      <dl className="mb-8 max-w-2xl">
-        <Item label="プロジェクト">{task.project.name}</Item>
-        <Item label="ステータス">{TASK_STATUS_LABELS[task.status]}</Item>
-        <Item label="種類">{TASK_KIND_LABELS[task.kind]}</Item>
-        {task.kind === "FIX" && (
-          <Item label="修正元">
-            {task.fixOf === null ? (
-              "—"
-            ) : (
-              <>
-                <TaskLink task={task.fixOf} />
-                {task.fixOf.status === "FINISHED" && "（完了）"}
-              </>
-            )}
-          </Item>
-        )}
-        <Item label="担当者">
-          {task.assignee.name}
-          {!task.assignee.isMe && (
-            <span className="ml-2 text-orange-600">依頼中</span>
-          )}
-        </Item>
-        <Item label="依頼者">{task.requester?.name ?? "—"}</Item>
-        <Item label="依頼日">{date(task.requestedDate)}</Item>
-        <Item label="期日">{date(task.dueDate)}</Item>
-        {/* 確認日は、他人に振ったタスクを確認する日なので、自分のタスクには出さない（S2 と同じ） */}
-        {!task.assignee.isMe && (
-          <Item label="確認日">{formatConfirmDate(task, today)}</Item>
-        )}
-        <Item label="依頼元URL">
-          <SourceUrl url={task.sourceUrl} />
-        </Item>
-      </dl>
+      {editingId === task.id ? (
+        // key：別のタスクへ移ったら、そのタスクの値からフォームを作り直す。
+        // 同じ <main> の中の RecordForm も key={task.id} なので、重ならないように "edit-" をつける
+        // （同じ親の子で key が重なると、React が要素を取り違え、保存後にフォームが消えなかった）
+        <TaskEditForm
+          key={`edit-${task.id}`}
+          task={task}
+          onSaved={handleTaskSaved}
+          onCancel={() => setEditingId(null)}
+        />
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => setEditingId(task.id)}
+            className="mb-2 rounded border px-4 py-1"
+          >
+            編集
+          </button>
+          <TaskItems task={task} today={today} />
+        </>
+      )}
 
       {task.fixes.length > 0 && (
         <section className="mb-8 max-w-2xl">
@@ -380,6 +383,50 @@ function RecordItem({
 
       {deleteError && <p className="mt-2 text-red-500">{deleteError}</p>}
     </li>
+  );
+}
+
+// タスクの項目の一覧（表示）。「編集」を押すと、TaskEditForm に変わる
+function TaskItems({ task, today }: { task: TaskDetail; today: string }) {
+  const date = (value: string | null) =>
+    value === null ? "—" : formatDateJa(value, today);
+
+  return (
+    <dl className="mb-8 max-w-2xl">
+      <Item label="プロジェクト">{task.project.name}</Item>
+      <Item label="ステータス">{TASK_STATUS_LABELS[task.status]}</Item>
+      <Item label="種類">{TASK_KIND_LABELS[task.kind]}</Item>
+      {/* 修正元は、種類が修正のとき（なければ「—」）か、修正元があるときに出す。
+          種類を修正以外に変えても修正元は残るので、種類に関係なく出す（作者の決定） */}
+      {(task.kind === "FIX" || task.fixOf !== null) && (
+        <Item label="修正元">
+          {task.fixOf === null ? (
+            "—"
+          ) : (
+            <>
+              <TaskLink task={task.fixOf} />
+              {task.fixOf.status === "FINISHED" && "（完了）"}
+            </>
+          )}
+        </Item>
+      )}
+      <Item label="担当者">
+        {task.assignee.name}
+        {!task.assignee.isMe && (
+          <span className="ml-2 text-orange-600">依頼中</span>
+        )}
+      </Item>
+      <Item label="依頼者">{task.requester?.name ?? "—"}</Item>
+      <Item label="依頼日">{date(task.requestedDate)}</Item>
+      <Item label="期日">{date(task.dueDate)}</Item>
+      {/* 確認日は、他人に振ったタスクを確認する日なので、自分のタスクには出さない（S2 と同じ） */}
+      {!task.assignee.isMe && (
+        <Item label="確認日">{formatConfirmDate(task, today)}</Item>
+      )}
+      <Item label="依頼元URL">
+        <SourceUrl url={task.sourceUrl} />
+      </Item>
+    </dl>
   );
 }
 
