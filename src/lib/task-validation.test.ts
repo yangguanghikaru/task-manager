@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkFixOf,
+  checkTaskUpdate,
   isFollowUpDateAllowed,
   isValidDelegatedTaskDates,
   parseFixOfId,
@@ -9,6 +10,7 @@ import {
   resolveCompletedAt,
   validateTaskCreateInput,
   validateTaskPatch,
+  validateTaskUpdateInput,
 } from "@/lib/task-validation";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
 
@@ -550,4 +552,404 @@ describe("validateTaskCreateInput", () => {
   ])("#$no $note", ({ body, error }) => {
     expect(validateTaskCreateInput(body)).toEqual({ ok: false, error });
   });
+});
+
+describe("validateTaskUpdateInput", () => {
+  const SHAPE_ERROR = "リクエストの形が正しくありません";
+  const STATUS_ERROR =
+    "status は NOT_STARTED / IN_PROGRESS / PENDING_CONFIRMATION / FINISHED のどれかで指定してください";
+  const DATE_ERROR =
+    "日付は YYYY-MM-DD の形式で、2000年以降の実在する日付を指定してください";
+
+  it.each([
+    {
+      no: 69,
+      note: "status だけ（S2 の TaskStatusSelect と同じ送り方）",
+      body: { status: "IN_PROGRESS" },
+      data: { status: "IN_PROGRESS" },
+    },
+    {
+      no: 70,
+      note: "title だけ（ほかのキーは入らない＝初期値を入れない）",
+      body: { title: "  New  " },
+      data: { title: "New" },
+    },
+    {
+      no: 71,
+      note: "変えられるキーすべて",
+      body: {
+        title: " Fix A ",
+        projectId: 1,
+        assigneeId: 2,
+        requesterId: 3,
+        kind: "FIX",
+        fixOfId: 22,
+        requestedDate: "2026-12-01",
+        dueDate: "2026-12-10",
+        followUpDate: "2026-12-05",
+        sourceUrl: " https://example.com ",
+        status: "FINISHED",
+      },
+      data: {
+        title: "Fix A",
+        projectId: 1,
+        assigneeId: 2,
+        requesterId: 3,
+        kind: "FIX",
+        fixOfId: 22,
+        requestedDate: "2026-12-01",
+        dueDate: "2026-12-10",
+        followUpDate: "2026-12-05",
+        sourceUrl: "https://example.com",
+        status: "FINISHED",
+      },
+    },
+    {
+      no: 72,
+      note: "null で空にできる項目",
+      body: {
+        requesterId: null,
+        fixOfId: null,
+        requestedDate: null,
+        dueDate: null,
+        followUpDate: null,
+        sourceUrl: null,
+      },
+      data: {
+        requesterId: null,
+        fixOfId: null,
+        requestedDate: null,
+        dueDate: null,
+        followUpDate: null,
+        sourceUrl: null,
+      },
+    },
+    {
+      no: 73,
+      note: "空白だけの sourceUrl は null",
+      body: { sourceUrl: "   " },
+      data: { sourceUrl: null },
+    },
+  ])("#$no $note", ({ body, data }) => {
+    expect(validateTaskUpdateInput(body)).toEqual({ ok: true, data });
+  });
+
+  it.each([
+    {
+      no: 74,
+      note: "キーが1つもない",
+      body: {},
+      error: "変更する項目がありません",
+    },
+    {
+      no: 75,
+      note: "報告済み（reported）は変えられない",
+      body: { reported: true },
+      error: "変更できない項目が含まれています：reported",
+    },
+    {
+      no: 76,
+      note: "知らないキーが複数",
+      body: { foo: 1, bar: 2 },
+      error: "変更できない項目が含まれています：foo, bar",
+    },
+    {
+      no: 77,
+      note: "知らないキーは、値の判定より先",
+      body: { title: "", foo: 1 },
+      error: "変更できない項目が含まれています：foo",
+    },
+    { no: 78, note: "body が null", body: null, error: SHAPE_ERROR },
+    { no: 79, note: "body が配列", body: [], error: SHAPE_ERROR },
+    { no: 80, note: "body が文字列", body: "x", error: SHAPE_ERROR },
+    {
+      no: 81,
+      note: "title を空にする",
+      body: { title: "" },
+      error: "title は必須です",
+    },
+    {
+      no: 82,
+      note: "title を null にする",
+      body: { title: null },
+      error: "title は必須です",
+    },
+    {
+      no: 83,
+      note: "projectId を null にする",
+      body: { projectId: null },
+      error: "projectId は整数で指定してください",
+    },
+    {
+      no: 84,
+      note: "assigneeId を null にする",
+      body: { assigneeId: null },
+      error: "assigneeId は整数で指定してください",
+    },
+    {
+      no: 85,
+      note: "requesterId が文字列の数字",
+      body: { requesterId: "2" },
+      error: "requesterId は整数で指定してください",
+    },
+    {
+      no: 86,
+      note: "kind を null にする",
+      body: { kind: null },
+      error: "kind は NEW / FIX / RESEARCH のどれかで指定してください",
+    },
+    {
+      no: 87,
+      note: "fixOfId が 0",
+      body: { fixOfId: 0 },
+      error: "fixOfId は正の整数で指定してください",
+    },
+    {
+      no: 88,
+      note: "dueDate が実在しない日",
+      body: { dueDate: "2026-02-30" },
+      error: DATE_ERROR,
+    },
+    {
+      no: 89,
+      note: "sourceUrl が文字列でない",
+      body: { sourceUrl: 1 },
+      error: "sourceUrl は文字列で指定してください",
+    },
+    {
+      no: 90,
+      note: "status を null にする",
+      body: { status: null },
+      error: STATUS_ERROR,
+    },
+    {
+      no: 91,
+      note: "status が小文字",
+      body: { status: "in_progress" },
+      error: STATUS_ERROR,
+    },
+    {
+      no: 92,
+      note: "順番：title は status より先",
+      body: { title: "", status: "x" },
+      error: "title は必須です",
+    },
+  ])("#$no $note", ({ body, error }) => {
+    expect(validateTaskUpdateInput(body)).toEqual({ ok: false, error });
+  });
+});
+
+describe("checkTaskUpdate", () => {
+  const TASK_ID = 5;
+  // 今の値（違うときだけ、各ケースで上書きする）
+  const current = {
+    projectId: 1,
+    kind: "FIX",
+    fixOfId: 10,
+    assigneeId: ME,
+    dueDate: null,
+    followUpDate: null,
+    status: "IN_PROGRESS",
+  } as const;
+
+  const KIND_ERROR = "修正元タスクは、種類が修正のときだけ指定できます";
+  const SELF_ERROR = "修正元タスクに、このタスク自身は指定できません";
+  const MISSING_ERROR = "指定された修正元タスクが存在しません";
+  const PROJECT_ERROR =
+    "修正元タスクは、同じプロジェクトのタスクを指定してください";
+  const FINISHED_PROJECT_ERROR =
+    "終了したプロジェクトのタスクは、完了以外にできません";
+  const SELF_FOLLOW_UP_ERROR =
+    "担当者が自分のタスクには、確認日を入力できません";
+  const DELEGATED_ERROR =
+    "担当者が自分以外のときは、確認日か期日のどちらかを入力してください";
+
+  type Case = {
+    no: number;
+    note: string;
+    currentDiff?: Partial<Parameters<typeof checkTaskUpdate>[0]["current"]>;
+    patch: Parameters<typeof checkTaskUpdate>[0]["patch"];
+    nextProjectFinished?: boolean;
+    fixOfProjectId?: number | null;
+    expected: string | null;
+  };
+
+  it.each<Case>([
+    { no: 93, note: "title だけ", patch: { title: "T" }, expected: null },
+    {
+      no: 94,
+      note: "修正元を変える",
+      patch: { fixOfId: 11 },
+      expected: null,
+    },
+    {
+      no: 95,
+      note: "種類が修正でないのに、修正元を指定する",
+      currentDiff: { kind: "NEW" },
+      patch: { fixOfId: 11 },
+      expected: KIND_ERROR,
+    },
+    {
+      no: 96,
+      note: "変更後の種類で判定する（新規に変えて、修正元を指定）",
+      patch: { kind: "NEW", fixOfId: 11 },
+      expected: KIND_ERROR,
+    },
+    {
+      no: 97,
+      note: "修正に変えて、修正元を指定する",
+      currentDiff: { kind: "NEW", fixOfId: null },
+      patch: { kind: "FIX", fixOfId: 11 },
+      expected: null,
+    },
+    {
+      no: 98,
+      note: "種類だけを修正以外に変える（修正元は残す）",
+      patch: { kind: "NEW" },
+      expected: null,
+    },
+    {
+      no: 99,
+      note: "このタスク自身を修正元にする",
+      patch: { fixOfId: TASK_ID },
+      expected: SELF_ERROR,
+    },
+    {
+      no: 100,
+      note: "修正元が存在しない",
+      patch: { fixOfId: 99 },
+      fixOfProjectId: null,
+      expected: MISSING_ERROR,
+    },
+    {
+      no: 101,
+      note: "修正元が別のプロジェクト",
+      patch: { fixOfId: 11 },
+      fixOfProjectId: 2,
+      expected: PROJECT_ERROR,
+    },
+    {
+      no: 102,
+      note: "修正元を送らずにプロジェクトだけ変え、今の修正元が別のプロジェクトになる",
+      patch: { projectId: 2 },
+      fixOfProjectId: 1,
+      expected: PROJECT_ERROR,
+    },
+    {
+      no: 103,
+      note: "プロジェクトを変え、修正元を空にする",
+      patch: { projectId: 2, fixOfId: null },
+      expected: null,
+    },
+    {
+      no: 104,
+      note: "プロジェクトを変え、そのプロジェクトの修正元を指定する",
+      patch: { projectId: 2, fixOfId: 12 },
+      fixOfProjectId: 2,
+      expected: null,
+    },
+    {
+      no: 105,
+      note: "種類が修正でなくても、残っている修正元は調べる",
+      currentDiff: { kind: "NEW" },
+      patch: { projectId: 2 },
+      fixOfProjectId: 1,
+      expected: PROJECT_ERROR,
+    },
+    {
+      no: 106,
+      note: "修正元を空にするのは、種類に関係なくできる",
+      currentDiff: { kind: "NEW" },
+      patch: { fixOfId: null },
+      expected: null,
+    },
+    {
+      no: 107,
+      note: "終了したプロジェクトへ、完了以外のまま移す",
+      patch: { projectId: 3, fixOfId: null },
+      nextProjectFinished: true,
+      expected: FINISHED_PROJECT_ERROR,
+    },
+    {
+      no: 108,
+      note: "終了したプロジェクトへ、完了にして移す",
+      patch: { projectId: 3, fixOfId: null, status: "FINISHED" },
+      nextProjectFinished: true,
+      expected: null,
+    },
+    {
+      no: 109,
+      note: "終了したプロジェクトの完了タスクを、完了以外に戻す",
+      currentDiff: { status: "FINISHED" },
+      patch: { status: "IN_PROGRESS" },
+      nextProjectFinished: true,
+      expected: FINISHED_PROJECT_ERROR,
+    },
+    {
+      no: 110,
+      note: "終了の規則は、projectId か status を送ったときだけ調べる",
+      patch: { title: "T" },
+      nextProjectFinished: true,
+      expected: null,
+    },
+    {
+      no: 111,
+      note: "担当者が自分のタスクに、確認日を入れる",
+      patch: { followUpDate: "2026-12-20" },
+      expected: SELF_FOLLOW_UP_ERROR,
+    },
+    {
+      no: 112,
+      note: "確認日がある他人のタスクを、自分に戻す（確認日はそのまま）",
+      currentDiff: { assigneeId: OTHER, followUpDate: "2026-12-20" },
+      patch: { assigneeId: ME },
+      expected: SELF_FOLLOW_UP_ERROR,
+    },
+    {
+      no: 113,
+      note: "他人に振るのに、確認日も期日もない",
+      patch: { assigneeId: OTHER },
+      expected: DELEGATED_ERROR,
+    },
+    {
+      no: 114,
+      note: "他人に振って、期日を入れる",
+      patch: { assigneeId: OTHER, dueDate: "2026-12-20" },
+      expected: null,
+    },
+    {
+      no: 115,
+      note: "他人のタスクの期日を空にする（確認日もない）",
+      currentDiff: { assigneeId: OTHER, dueDate: "2026-12-20" },
+      patch: { dueDate: null },
+      expected: DELEGATED_ERROR,
+    },
+    {
+      no: 116,
+      note: "順番：修正元は確認日より先",
+      patch: { fixOfId: 11, followUpDate: "2026-12-20" },
+      fixOfProjectId: 2,
+      expected: PROJECT_ERROR,
+    },
+  ])(
+    "#$no $note",
+    ({
+      currentDiff,
+      patch,
+      nextProjectFinished = false,
+      fixOfProjectId = 1,
+      expected,
+    }) => {
+      expect(
+        checkTaskUpdate({
+          taskId: TASK_ID,
+          current: { ...current, ...currentDiff },
+          patch,
+          meId: ME,
+          nextProjectFinished,
+          fixOfProjectId,
+        }),
+      ).toBe(expected);
+    },
+  );
 });
