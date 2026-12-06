@@ -19,7 +19,7 @@ export function recordTemplateFor(kind: TaskKindValue): string {
  * - 前後の空白と改行を除くと、その種類の型（recordTemplateFor）と同じ（型のまま何も書いていない）。
  *   型が空文字の種類（NEW・RESEARCH）では、この比べ方はしない
  *
- * 理由：最小版には記録の削除がないので、見出しだけの記録を保存すると、あとから消せないため。
+ * 理由：型のまま、うっかり保存するのを防ぐため。
  */
 export function isRecordBodyBlank(body: string, kind: TaskKindValue): boolean {
   const text = body.trim();

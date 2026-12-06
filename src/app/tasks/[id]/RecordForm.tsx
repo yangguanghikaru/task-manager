@@ -66,7 +66,7 @@ export default function RecordForm({
   const [body, setBody] = useState(template);
   const [preview, setPreview] = useState(false);
 
-  // 型のまま、または空のときは保存できない（記録の削除がないため。isRecordBodyBlank のコメント）
+  // 型のまま、または空のときは保存できない（型のまま、うっかり保存するのを防ぐため。isRecordBodyBlank のコメント）
   const blank = isRecordBodyBlank(body, kind);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {

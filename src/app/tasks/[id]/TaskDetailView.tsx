@@ -4,10 +4,15 @@ import { useParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import Markdown from "@/components/Markdown";
 import { formatDateJa, formatDateTimeJa, getTodayInTokyo } from "@/lib/date";
-import { TASK_KIND_LABELS, TASK_STATUS_LABELS } from "@/lib/labels";
+import {
+  TASK_KIND_LABELS,
+  TASK_STATUS_LABELS,
+  type TaskKindValue,
+} from "@/lib/labels";
 import { hideEmptyTemplateSections } from "@/lib/record-template";
 import { formatConfirmDate } from "../TaskDetailPanel";
 import type { TaskRow } from "../TasksView";
+import RecordDeleteButton from "./RecordDeleteButton";
 import RecordForm from "./RecordForm";
 
 // GET /api/tasks/[id] が返すタスクのうち、S3 で使う項目（S2 の TaskRow に、詳細だけで出す項目を足したもの）
@@ -91,6 +96,22 @@ export default function TaskDetailView() {
     );
   }
 
+  // 削除した記録（404 でもうなかった記録も）を、一覧から外す（一覧は取り直さない）。
+  // 送っている間に別のタスクへ移っていたら、何もしない（handleAdded と同じ）
+  function handleDeleted(recordId: number) {
+    setLoaded((prev) =>
+      prev?.result.ok && prev.result.task.id === task.id
+        ? {
+            ...prev,
+            result: {
+              ...prev.result,
+              records: prev.result.records.filter((r) => r.id !== recordId),
+            },
+          }
+        : prev,
+    );
+  }
+
   return (
     <main className="p-8">
       <h1 className="mb-4 text-2xl font-bold">{task.title}</h1>
@@ -131,19 +152,50 @@ export default function TaskDetailView() {
         <ul className="max-w-3xl">
           {/* API が返す順（新しい順）のまま並べる */}
           {records.map((record) => (
-            <li key={record.id} className="mb-4 rounded border p-3">
-              <p className="mb-2 text-sm text-gray-500">
-                {formatDateTimeJa(record.createdAt, today)}
-              </p>
-              {/* 修正の型で書かなかった見出しは、表示だけ隠す（保存した本文は変えない） */}
-              <Markdown>
-                {hideEmptyTemplateSections(record.body, task.kind)}
-              </Markdown>
-            </li>
+            <RecordItem
+              key={record.id}
+              record={record}
+              kind={task.kind}
+              today={today}
+              onDeleted={() => handleDeleted(record.id)}
+            />
           ))}
         </ul>
       )}
     </main>
+  );
+}
+
+// 対応記録の1件。削除に失敗したときのエラー文は、記録ごとに持ち、記録の下に出す
+function RecordItem({
+  record,
+  kind,
+  today,
+  onDeleted,
+}: {
+  record: RecordRow;
+  kind: TaskKindValue;
+  today: string;
+  onDeleted: () => void;
+}) {
+  const [deleteError, setDeleteError] = useState("");
+
+  return (
+    <li className="mb-4 rounded border p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-sm text-gray-500">
+          {formatDateTimeJa(record.createdAt, today)}
+        </p>
+        <RecordDeleteButton
+          recordId={record.id}
+          onDeleted={onDeleted}
+          onError={setDeleteError}
+        />
+      </div>
+      {/* 修正の型で書かなかった見出しは、表示だけ隠す（保存した本文は変えない） */}
+      <Markdown>{hideEmptyTemplateSections(record.body, kind)}</Markdown>
+      {deleteError && <p className="mt-2 text-red-500">{deleteError}</p>}
+    </li>
   );
 }
 
