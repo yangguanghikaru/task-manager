@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { parseTaskId } from "@/lib/task-validation";
 import { validateRecordInput } from "@/lib/record-validation";
 
@@ -60,8 +61,16 @@ export async function POST(request: Request, { params }: Params) {
     return Response.json(TASK_NOT_FOUND, { status: 404 });
   }
 
-  const record = await prisma.record.create({
-    data: { taskId: id, body: input.data.body },
-  });
-  return Response.json(record, { status: 201 });
+  // 上で確かめてから作るまでに、タスクが消されることがある。そのときは外部キー違反（P2003）になるので、404 にする
+  try {
+    const record = await prisma.record.create({
+      data: { taskId: id, body: input.data.body },
+    });
+    return Response.json(record, { status: 201 });
+  } catch (e) {
+    if (isPrismaErrorCode(e, "P2003")) {
+      return Response.json(TASK_NOT_FOUND, { status: 404 });
+    }
+    throw e;
+  }
 }

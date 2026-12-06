@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { Prisma } from "@/generated/prisma/client";
 import {
   checkTaskUpdate,
@@ -165,4 +166,27 @@ export async function PATCH(
   });
 
   return Response.json(task);
+}
+
+// タスクの削除。対応記録は一緒に消え、このタスクを修正元にしていたタスクは修正元が空になる
+// （どちらもスキーマの onDelete で決まる。Cascade・SetNull）
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const id = parseTaskId((await params).id);
+  if (id === null) {
+    return Response.json(INVALID_ID, { status: 400 });
+  }
+
+  // 先に探さず、消してみて、なければ 404（P2025）にする（対応記録の削除と同じ）
+  try {
+    await prisma.task.delete({ where: { id } });
+  } catch (e) {
+    if (isPrismaErrorCode(e, "P2025")) {
+      return Response.json(TASK_NOT_FOUND, { status: 404 });
+    }
+    throw e;
+  }
+  return new Response(null, { status: 204 });
 }

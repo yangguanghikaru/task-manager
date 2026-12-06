@@ -20,6 +20,7 @@ import type { TaskRow } from "../TasksView";
 import RecordBodyEditor from "./RecordBodyEditor";
 import RecordDeleteButton from "./RecordDeleteButton";
 import RecordForm from "./RecordForm";
+import TaskDeleteButton from "./TaskDeleteButton";
 import TaskEditForm from "./TaskEditForm";
 
 // 修正元タスクと、このタスクの修正の1件（GET /api/tasks/[id] は、この3つだけ返す）
@@ -175,14 +176,23 @@ export default function TaskDetailView() {
           onCancel={() => setEditingId(null)}
         />
       ) : (
+        // 編集中は「削除」を出さない（編集中はこの側が出ないので、「削除」も出ない）
         <>
-          <button
-            type="button"
-            onClick={() => setEditingId(task.id)}
-            className="mb-2 rounded border px-4 py-1"
-          >
-            編集
-          </button>
+          <div className="mb-2 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setEditingId(task.id)}
+              className="rounded border px-4 py-1"
+            >
+              編集
+            </button>
+            {/* key：別のタスクへ移ったら、前のタスクのエラー文を残さない */}
+            <TaskDeleteButton
+              key={`delete-${task.id}`}
+              taskId={task.id}
+              projectId={task.projectId}
+            />
+          </div>
           <TaskItems task={task} today={today} />
         </>
       )}
