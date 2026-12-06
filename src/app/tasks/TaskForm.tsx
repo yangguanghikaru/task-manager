@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { MIN_YEAR } from "@/lib/date";
 import { TASK_KIND_LABELS } from "@/lib/labels";
+import { fixOfCandidates } from "@/lib/task-form";
 import { FOLLOW_UP_LEAD_DAYS } from "@/lib/today-tasks";
 
 // 日付入力で選べる最小の日付（例："2000-01-01"）。API の入力チェックと同じ下限にする
@@ -93,20 +94,8 @@ export default function TaskForm({
     setFixOfId("");
   }
 
-  // 修正元の選択肢：選んでいるプロジェクトのタスク（完了も含む）を、新しい順に並べる。
-  // API は期日の順で返すので、ここで作成日時の降順（同じなら id の降順）に並べ直す
-  const fixOfOptions =
-    projectId === ""
-      ? []
-      : tasks
-          .filter((t) => String(t.projectId) === projectId)
-          .sort((a, b) =>
-            a.createdAt === b.createdAt
-              ? b.id - a.id
-              : a.createdAt < b.createdAt
-                ? 1
-                : -1,
-          );
+  // 修正元の選択肢：選んでいるプロジェクトのタスク（完了も含む）を、新しい順に並べる（プロジェクトを選んでいなければ空）
+  const fixOfOptions = fixOfCandidates(tasks, projectId);
 
   function handleAssigneeChange(value: string) {
     setAssigneeId(value);
