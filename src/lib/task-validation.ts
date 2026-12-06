@@ -1,6 +1,7 @@
 // タスクの入力チェックのうち、DB を使わずに判定できるもの（Prisma を import しない）
 
-import type { TaskKindValue } from "@/lib/labels";
+import { isValidDateString, MIN_YEAR } from "@/lib/date";
+import { TASK_KIND_LABELS, type TaskKindValue } from "@/lib/labels";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
 
 /**
@@ -96,6 +97,129 @@ export function checkFixOf(input: {
     return "修正元タスクは、同じプロジェクトのタスクを指定してください";
   }
   return null;
+}
+
+// 種類の値の一覧（表示名の表のキーから作る。種類が増えたら、表と一緒に増える）
+const TASK_KINDS = Object.keys(TASK_KIND_LABELS);
+
+/** タスクの登録（POST /api/tasks）で受け取る項目。形を調べ、整えたあとの値 */
+export type TaskCreateInput = {
+  title: string; // 前後の空白を除いたもの
+  projectId: number;
+  assigneeId: number | null; // null = 指定なし（route が自分を入れる）
+  requesterId: number | null;
+  kind: TaskKindValue; // 省略したら NEW
+  fixOfId: number | null;
+  requestedDate: string | null;
+  dueDate: string | null;
+  followUpDate: string | null;
+  sourceUrl: string | null; // 前後の空白を除き、空なら null
+};
+
+type Result<T> = { ok: true; data: T } | { ok: false; error: string };
+
+// 任意の日付項目：未指定・null なら null、不正なら undefined（エラー）を返す
+function parseOptionalDate(value: unknown): string | null | undefined {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string" || !isValidDateString(value)) return undefined;
+  return value;
+}
+
+const isInteger = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value);
+
+/**
+ * タスクを登録するリクエストの中身の形を調べる（DB は見ない）。
+ * 形 → title → projectId → assigneeId → requesterId → kind → fixOfId → 日付 → sourceUrl の順に調べ、
+ * 正しくないときは、最初に見つかった問題のエラー文を返す。
+ * プロジェクト・人・修正元が存在するか、種類と修正元の組み合わせ（checkFixOf）、確認日の判定は、route が行う。
+ * 知らないキーは無視する。projectId などは Number.isInteger で調べる（安全な整数かは見ない。fixOfId だけ見る）。
+ */
+export function validateTaskCreateInput(
+  body: unknown,
+): Result<TaskCreateInput> {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return { ok: false, error: "リクエストの形が正しくありません" };
+  }
+  const data = body as Record<string, unknown>;
+
+  const title = typeof data.title === "string" ? data.title.trim() : "";
+  if (title === "") {
+    return { ok: false, error: "title は必須です" };
+  }
+
+  const projectId = data.projectId;
+  if (!isInteger(projectId)) {
+    return { ok: false, error: "projectId は整数で指定してください" };
+  }
+
+  // 担当者：未指定なら null（null を送るのはエラー。requesterId と違う）
+  const assigneeId = data.assigneeId;
+  if (assigneeId !== undefined && !isInteger(assigneeId)) {
+    return { ok: false, error: "assigneeId は整数で指定してください" };
+  }
+
+  // 依頼者：未指定・null なら null
+  const requesterId = data.requesterId ?? null;
+  if (requesterId !== null && !isInteger(requesterId)) {
+    return { ok: false, error: "requesterId は整数で指定してください" };
+  }
+
+  // 種類：未指定なら NEW（null を送るのはエラー）
+  const kind = data.kind ?? "NEW";
+  if (
+    data.kind === null ||
+    typeof kind !== "string" ||
+    !TASK_KINDS.includes(kind)
+  ) {
+    return {
+      ok: false,
+      error: "kind は NEW / FIX / RESEARCH のどれかで指定してください",
+    };
+  }
+
+  const fixOfId = parseFixOfId(data.fixOfId);
+  if (fixOfId === undefined) {
+    return { ok: false, error: "fixOfId は正の整数で指定してください" };
+  }
+
+  const requestedDate = parseOptionalDate(data.requestedDate);
+  const dueDate = parseOptionalDate(data.dueDate);
+  const followUpDate = parseOptionalDate(data.followUpDate);
+  if (
+    requestedDate === undefined ||
+    dueDate === undefined ||
+    followUpDate === undefined
+  ) {
+    return {
+      ok: false,
+      error: `日付は YYYY-MM-DD の形式で、${MIN_YEAR}年以降の実在する日付を指定してください`,
+    };
+  }
+
+  // 依頼元URL：未指定・null なら null。前後の空白を除き、空なら null
+  const rawUrl = data.sourceUrl ?? null;
+  if (rawUrl !== null && typeof rawUrl !== "string") {
+    return { ok: false, error: "sourceUrl は文字列で指定してください" };
+  }
+  const sourceUrl =
+    rawUrl === null || rawUrl.trim() === "" ? null : rawUrl.trim();
+
+  return {
+    ok: true,
+    data: {
+      title,
+      projectId,
+      assigneeId: assigneeId ?? null,
+      requesterId,
+      kind: kind as TaskKindValue,
+      fixOfId,
+      requestedDate,
+      dueDate,
+      followUpDate,
+      sourceUrl,
+    },
+  };
 }
 
 const TASK_STATUSES: readonly TodayTaskStatus[] = [

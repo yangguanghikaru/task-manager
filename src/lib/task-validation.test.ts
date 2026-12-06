@@ -7,6 +7,7 @@ import {
   parseIncludeFinished,
   parseTaskId,
   resolveCompletedAt,
+  validateTaskCreateInput,
   validateTaskPatch,
 } from "@/lib/task-validation";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
@@ -339,5 +340,214 @@ describe("checkFixOf", () => {
     expect(checkFixOf({ kind, projectId: PROJECT, fixOfProjectId })).toBe(
       expected,
     );
+  });
+});
+
+describe("validateTaskCreateInput", () => {
+  const base = { title: "T", projectId: 1 };
+  // 省略した項目の初期値
+  const defaults = {
+    title: "T",
+    projectId: 1,
+    assigneeId: null,
+    requesterId: null,
+    kind: "NEW",
+    fixOfId: null,
+    requestedDate: null,
+    dueDate: null,
+    followUpDate: null,
+    sourceUrl: null,
+  };
+
+  const SHAPE_ERROR = "リクエストの形が正しくありません";
+  const TITLE_ERROR = "title は必須です";
+  const PROJECT_ERROR = "projectId は整数で指定してください";
+  const ASSIGNEE_ERROR = "assigneeId は整数で指定してください";
+  const REQUESTER_ERROR = "requesterId は整数で指定してください";
+  const KIND_ERROR = "kind は NEW / FIX / RESEARCH のどれかで指定してください";
+  const FIX_OF_ERROR = "fixOfId は正の整数で指定してください";
+  const DATE_ERROR =
+    "日付は YYYY-MM-DD の形式で、2000年以降の実在する日付を指定してください";
+  const SOURCE_URL_ERROR = "sourceUrl は文字列で指定してください";
+
+  it.each([
+    { no: 43, note: "最小の入力（初期値が入る）", body: base, data: defaults },
+    {
+      no: 44,
+      note: "すべての項目（title と sourceUrl は trim する）",
+      body: {
+        title: "  Fix A  ",
+        projectId: 1,
+        assigneeId: 2,
+        requesterId: 3,
+        kind: "FIX",
+        fixOfId: 22,
+        requestedDate: "2026-12-01",
+        dueDate: "2026-12-10",
+        followUpDate: "2026-12-05",
+        sourceUrl: " https://example.com ",
+      },
+      data: {
+        title: "Fix A",
+        projectId: 1,
+        assigneeId: 2,
+        requesterId: 3,
+        kind: "FIX",
+        fixOfId: 22,
+        requestedDate: "2026-12-01",
+        dueDate: "2026-12-10",
+        followUpDate: "2026-12-05",
+        sourceUrl: "https://example.com",
+      },
+    },
+    {
+      no: 45,
+      note: "null を送れる項目",
+      body: {
+        ...base,
+        requesterId: null,
+        fixOfId: null,
+        requestedDate: null,
+        dueDate: null,
+        followUpDate: null,
+        sourceUrl: null,
+      },
+      data: defaults,
+    },
+    {
+      no: 46,
+      note: "空白だけの sourceUrl は null",
+      body: { ...base, sourceUrl: "   " },
+      data: defaults,
+    },
+    {
+      no: 47,
+      note: "知らないキーは無視する",
+      body: { ...base, foo: 1 },
+      data: defaults,
+    },
+    {
+      no: 48,
+      note: "種類と修正元の組み合わせは見ない（route の checkFixOf が見る）",
+      body: { ...base, kind: "NEW", fixOfId: 22 },
+      data: { ...defaults, fixOfId: 22 },
+    },
+  ])("#$no $note", ({ body, data }) => {
+    expect(validateTaskCreateInput(body)).toEqual({ ok: true, data });
+  });
+
+  it.each([
+    {
+      no: 49,
+      note: "title がない",
+      body: { projectId: 1 },
+      error: TITLE_ERROR,
+    },
+    {
+      no: 50,
+      note: "title が空白だけ",
+      body: { ...base, title: "   " },
+      error: TITLE_ERROR,
+    },
+    {
+      no: 51,
+      note: "title が文字列でない",
+      body: { ...base, title: 1 },
+      error: TITLE_ERROR,
+    },
+    { no: 52, note: "body が配列", body: [], error: SHAPE_ERROR },
+    {
+      no: 53,
+      note: "projectId がない",
+      body: { title: "T" },
+      error: PROJECT_ERROR,
+    },
+    {
+      no: 54,
+      note: "projectId が文字列の数字",
+      body: { ...base, projectId: "1" },
+      error: PROJECT_ERROR,
+    },
+    {
+      no: 55,
+      note: "projectId が小数",
+      body: { ...base, projectId: 1.5 },
+      error: PROJECT_ERROR,
+    },
+    {
+      no: 56,
+      note: "assigneeId が null（requesterId と違い、受け付けない）",
+      body: { ...base, assigneeId: null },
+      error: ASSIGNEE_ERROR,
+    },
+    {
+      no: 57,
+      note: "assigneeId が文字列の数字",
+      body: { ...base, assigneeId: "2" },
+      error: ASSIGNEE_ERROR,
+    },
+    {
+      no: 58,
+      note: "requesterId が小数",
+      body: { ...base, requesterId: 1.5 },
+      error: REQUESTER_ERROR,
+    },
+    {
+      no: 59,
+      note: "kind が null",
+      body: { ...base, kind: null },
+      error: KIND_ERROR,
+    },
+    {
+      no: 60,
+      note: "kind が小文字",
+      body: { ...base, kind: "fix" },
+      error: KIND_ERROR,
+    },
+    {
+      no: 61,
+      note: "fixOfId が 0",
+      body: { ...base, fixOfId: 0 },
+      error: FIX_OF_ERROR,
+    },
+    {
+      no: 62,
+      note: "requestedDate が実在しない日",
+      body: { ...base, requestedDate: "2026-02-30" },
+      error: DATE_ERROR,
+    },
+    {
+      no: 63,
+      note: "dueDate の形式が違う",
+      body: { ...base, dueDate: "2026/12/06" },
+      error: DATE_ERROR,
+    },
+    {
+      no: 64,
+      note: "followUpDate が下限より前",
+      body: { ...base, followUpDate: "1999-12-31" },
+      error: DATE_ERROR,
+    },
+    {
+      no: 65,
+      note: "sourceUrl が文字列でない",
+      body: { ...base, sourceUrl: 1 },
+      error: SOURCE_URL_ERROR,
+    },
+    {
+      no: 66,
+      note: "最初のエラーを返す（title と projectId が不正）",
+      body: { title: "", projectId: "x" },
+      error: TITLE_ERROR,
+    },
+    {
+      no: 67,
+      note: "順番：kind は日付より先",
+      body: { ...base, kind: "BAD", dueDate: "bad" },
+      error: KIND_ERROR,
+    },
+    { no: 68, note: "body が null", body: null, error: SHAPE_ERROR },
+  ])("#$no $note", ({ body, error }) => {
+    expect(validateTaskCreateInput(body)).toEqual({ ok: false, error });
   });
 });

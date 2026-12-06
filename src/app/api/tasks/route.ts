@@ -1,24 +1,13 @@
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { TaskKind } from "@/generated/prisma/client";
-import { isValidDateString, MIN_YEAR } from "@/lib/date";
+import { TaskStatus } from "@/generated/prisma/client";
 import {
   checkFixOf,
   isFollowUpDateAllowed,
   isValidDelegatedTaskDates,
-  parseFixOfId,
   parseIncludeFinished,
+  validateTaskCreateInput,
 } from "@/lib/task-validation";
-
-// 任意の日付項目：未指定なら null、不正なら undefined（エラー）を返す
-function parseOptionalDate(value: unknown): string | null | undefined {
-  if (value === undefined || value === null) return null;
-  if (typeof value !== "string" || !isValidDateString(value)) return undefined;
-  return value;
-}
-
-import { TaskStatus } from "@/generated/prisma/client";
-// （TaskKind と一緒に、1行にまとめて書いても構いません）
 
 export async function GET(request: Request) {
   // リクエストのたびに実行する（build 時に結果を作って保存させない）。
@@ -55,22 +44,26 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "JSON の形式が不正です" }, { status: 400 });
   }
-  const data = body as Record<string, unknown>;
 
-  // --- title のチェック ---
-  const title = typeof data.title === "string" ? data.title.trim() : "";
-  if (title === "") {
-    return Response.json({ error: "title は必須です" }, { status: 400 });
+  // --- 形のチェック（DB を見ない）。全部終わってから、DB で存在を確かめる ---
+  const input = validateTaskCreateInput(body);
+  if (!input.ok) {
+    return Response.json({ error: input.error }, { status: 400 });
   }
+  const {
+    title,
+    projectId,
+    assigneeId: specifiedAssigneeId, // null のときは、あとで自分（isMe の人）を入れる
+    requesterId,
+    kind,
+    fixOfId,
+    requestedDate,
+    dueDate,
+    followUpDate,
+    sourceUrl,
+  } = input.data;
 
-  // --- projectId のチェック ---
-  const projectId = data.projectId;
-  if (typeof projectId !== "number" || !Number.isInteger(projectId)) {
-    return Response.json(
-      { error: "projectId は整数で指定してください" },
-      { status: 400 },
-    );
-  }
+  // --- プロジェクトが存在するか ---
   const project = await prisma.project.findUnique({ where: { id: projectId } });
   if (project === null) {
     return Response.json(
@@ -79,78 +72,35 @@ export async function POST(request: Request) {
     );
   }
 
-  // --- 担当者 ---
-  // 指定なし（null のまま）のときは、あとで自分（isMe の人）を入れる
-  let specifiedAssigneeId: number | null = null;
-
-  if (data.assigneeId !== undefined) {
-    // 指定あり：整数か確認 → 存在するか確認
-    const raw = data.assigneeId;
-    if (typeof raw !== "number" || !Number.isInteger(raw)) {
-      return Response.json(
-        { error: "assigneeId は整数で指定してください" },
-        { status: 400 },
-      );
-    }
-    const assignee = await prisma.person.findUnique({ where: { id: raw } });
+  // --- 担当者が存在するか（指定したときだけ） ---
+  if (specifiedAssigneeId !== null) {
+    const assignee = await prisma.person.findUnique({
+      where: { id: specifiedAssigneeId },
+    });
     if (assignee === null) {
       return Response.json(
         { error: "指定された担当者が存在しません" },
         { status: 400 },
       );
     }
-    specifiedAssigneeId = assignee.id;
   }
 
-  // --- 依頼者（任意） ---
-  let requesterId: number | null = null;
-
-  if (data.requesterId !== undefined && data.requesterId !== null) {
-    // 整数か確認 → その人が存在するか確認 → requesterId に入れる
-    const raw = data.requesterId;
-    if (typeof raw !== "number" || !Number.isInteger(raw)) {
-      return Response.json(
-        { error: "requesterId は整数で指定してください" },
-        { status: 400 },
-      );
-    }
-    const requester = await prisma.person.findUnique({ where: { id: raw } });
+  // --- 依頼者が存在するか（指定したときだけ） ---
+  if (requesterId !== null) {
+    const requester = await prisma.person.findUnique({
+      where: { id: requesterId },
+    });
     if (requester === null) {
       return Response.json(
         { error: "指定された依頼者が存在しません" },
         { status: 400 },
       );
     }
-    requesterId = requester.id;
   }
 
-  // --- 種類 ---
-  let kind: TaskKind = TaskKind.NEW;
-
-  if (data.kind !== undefined) {
-    const raw = data.kind;
-    if (
-      typeof raw !== "string" ||
-      !Object.values(TaskKind).includes(raw as TaskKind)
-    ) {
-      return Response.json(
-        { error: "kind は NEW / FIX / RESEARCH のどれかで指定してください" },
-        { status: 400 },
-      );
-    }
-    kind = raw as TaskKind;
-  }
-
-  // --- 修正元タスク（任意） ---
-  const fixOfId = parseFixOfId(data.fixOfId);
-  if (fixOfId === undefined) {
-    return Response.json(
-      { error: "fixOfId は正の整数で指定してください" },
-      { status: 400 },
-    );
-  }
+  // --- 修正元タスク（指定したときだけ） ---
   if (fixOfId !== null) {
-    // 指定あり：種類 → 存在 → プロジェクトの順に調べる（完了したタスクも指定できる）
+    // 種類 → 存在 → プロジェクトの順に調べる（完了したタスクも指定できる）
     const fixOf = await prisma.task.findUnique({
       where: { id: fixOfId },
       select: { projectId: true },
@@ -163,39 +113,6 @@ export async function POST(request: Request) {
     if (fixOfError !== null) {
       return Response.json({ error: fixOfError }, { status: 400 });
     }
-  }
-
-  // --- 日付 ---
-  const requestedDate = parseOptionalDate(data.requestedDate);
-  const dueDate = parseOptionalDate(data.dueDate);
-  const followUpDate = parseOptionalDate(data.followUpDate);
-
-  if (
-    requestedDate === undefined ||
-    dueDate === undefined ||
-    followUpDate === undefined
-  ) {
-    return Response.json(
-      {
-        error: `日付は YYYY-MM-DD の形式で、${MIN_YEAR}年以降の実在する日付を指定してください`,
-      },
-      { status: 400 },
-    );
-  }
-
-  // --- 依頼元URL（任意） ---
-  let sourceUrl: string | null = null;
-
-  if (data.sourceUrl !== undefined && data.sourceUrl !== null) {
-    const raw = data.sourceUrl;
-    if (typeof raw !== "string") {
-      return Response.json(
-        { error: "sourceUrl は文字列で指定してください" },
-        { status: 400 },
-      );
-    }
-    const trimmed = raw.trim();
-    sourceUrl = trimmed === "" ? null : trimmed;
   }
 
   // --- 自分（isMe の人）の取得 ---
