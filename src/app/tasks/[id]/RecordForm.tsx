@@ -1,13 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Markdown from "@/components/Markdown";
 import type { TaskKindValue } from "@/lib/labels";
-import {
-  hideEmptyTemplateSections,
-  isRecordBodyBlank,
-  recordTemplateFor,
-} from "@/lib/record-template";
+import { isRecordBodyBlank, recordTemplateFor } from "@/lib/record-template";
+import RecordBodyEditor from "./RecordBodyEditor";
 import type { RecordRow } from "./TaskDetailView";
 
 const DEFAULT_ERROR = "保存に失敗しました";
@@ -83,33 +79,13 @@ export default function RecordForm({
 
   return (
     <form onSubmit={handleSubmit} className="mb-6 max-w-3xl">
-      <div className="mb-2 flex gap-2" role="group" aria-label="表示の切り替え">
-        <ModeButton
-          label="書く"
-          selected={!preview}
-          onClick={() => setPreview(false)}
-        />
-        <ModeButton
-          label="プレビュー"
-          selected={preview}
-          onClick={() => setPreview(true)}
-        />
-      </div>
-
-      {preview ? (
-        <div className="min-h-60 rounded border p-3">
-          {/* 一覧と同じく、書かなかった型の見出しは隠す（入力欄の中身と、送る本文は変えない） */}
-          <Markdown>{hideEmptyTemplateSections(body, kind)}</Markdown>
-        </div>
-      ) : (
-        <textarea
-          aria-label="対応記録の本文"
-          rows={10}
-          className="w-full rounded border bg-white px-2 py-1 font-mono text-black"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-        />
-      )}
+      <RecordBodyEditor
+        kind={kind}
+        body={body}
+        onBodyChange={setBody}
+        preview={preview}
+        onPreviewChange={setPreview}
+      />
 
       <button
         type="submit"
@@ -121,27 +97,5 @@ export default function RecordForm({
 
       {error && <p className="mt-2 text-red-500">{error}</p>}
     </form>
-  );
-}
-
-// 「書く／プレビュー」の切り替えボタン
-function ModeButton({
-  label,
-  selected,
-  onClick,
-}: {
-  label: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={`rounded border px-3 py-1 text-sm ${selected ? "bg-blue-600 text-white" : ""}`}
-    >
-      {label}
-    </button>
   );
 }
