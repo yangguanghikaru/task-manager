@@ -14,6 +14,14 @@ const INITIAL_KIND = "NEW"; // 種類の初期値（新規。API の初期値と
 
 type Option = { id: number; name: string };
 type PersonOption = Option & { isMe: boolean };
+// 修正元の選択肢に使う、GET /api/tasks が返すタスクの項目
+type TaskOption = {
+  id: number;
+  title: string;
+  projectId: number;
+  status: string;
+  createdAt: string;
+};
 
 // POST /api/tasks が返すタスクのうち、親に渡す項目
 export type CreatedTask = { id: number; projectId: number };
@@ -33,9 +41,11 @@ export default function TaskForm({
     initialProjectId === null ? "" : String(initialProjectId);
   const [projects, setProjects] = useState<Option[]>([]);
   const [people, setPeople] = useState<PersonOption[]>([]);
+  const [tasks, setTasks] = useState<TaskOption[]>([]); // 修正元の選択肢（完了も含む全タスク）
   const [title, setTitle] = useState("");
   const [projectId, setProjectId] = useState(initialProject);
   const [kind, setKind] = useState<string>(INITIAL_KIND);
+  const [fixOfId, setFixOfId] = useState(""); // 空のとき = 修正元なし
   const [assigneeId, setAssigneeId] = useState(""); // 空のとき = 自分（API の初期値）
   const [requesterId, setRequesterId] = useState(""); // 空のとき = 依頼者なし
   const [dueDate, setDueDate] = useState("");
@@ -43,19 +53,23 @@ export default function TaskForm({
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false); // 登録を送っている間だけ true
 
-  // 選択肢（プロジェクトと人）を、最初に1回だけ読み込む
+  // 選択肢（プロジェクトと人と、修正元のタスク）を、最初に1回だけ読み込む。
+  // 注意：res.json() の結果に型をつけるのは、ここだけにする（API の返す項目を変えたら、型も合わせて直す）
   useEffect(() => {
     async function loadOptions() {
-      const [p, q] = await Promise.all([
+      const [p, q, t] = await Promise.all([
         fetch("/api/projects?status=IN_PROGRESS"),
         fetch("/api/people"),
+        fetch("/api/tasks?includeFinished=true"),
       ]);
-      if (!p.ok || !q.ok) {
+      if (!p.ok || !q.ok || !t.ok) {
         setError(OPTIONS_ERROR);
         return;
       }
       setProjects(await p.json());
       setPeople(await q.json());
+      const allTasks: TaskOption[] = await t.json();
+      setTasks(allTasks);
       // 画面を移動しても state は残る（ADR-017）ので、前回の取得失敗の表示だけを消す
       setError((prev) => (prev === OPTIONS_ERROR ? "" : prev));
     }
@@ -66,6 +80,33 @@ export default function TaskForm({
   function isOtherPerson(value: string): boolean {
     return people.some((p) => String(p.id) === value && !p.isMe);
   }
+
+  // プロジェクトか種類を変えたら、修正元は「修正元なし」に戻す
+  // （別のプロジェクトのタスクや、修正でない種類の修正元を送らないため）
+  function handleProjectChange(value: string) {
+    setProjectId(value);
+    setFixOfId("");
+  }
+
+  function handleKindChange(value: string) {
+    setKind(value);
+    setFixOfId("");
+  }
+
+  // 修正元の選択肢：選んでいるプロジェクトのタスク（完了も含む）を、新しい順に並べる。
+  // API は期日の順で返すので、ここで作成日時の降順（同じなら id の降順）に並べ直す
+  const fixOfOptions =
+    projectId === ""
+      ? []
+      : tasks
+          .filter((t) => String(t.projectId) === projectId)
+          .sort((a, b) =>
+            a.createdAt === b.createdAt
+              ? b.id - a.id
+              : a.createdAt < b.createdAt
+                ? 1
+                : -1,
+          );
 
   function handleAssigneeChange(value: string) {
     setAssigneeId(value);
@@ -84,6 +125,10 @@ export default function TaskForm({
       projectId: Number(projectId),
       kind,
     };
+    // 修正元は、種類が修正のときだけ送る（API は、修正以外では 400 で弾く）
+    if (kind === "FIX" && fixOfId !== "") {
+      payload.fixOfId = Number(fixOfId);
+    }
     if (assigneeId !== "") {
       payload.assigneeId = Number(assigneeId);
     }
@@ -116,6 +161,7 @@ export default function TaskForm({
         setTitle("");
         setProjectId(initialProject);
         setKind(INITIAL_KIND);
+        setFixOfId("");
         setAssigneeId("");
         setRequesterId("");
         setDueDate("");
@@ -145,7 +191,7 @@ export default function TaskForm({
         <select
           className={inputClass}
           value={projectId}
-          onChange={(e) => setProjectId(e.target.value)}
+          onChange={(e) => handleProjectChange(e.target.value)}
         >
           <option value="">プロジェクトを選択</option>
           {projects.map((p) => (
@@ -160,7 +206,7 @@ export default function TaskForm({
           <select
             className={inputClass}
             value={kind}
-            onChange={(e) => setKind(e.target.value)}
+            onChange={(e) => handleKindChange(e.target.value)}
           >
             {Object.entries(TASK_KIND_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -169,6 +215,24 @@ export default function TaskForm({
             ))}
           </select>
         </label>
+
+        {kind === "FIX" && (
+          <label className="flex flex-col gap-1">
+            修正元
+            <select
+              className={inputClass}
+              value={fixOfId}
+              onChange={(e) => setFixOfId(e.target.value)}
+            >
+              <option value="">修正元なし</option>
+              {fixOfOptions.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.status === "FINISHED" ? `${t.title}（完了）` : t.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <label className="flex flex-col gap-1">
           担当者
