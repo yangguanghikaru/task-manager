@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { formatDateJa } from "@/lib/date";
 import { TASK_KIND_LABELS } from "@/lib/labels";
 import { FOLLOW_UP_LEAD_DAYS, getConfirmDate } from "@/lib/today-tasks";
+import LatestRecord from "./LatestRecord";
 import TaskStatusSelect from "./TaskStatusSelect";
 import type { TaskRow } from "./TasksView";
 
@@ -49,6 +50,16 @@ export default function TaskDetailPanel({
         </Item>
         <Item label="種類">{TASK_KIND_LABELS[task.kind]}</Item>
       </dl>
+      <div className="border-t py-1">
+        <h3 className="mb-1 text-sm">最新の記録</h3>
+        {/* key：別のタスクを選んだら作り直し、前のタスクの記録を出さない */}
+        <LatestRecord
+          key={task.id}
+          taskId={task.id}
+          kind={task.kind}
+          today={today}
+        />
+      </div>
       {/* S3 へ移る（同じタブ）。「戻る」で、URL に持たせた S2 の絞り込みと選択に戻れる（ADR-019） */}
       <Link
         href={`/tasks/${task.id}`}

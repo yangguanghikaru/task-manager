@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { TaskKindValue } from "@/lib/labels";
 import { isRecordBodyBlank, recordTemplateFor } from "@/lib/record-template";
 import RecordBodyEditor from "./RecordBodyEditor";
-import type { RecordRow } from "./TaskDetailView";
+import type { RecordRow } from "../record-types";
 
 const DEFAULT_ERROR = "保存に失敗しました";
 

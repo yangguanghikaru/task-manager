@@ -16,6 +16,7 @@ import {
 } from "@/lib/record-template";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
 import { formatConfirmDate } from "../TaskDetailPanel";
+import type { RecordRow } from "../record-types";
 import type { TaskRow } from "../TasksView";
 import RecordBodyEditor from "./RecordBodyEditor";
 import RecordDeleteButton from "./RecordDeleteButton";
@@ -33,14 +34,6 @@ export type TaskDetail = TaskRow & {
   sourceUrl: string | null;
   fixOf: TaskLinkRow | null; // 修正元タスク
   fixes: TaskLinkRow[]; // このタスクの修正（新しい順）
-};
-
-// GET /api/tasks/[id]/records が返す記録の1件（POST と PATCH /api/records/[id] が返す記録も同じ形）
-export type RecordRow = {
-  id: number;
-  body: string;
-  createdAt: string;
-  editedAt: string | null; // 編集したときだけ入る
 };
 
 type LoadResult =
