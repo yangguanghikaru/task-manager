@@ -8,7 +8,7 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 const ALLOWED_KEYS = ["body"];
 
 /**
- * 対応記録を追加するリクエストの中身を調べる。形 → 知らないキー → body の順に調べ、
+ * 対応記録を追加・編集するリクエストの中身を調べる。形 → 知らないキー → body の順に調べ、
  * 正しくないときは、最初に見つかった問題のエラー文を返す。
  * taskId は URL から取るので受け付けない。
  * 本文は送られた文字のまま返す（trim しない。Markdown の先頭の字下げに意味があるため）。
