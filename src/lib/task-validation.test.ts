@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkFixOf,
   isFollowUpDateAllowed,
   isValidDelegatedTaskDates,
+  parseFixOfId,
   parseIncludeFinished,
   parseTaskId,
   resolveCompletedAt,
@@ -256,5 +258,86 @@ describe("resolveCompletedAt", () => {
     expect(
       resolveCompletedAt({ status, completedAt }, nextStatus, now),
     ).toEqual(expected);
+  });
+});
+
+describe("parseFixOfId", () => {
+  it.each([
+    { no: 27, note: "未指定", value: undefined, expected: null },
+    { no: 28, note: "null", value: null, expected: null },
+    { no: 29, note: "正の整数", value: 5, expected: 5 },
+    { no: 30, note: "小数", value: 1.5, expected: undefined },
+    { no: 31, note: "文字列の数字", value: "5", expected: undefined },
+    { no: 32, note: "数でない値", value: true, expected: undefined },
+    {
+      no: 33,
+      note: "正確に表せる最大の整数",
+      value: 9007199254740991,
+      expected: 9007199254740991,
+    },
+    {
+      no: 34,
+      note: "正確に表せる最大の整数 + 1",
+      value: 9007199254740992,
+      expected: undefined,
+    },
+    { no: 35, note: "0", value: 0, expected: undefined },
+    { no: 36, note: "負の整数", value: -1, expected: undefined },
+  ])("#$no $note（$value）→ $expected", ({ value, expected }) => {
+    expect(parseFixOfId(value)).toBe(expected);
+  });
+});
+
+describe("checkFixOf", () => {
+  const PROJECT = 1;
+  const OTHER_PROJECT = 2;
+
+  it.each([
+    {
+      no: 37,
+      note: "修正で、同じプロジェクト：指定できる",
+      kind: "FIX",
+      fixOfProjectId: PROJECT,
+      expected: null,
+    },
+    {
+      no: 38,
+      note: "修正で、別のプロジェクト",
+      kind: "FIX",
+      fixOfProjectId: OTHER_PROJECT,
+      expected: "修正元タスクは、同じプロジェクトのタスクを指定してください",
+    },
+    {
+      no: 39,
+      note: "修正で、修正元が存在しない",
+      kind: "FIX",
+      fixOfProjectId: null,
+      expected: "指定された修正元タスクが存在しません",
+    },
+    {
+      no: 40,
+      note: "新規",
+      kind: "NEW",
+      fixOfProjectId: PROJECT,
+      expected: "修正元タスクは、種類が修正のときだけ指定できます",
+    },
+    {
+      no: 41,
+      note: "調査",
+      kind: "RESEARCH",
+      fixOfProjectId: PROJECT,
+      expected: "修正元タスクは、種類が修正のときだけ指定できます",
+    },
+    {
+      no: 42,
+      note: "新規で、修正元も存在しない：種類のエラーを先に返す",
+      kind: "NEW",
+      fixOfProjectId: null,
+      expected: "修正元タスクは、種類が修正のときだけ指定できます",
+    },
+  ] as const)("#$no $note", ({ kind, fixOfProjectId, expected }) => {
+    expect(checkFixOf({ kind, projectId: PROJECT, fixOfProjectId })).toBe(
+      expected,
+    );
   });
 });

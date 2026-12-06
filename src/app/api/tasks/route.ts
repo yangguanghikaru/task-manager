@@ -3,8 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { TaskKind } from "@/generated/prisma/client";
 import { isValidDateString, MIN_YEAR } from "@/lib/date";
 import {
+  checkFixOf,
   isFollowUpDateAllowed,
   isValidDelegatedTaskDates,
+  parseFixOfId,
   parseIncludeFinished,
 } from "@/lib/task-validation";
 
@@ -139,6 +141,30 @@ export async function POST(request: Request) {
     kind = raw as TaskKind;
   }
 
+  // --- 修正元タスク（任意） ---
+  const fixOfId = parseFixOfId(data.fixOfId);
+  if (fixOfId === undefined) {
+    return Response.json(
+      { error: "fixOfId は正の整数で指定してください" },
+      { status: 400 },
+    );
+  }
+  if (fixOfId !== null) {
+    // 指定あり：種類 → 存在 → プロジェクトの順に調べる（完了したタスクも指定できる）
+    const fixOf = await prisma.task.findUnique({
+      where: { id: fixOfId },
+      select: { projectId: true },
+    });
+    const fixOfError = checkFixOf({
+      kind,
+      projectId,
+      fixOfProjectId: fixOf?.projectId ?? null,
+    });
+    if (fixOfError !== null) {
+      return Response.json({ error: fixOfError }, { status: 400 });
+    }
+  }
+
   // --- 日付 ---
   const requestedDate = parseOptionalDate(data.requestedDate);
   const dueDate = parseOptionalDate(data.dueDate);
@@ -218,6 +244,7 @@ export async function POST(request: Request) {
       assigneeId,
       requesterId,
       kind,
+      fixOfId,
       requestedDate,
       dueDate,
       followUpDate,

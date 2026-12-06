@@ -1,5 +1,6 @@
 // タスクの入力チェックのうち、DB を使わずに判定できるもの（Prisma を import しない）
 
+import type { TaskKindValue } from "@/lib/labels";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
 
 /**
@@ -56,6 +57,45 @@ export function parseTaskId(param: string): number | null {
   if (!/^[1-9][0-9]*$/.test(param)) return null;
   const id = Number(param);
   return Number.isSafeInteger(id) ? id : null;
+}
+
+/**
+ * タスクの登録で送られた修正元タスクの id（fixOfId）を調べる。
+ * - 未指定・null なら null（修正元なし）
+ * - 1以上の安全な整数なら、その数
+ * - それ以外は undefined（エラー）。文字列の数字は受け付けない（projectId と同じく型を変換しない）
+ */
+export function parseFixOfId(value: unknown): number | null | undefined {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    return undefined;
+  }
+  return value;
+}
+
+/**
+ * 修正元タスクを指定できるかを調べ、できないときはエラー文を返す（できるなら null）。
+ * fixOfId を指定したときだけ呼ぶ。種類 → 存在 → プロジェクトの順に調べる。
+ * - kind：登録するタスクの種類。修正（FIX）のときだけ指定できる
+ * - projectId：登録するタスクのプロジェクト
+ * - fixOfProjectId：修正元タスクのプロジェクト。修正元が見つからなければ null
+ * 修正元の状態は見ない（完了したタスクも指定できる）。
+ */
+export function checkFixOf(input: {
+  kind: TaskKindValue;
+  projectId: number;
+  fixOfProjectId: number | null;
+}): string | null {
+  if (input.kind !== "FIX") {
+    return "修正元タスクは、種類が修正のときだけ指定できます";
+  }
+  if (input.fixOfProjectId === null) {
+    return "指定された修正元タスクが存在しません";
+  }
+  if (input.fixOfProjectId !== input.projectId) {
+    return "修正元タスクは、同じプロジェクトのタスクを指定してください";
+  }
+  return null;
 }
 
 const TASK_STATUSES: readonly TodayTaskStatus[] = [
