@@ -60,7 +60,7 @@ export function validatePersonInput(body: unknown): Result<PersonInput> {
 
 /**
  * PATCH /api/projects/[id] のリクエストの中身を調べる。今は status だけを変えられる。
- * 正しくないときは、最初に見つかった問題のエラー文を返す（validateTaskPatch と同じ形）。
+ * 正しくないときは、最初に見つかった問題のエラー文を返す（形 → 知らないキー → status の順）。
  * 未完了のタスクがあるかは、DB を見ないと分からないので、ここでは扱わない。
  */
 export function validateProjectPatch(

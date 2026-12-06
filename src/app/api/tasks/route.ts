@@ -71,6 +71,14 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  // 登録するタスクはいつも未着手なので、終了したプロジェクトには登録できない
+  // （終了したプロジェクトに、完了以外のタスクを置かない。PATCH の checkTaskUpdate と同じ規則）
+  if (project.status === "FINISHED") {
+    return Response.json(
+      { error: "終了したプロジェクトには、タスクを登録できません" },
+      { status: 400 },
+    );
+  }
 
   // --- 担当者が存在するか（指定したときだけ） ---
   if (specifiedAssigneeId !== null) {

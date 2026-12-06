@@ -1,16 +1,32 @@
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma/client";
 import {
+  checkTaskUpdate,
   parseTaskId,
   resolveCompletedAt,
-  validateTaskPatch,
+  validateTaskUpdateInput,
 } from "@/lib/task-validation";
 
 // 修正元タスクと、このタスクの修正は、S3 で出す項目だけ返す
 const TASK_LINK_SELECT = { id: true, title: true, status: true } as const;
 
-// タスクを1件取得する（完了したタスクも返す）。
-// 形は GET /api/tasks の1件に、fixOf（修正元）と fixes（このタスクの修正。新しい順）を足したもの
+// GET と PATCH が返す形。GET /api/tasks の1件に、fixOf（修正元）と fixes（このタスクの修正。新しい順）を足したもの
+const TASK_DETAIL_INCLUDE = {
+  project: true,
+  assignee: true,
+  requester: true,
+  fixOf: { select: TASK_LINK_SELECT },
+  fixes: {
+    select: TASK_LINK_SELECT,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  },
+} satisfies Prisma.TaskInclude;
+
+const INVALID_ID = { error: "id は正の整数で指定してください" };
+const TASK_NOT_FOUND = { error: "指定されたタスクが存在しません" };
+
+// タスクを1件取得する（完了したタスクも返す）
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -20,46 +36,28 @@ export async function GET(
 
   const id = parseTaskId((await params).id);
   if (id === null) {
-    return Response.json(
-      { error: "id は正の整数で指定してください" },
-      { status: 400 },
-    );
+    return Response.json(INVALID_ID, { status: 400 });
   }
 
   const task = await prisma.task.findUnique({
     where: { id },
-    include: {
-      project: true,
-      assignee: true,
-      requester: true,
-      fixOf: { select: TASK_LINK_SELECT },
-      fixes: {
-        select: TASK_LINK_SELECT,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      },
-    },
+    include: TASK_DETAIL_INCLUDE,
   });
   if (task === null) {
-    return Response.json(
-      { error: "指定されたタスクが存在しません" },
-      { status: 404 },
-    );
+    return Response.json(TASK_NOT_FOUND, { status: 404 });
   }
 
   return Response.json(task);
 }
 
-// タスクの更新（今は status だけ）
+// タスクの更新。送った項目だけ変える（省略した項目は変えない）
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const id = parseTaskId((await params).id);
   if (id === null) {
-    return Response.json(
-      { error: "id は正の整数で指定してください" },
-      { status: 400 },
-    );
+    return Response.json(INVALID_ID, { status: 400 });
   }
 
   let body: unknown;
@@ -69,26 +67,101 @@ export async function PATCH(
     return Response.json({ error: "JSON の形式が不正です" }, { status: 400 });
   }
 
-  const patch = validateTaskPatch(body);
-  if (!patch.ok) {
-    return Response.json({ error: patch.error }, { status: 400 });
+  // --- 形のチェック（DB を見ない） ---
+  const input = validateTaskUpdateInput(body);
+  if (!input.ok) {
+    return Response.json({ error: input.error }, { status: 400 });
   }
+  const patch = input.data;
 
   const current = await prisma.task.findUnique({ where: { id } });
   if (current === null) {
+    return Response.json(TASK_NOT_FOUND, { status: 404 });
+  }
+
+  // --- 送った項目の存在（登録と同じ文） ---
+  // 変更後のプロジェクトは、終了しているかの判定にも使うので、送っていなくても取得する
+  const nextProject = await prisma.project.findUnique({
+    where: { id: patch.projectId ?? current.projectId },
+    select: { status: true },
+  });
+  if (nextProject === null) {
     return Response.json(
-      { error: "指定されたタスクが存在しません" },
-      { status: 404 },
+      { error: "指定されたプロジェクトが存在しません" },
+      { status: 400 },
     );
   }
 
+  if (patch.assigneeId !== undefined) {
+    const assignee = await prisma.person.findUnique({
+      where: { id: patch.assigneeId },
+    });
+    if (assignee === null) {
+      return Response.json(
+        { error: "指定された担当者が存在しません" },
+        { status: 400 },
+      );
+    }
+  }
+
+  if (patch.requesterId !== undefined && patch.requesterId !== null) {
+    const requester = await prisma.person.findUnique({
+      where: { id: patch.requesterId },
+    });
+    if (requester === null) {
+      return Response.json(
+        { error: "指定された依頼者が存在しません" },
+        { status: 400 },
+      );
+    }
+  }
+
+  // --- 変更後の修正元のプロジェクト ---
+  // 送ったならその修正元、送っていなければ今の修正元。どちらもないか、見つからなければ null
+  const nextFixOfId =
+    patch.fixOfId !== undefined ? patch.fixOfId : current.fixOfId;
+  const fixOf =
+    nextFixOfId === null
+      ? null
+      : await prisma.task.findUnique({
+          where: { id: nextFixOfId },
+          select: { projectId: true },
+        });
+
+  // --- 自分（isMe の人）の取得（確認日の判定で使う） ---
+  const me = await prisma.person.findFirst({ where: { isMe: true } });
+  if (me === null) {
+    return Response.json(
+      { error: "自分（isMe）の人が登録されていません" },
+      { status: 500 },
+    );
+  }
+
+  // --- DB の今の値と合わせた判定 ---
+  const error = checkTaskUpdate({
+    taskId: id,
+    current,
+    patch,
+    meId: me.id,
+    nextProjectFinished: nextProject.status === "FINISHED",
+    fixOfProjectId: fixOf?.projectId ?? null,
+  });
+  if (error !== null) {
+    return Response.json({ error }, { status: 400 });
+  }
+
+  // --- 更新 ---
   const task = await prisma.task.update({
     where: { id },
     data: {
-      status: patch.status,
-      completedAt: resolveCompletedAt(current, patch.status, new Date()),
+      ...patch,
+      completedAt: resolveCompletedAt(
+        current,
+        patch.status ?? current.status,
+        new Date(),
+      ),
     },
-    include: { project: true, assignee: true, requester: true },
+    include: TASK_DETAIL_INCLUDE,
   });
 
   return Response.json(task);

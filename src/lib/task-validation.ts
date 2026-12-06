@@ -370,39 +370,6 @@ export function checkTaskUpdate(input: {
 }
 
 /**
- * PATCH /api/tasks/[id] のリクエストの中身を調べる。今は status だけを変えられる。
- * 正しくないときは、最初に見つかった問題のエラー文を返す。
- */
-export function validateTaskPatch(
-  body: unknown,
-): { ok: true; status: TodayTaskStatus } | { ok: false; error: string } {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return { ok: false, error: "リクエストの形が正しくありません" };
-  }
-
-  const otherKeys = Object.keys(body).filter((key) => key !== "status");
-  if (otherKeys.length > 0) {
-    return {
-      ok: false,
-      error: `変更できない項目が含まれています：${otherKeys.join(", ")}`,
-    };
-  }
-
-  if (!("status" in body)) {
-    return { ok: false, error: "status は必須です" };
-  }
-
-  const status = TASK_STATUSES.find((s) => s === body.status);
-  if (status === undefined) {
-    return {
-      ok: false,
-      error: `status は ${TASK_STATUSES.join(" / ")} のどれかで指定してください`,
-    };
-  }
-  return { ok: true, status };
-}
-
-/**
  * ステータスを nextStatus に変えたあとの、完了日時を返す。
  * - 完了以外 → 完了：now（docs/requirements.md の5章「完了日時：完了にしたとき自動で入る」）
  * - 完了 → 完了：今の値のまま（変化がないので触らない。null なら null のまま）

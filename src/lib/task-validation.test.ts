@@ -9,7 +9,6 @@ import {
   parseTaskId,
   resolveCompletedAt,
   validateTaskCreateInput,
-  validateTaskPatch,
   validateTaskUpdateInput,
 } from "@/lib/task-validation";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
@@ -135,73 +134,6 @@ describe("parseTaskId", () => {
     },
   ])("#$no $note（$param）→ $expected", ({ param, expected }) => {
     expect(parseTaskId(param)).toBe(expected);
-  });
-});
-
-describe("validateTaskPatch", () => {
-  const notObject = "リクエストの形が正しくありません";
-
-  it.each([
-    {
-      no: 11,
-      note: "status だけ",
-      body: { status: "IN_PROGRESS" },
-      expected: { ok: true, status: "IN_PROGRESS" },
-    },
-    {
-      no: 12,
-      note: "status が小文字",
-      body: { status: "in_progress" },
-      expected: {
-        ok: false,
-        error:
-          "status は NOT_STARTED / IN_PROGRESS / PENDING_CONFIRMATION / FINISHED のどれかで指定してください",
-      },
-    },
-    {
-      no: 13,
-      note: "status がない",
-      body: {},
-      expected: { ok: false, error: "status は必須です" },
-    },
-    {
-      no: 14,
-      note: "status 以外のキーがある",
-      body: { status: "FINISHED", title: "x" },
-      expected: {
-        ok: false,
-        error: "変更できない項目が含まれています：title",
-      },
-    },
-    {
-      no: 15,
-      note: "status がなく、ほかのキーが複数ある",
-      body: { title: "x", kind: "FIX" },
-      expected: {
-        ok: false,
-        error: "変更できない項目が含まれています：title, kind",
-      },
-    },
-    {
-      no: 16,
-      note: "null",
-      body: null,
-      expected: { ok: false, error: notObject },
-    },
-    {
-      no: 17,
-      note: "配列",
-      body: [],
-      expected: { ok: false, error: notObject },
-    },
-    {
-      no: 18,
-      note: "文字列",
-      body: "FINISHED",
-      expected: { ok: false, error: notObject },
-    },
-  ])("#$no $note", ({ body, expected }) => {
-    expect(validateTaskPatch(body)).toEqual(expected);
   });
 });
 
