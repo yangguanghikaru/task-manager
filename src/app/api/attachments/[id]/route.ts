@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { parseTaskId } from "@/lib/task-validation";
 import { readAttachmentFile } from "@/lib/attachment-storage";
+import { inlineContentDisposition } from "@/lib/content-disposition";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -41,9 +42,10 @@ export async function GET(_request: Request, { params }: Params) {
   // 元の名前（日本語のこともある）は filename* に UTF-8 で書く（対応するブラウザは、こちらを使う）。
   // 拡張子は、保存した名前（UUID＋判定した拡張子。ADR-022）から取る
   const extension = attachment.path.split(".").pop();
-  const disposition =
-    `inline; filename="${id}.${extension}"; ` +
-    `filename*=UTF-8''${encodeURIComponent(attachment.fileName)}`;
+  const disposition = inlineContentDisposition(
+    `${id}.${extension}`,
+    attachment.fileName,
+  );
 
   return new Response(bytes, {
     headers: {
