@@ -8,6 +8,7 @@ export type RequestResult<T> =
 /**
  * 画面から API へ送る処理（POST・PATCH・DELETE）。例外は外に投げず、結果を返す。
  * - body があるときだけ、JSON にして送り、Content-Type をつける（DELETE はどちらもつけない）
+ * - body が FormData のときは、JSON にせずそのまま送り、Content-Type はつけない（添付ファイルを送るとき）
  * - 失敗したら、API のエラー文（なければ defaultError）を error に入れる。
  *   返事が JSON でないときと、サーバーにつながらないときも defaultError
  * - 「送っている間の2回目を無視する」「404 を特別に扱う」は、ここでは行わない（呼ぶ側で行う）
@@ -23,14 +24,19 @@ export async function sendRequest<T>(
   },
 ): Promise<RequestResult<T>> {
   const { method, body, defaultError } = options;
-  const init: RequestInit =
-    body === undefined
-      ? { method }
-      : {
-          method,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        };
+  let init: RequestInit;
+  if (body === undefined) {
+    init = { method };
+  } else if (body instanceof FormData) {
+    // ファイルを送るとき。Content-Type は、ブラウザが boundary（区切りの文字列）つきでつけるので、ここではつけない
+    init = { method, body };
+  } else {
+    init = {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    };
+  }
 
   let res: Response;
   try {

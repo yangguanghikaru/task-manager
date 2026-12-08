@@ -125,4 +125,22 @@ describe("sendRequest", () => {
 
     expect(result).toEqual({ ok: false, status: null, error: DEFAULT_ERROR });
   });
+
+  it("R9 FormData はそのまま送り、Content-Type をつけない", async () => {
+    const fetchMock = stubFetch(json([{ id: 1 }], 201));
+    const formData = new FormData();
+    formData.append("files", new File(["sample"], "check.png"));
+
+    const result = await sendRequest<{ id: number }[]>(
+      "/api/records/1/attachments",
+      { method: "POST", body: formData, defaultError: DEFAULT_ERROR },
+    );
+
+    expect(result).toEqual({ ok: true, status: 201, data: [{ id: 1 }] });
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init).toEqual({ method: "POST", body: formData });
+    // 中身を比べるのではなく、渡したものそのものか（JSON にしていないか）を確かめる
+    expect(init.body).toBe(formData);
+    expect(init).not.toHaveProperty("headers");
+  });
 });
