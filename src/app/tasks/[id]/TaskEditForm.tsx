@@ -9,7 +9,7 @@ import {
 } from "@/lib/task-form";
 import { TASK_KIND_LABELS, TASK_STATUS_LABELS } from "@/lib/labels";
 import { FOLLOW_UP_LEAD_DAYS } from "@/lib/today-tasks";
-import type { TaskDetail } from "./TaskDetailView";
+import type { TaskDetail } from "./task-detail-types";
 
 // 日付入力で選べる最小の日付。API の入力チェックと同じ下限にする（S2 の TaskForm と同じ）
 const MIN_DATE = `${MIN_YEAR}-01-01`;
