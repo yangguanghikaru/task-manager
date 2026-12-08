@@ -38,6 +38,16 @@ export function getTodayInTokyo(now: Date): string {
 }
 
 /**
+ * バックアップのフォルダ名（日本時間の "YYYYMMDD-HHmm"。例：20261208-1700）を返す（ADR-012）。
+ * 計算方法は getTodayInTokyo と同じ（UTC の時刻に9時間を足し、UTC として取り出す）
+ */
+export function formatBackupFolderName(now: Date): string {
+  // "YYYY-MM-DDTHH:mm:ss.sssZ" の先頭16文字（"YYYY-MM-DDTHH:mm"）から、数字だけを並べ直す
+  const iso = new Date(now.getTime() + TOKYO_OFFSET_MS).toISOString();
+  return `${iso.slice(0, 10).replaceAll("-", "")}-${iso.slice(11, 13)}${iso.slice(14, 16)}`;
+}
+
+/**
  * today を含む週（月曜〜日曜）の、日曜日を "YYYY-MM-DD" で返す。
  * today が日曜日のときは、today 自身を返す。
  *

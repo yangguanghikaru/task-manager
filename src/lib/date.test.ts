@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  formatBackupFolderName,
   formatDateJa,
   formatDateTimeJa,
   getEndOfWeek,
@@ -238,5 +239,27 @@ describe("formatDateTimeJa", () => {
     },
   ])("#$no $note（$dateTime）→ $expected", ({ dateTime, today, expected }) => {
     expect(formatDateTimeJa(dateTime, today)).toBe(expected);
+  });
+});
+
+describe("formatBackupFolderName", () => {
+  it.each([
+    {
+      note: "B1 同じ日",
+      now: "2026-12-08T08:00:00Z",
+      expected: "20261208-1700",
+    },
+    {
+      note: "B2 日本時間では翌日",
+      now: "2026-12-08T15:30:00Z",
+      expected: "20261209-0030",
+    },
+    {
+      note: "B3 日本時間では年明け",
+      now: "2026-12-31T15:05:00Z",
+      expected: "20270101-0005",
+    },
+  ])("$note（$now）→ $expected", ({ now, expected }) => {
+    expect(formatBackupFolderName(new Date(now))).toBe(expected);
   });
 });
