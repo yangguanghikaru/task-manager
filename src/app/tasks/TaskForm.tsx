@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { MIN_YEAR } from "@/lib/date";
 import { TASK_KIND_LABELS } from "@/lib/labels";
+import { sendRequest } from "@/lib/request";
 import { fixOfCandidates } from "@/lib/task-form";
 import { FOLLOW_UP_LEAD_DAYS } from "@/lib/today-tasks";
 import type { Option, PersonOption, TaskOption } from "./task-option-types";
@@ -11,6 +12,7 @@ import type { Option, PersonOption, TaskOption } from "./task-option-types";
 const MIN_DATE = `${MIN_YEAR}-01-01`;
 
 const OPTIONS_ERROR = "選択肢の取得に失敗しました";
+const CREATE_ERROR = "登録に失敗しました";
 
 const INITIAL_KIND = "NEW"; // 種類の初期値（新規。API の初期値と同じ）
 
@@ -98,7 +100,6 @@ export default function TaskForm({
     if (submitting) return; // 送っている間の2回目（Enter など）は無視する
     setError("");
 
-    // TODO: 送るデータを作る
     const payload: Record<string, unknown> = {
       title,
       projectId: Number(projectId),
@@ -122,37 +123,31 @@ export default function TaskForm({
     }
 
     setSubmitting(true);
-    try {
-      // TODO: fetch で POST する
-      const res = await fetch("/api/tasks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      // TODO: 失敗したら error に入れて終了。成功したら入力欄を最初の状態に戻して onCreated() を呼ぶ
-      if (!res.ok) {
-        const result = await res.json();
-        setError(result.error ?? "登録に失敗しました");
-        return;
-      } else {
-        const created: CreatedTask = await res.json();
-        setTitle("");
-        setProjectId(initialProject);
-        setKind(INITIAL_KIND);
-        setFixOfId("");
-        setAssigneeId("");
-        setRequesterId("");
-        setDueDate("");
-        setFollowUpDate("");
-        onCreated(created);
-      }
-    } catch {
-      // サーバーにつながらないときなど（fetch が例外を投げる）
-      setError("登録に失敗しました");
-    } finally {
-      setSubmitting(false);
+    // 注意：返事の型（CreatedTask）は、sendRequest に渡すところだけでつける（API の返す項目を変えたら、sendRequest に渡す型も合わせて直す）
+    const result = await sendRequest<CreatedTask>("/api/tasks", {
+      method: "POST",
+      body: payload,
+      defaultError: CREATE_ERROR,
+    });
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
     }
+    // 成功でも返事がない（204）と、作ったタスクが分からないので失敗にする（今の API は 201 でタスクを返すので、起きない）
+    if (result.data === null) {
+      setError(CREATE_ERROR);
+      return;
+    }
+    setTitle("");
+    setProjectId(initialProject);
+    setKind(INITIAL_KIND);
+    setFixOfId("");
+    setAssigneeId("");
+    setRequesterId("");
+    setDueDate("");
+    setFollowUpDate("");
+    onCreated(result.data);
   }
 
   const inputClass = "rounded border bg-white px-2 py-1 text-black";

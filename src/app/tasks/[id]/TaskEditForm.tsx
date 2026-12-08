@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { MIN_YEAR } from "@/lib/date";
+import { sendRequest } from "@/lib/request";
 import {
   buildTaskPatch,
   fixOfCandidates,
@@ -124,26 +125,24 @@ export default function TaskEditForm({
     if (submitting || !changed) return;
     setError("");
     setSubmitting(true);
-    try {
-      const res = await fetch(`/api/tasks/${task.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patch),
-      });
-      if (!res.ok) {
-        const result: { error?: string } = await res.json();
-        setError(result.error ?? SAVE_ERROR);
-        return;
-      }
-      // 注意：PATCH の返事に型をつけるのは、ここだけにする（GET /api/tasks/[id] と同じ形）
-      const updated: TaskDetail = await res.json();
-      onSaved(updated);
-    } catch {
-      // サーバーにつながらないときなど。返事が JSON でないときも、ここに来る
-      setError(SAVE_ERROR);
-    } finally {
-      setSubmitting(false);
+    // 注意：PATCH の返事の型（TaskDetail。GET /api/tasks/[id] と同じ形）は、sendRequest に渡すところだけでつける
+    // （API の返す項目を変えたら、sendRequest に渡す型も合わせて直す）
+    const result = await sendRequest<TaskDetail>(`/api/tasks/${task.id}`, {
+      method: "PATCH",
+      body: patch,
+      defaultError: SAVE_ERROR,
+    });
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
     }
+    // 成功でも返事がない（204）と、表示を置き換えられないので失敗にする（今の API は 200 でタスクを返すので、起きない）
+    if (result.data === null) {
+      setError(SAVE_ERROR);
+      return;
+    }
+    onSaved(result.data);
   }
 
   const inputClass = "rounded border bg-white px-2 py-1 text-black";
