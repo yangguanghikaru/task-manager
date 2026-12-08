@@ -51,4 +51,4 @@ M4 の前の調査（`docs/dev-log/2026-12-08.md` の「調査：M4（対応記�
 - 判定に使うバイトの出典は、`node_modules/next/dist/server/image-optimizer/detect-content-type.js` の行（JPEG：37〜43行目、PNG：44〜55行目、GIF：56〜63行目、WebP：64〜79行目、PDF：165〜173行目。SVG の判定は80〜96行目）。Next.js の中の処理なので、import はしない
 - 削除のとき、Cascade で消える添付の行のパスは、DB の行を消す前に取り出す必要がある（調査の節の項目8。`delete` に `include` を渡すと、消える前の関連の行が返ることを、dev.db のコピーで確かめた。Attachment のモデルではまだ試していない）
 - 消せなかったファイルは `uploads/` に残る。DB の行を指さないファイルを片づける方法は、まだない（TODO）
-- `uploads/` は .gitignore で除外する（ADR-012 の影響のとおり。今の .gitignore にはまだない）
+- `uploads/` は .gitignore で除外する（ADR-012 の影響のとおり）
