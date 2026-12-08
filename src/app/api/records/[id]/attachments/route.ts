@@ -6,21 +6,12 @@ import {
   removeAttachmentFiles,
   saveAttachmentFile,
 } from "@/lib/attachment-storage";
+import { ATTACHMENT_SELECT } from "@/lib/attachment-select";
 
 type Params = { params: Promise<{ id: string }> };
 
 const INVALID_ID = { error: "id は正の整数で指定してください" };
 const RECORD_NOT_FOUND = { error: "指定された対応記録が存在しません" };
-
-// 返す項目。path（保存した名前）は返さない
-const ATTACHMENT_SELECT = {
-  id: true,
-  recordId: true,
-  fileName: true,
-  mimeType: true,
-  size: true,
-  createdAt: true,
-} as const;
 
 // 対応記録への添付（multipart/form-data の files に、1〜10 ファイル）。
 // 全部を確かめてから保存し、1つでもだめなら何も保存しない（ADR-022）
@@ -100,7 +91,8 @@ export async function POST(request: Request, { params }: Params) {
             path: names[i],
             size: file.size,
           },
-          select: ATTACHMENT_SELECT,
+          // 記録の中の添付と同じ項目に、recordId を足す（今までの返事のまま）
+          select: { ...ATTACHMENT_SELECT, recordId: true },
         }),
       ),
     );

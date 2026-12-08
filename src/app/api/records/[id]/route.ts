@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { parseTaskId } from "@/lib/task-validation";
 import { validateRecordInput } from "@/lib/record-validation";
+import { RECORD_INCLUDE } from "@/lib/attachment-select";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -34,6 +35,8 @@ export async function PATCH(request: Request, { params }: Params) {
     const record = await prisma.record.update({
       where: { id },
       data: { body: input.data.body, editedAt: new Date() },
+      // 画面は返事で記録を置き換えるので、添付の一覧もつける（つけないと、画面から添付が消える）
+      include: RECORD_INCLUDE,
     });
     return Response.json(record);
   } catch (e) {

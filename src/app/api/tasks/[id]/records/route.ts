@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { parseTaskId } from "@/lib/task-validation";
 import { validateRecordInput } from "@/lib/record-validation";
+import { RECORD_INCLUDE } from "@/lib/attachment-select";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -30,6 +31,7 @@ export async function GET(_request: Request, { params }: Params) {
   const records = await prisma.record.findMany({
     where: { taskId: id },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    include: RECORD_INCLUDE,
   });
   return Response.json(records);
 }
@@ -65,6 +67,8 @@ export async function POST(request: Request, { params }: Params) {
   try {
     const record = await prisma.record.create({
       data: { taskId: id, body: input.data.body },
+      // 作ったばかりなので attachments は空の配列。返す形を一覧とそろえる
+      include: RECORD_INCLUDE,
     });
     return Response.json(record, { status: 201 });
   } catch (e) {
