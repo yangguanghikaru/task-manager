@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Prisma } from "@/generated/prisma/client";
+import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { parseTaskId } from "@/lib/task-validation";
 import { validateRecordInput } from "@/lib/record-validation";
 
@@ -10,11 +10,6 @@ const RECORD_NOT_FOUND = { error: "指定された対応記録が存在しませ
 
 // 記録がないことは、先に探さずに、update・delete の例外（P2025）で判定する。
 // 探してから更新・削除するまでの間に、記録が消されることがあるため
-function isNotFound(e: unknown): boolean {
-  return (
-    e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025"
-  );
-}
 
 // 対応記録の本文の編集（taskId と createdAt は変えない）
 export async function PATCH(request: Request, { params }: Params) {
@@ -42,7 +37,7 @@ export async function PATCH(request: Request, { params }: Params) {
     });
     return Response.json(record);
   } catch (e) {
-    if (isNotFound(e)) {
+    if (isPrismaErrorCode(e, "P2025")) {
       return Response.json(RECORD_NOT_FOUND, { status: 404 });
     }
     throw e;
@@ -60,7 +55,7 @@ export async function DELETE(_request: Request, { params }: Params) {
     await prisma.record.delete({ where: { id } });
     return new Response(null, { status: 204 });
   } catch (e) {
-    if (isNotFound(e)) {
+    if (isPrismaErrorCode(e, "P2025")) {
       return Response.json(RECORD_NOT_FOUND, { status: 404 });
     }
     throw e;

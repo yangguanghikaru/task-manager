@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { Prisma } from "@/generated/prisma/client";
 import { validatePersonInput } from "@/lib/master-validation";
+import { isPrismaErrorCode } from "@/lib/prisma-errors";
 
 export async function GET() {
   // リクエストのたびに実行する（build 時に結果を作って保存させない）。
@@ -36,10 +36,7 @@ export async function POST(request: Request) {
   } catch (e) {
     // 名前の重複は、先に探さずに、DB の一意制約の違反（P2002）で判定する。
     // 探してから作成するまでの間に、同じ名前が入ることがあるため
-    if (
-      e instanceof Prisma.PrismaClientKnownRequestError &&
-      e.code === "P2002"
-    ) {
+    if (isPrismaErrorCode(e, "P2002")) {
       return Response.json(
         { error: "同じ名前の人がすでにあります" },
         { status: 409 },
