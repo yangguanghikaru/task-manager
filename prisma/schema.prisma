@@ -70,12 +70,24 @@ model Task {
 }
 
 model Record {
-  id        Int       @id @default(autoincrement())
-  taskId    Int
-  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  body      String /// Markdown の本文
-  createdAt DateTime  @default(now())
-  editedAt  DateTime? /// 記録を編集したときに入る。作っただけなら空
+  id          Int          @id @default(autoincrement())
+  taskId      Int
+  task        Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  body        String /// Markdown の本文
+  createdAt   DateTime     @default(now())
+  editedAt    DateTime? /// 記録を編集したときに入る。作っただけなら空
+  attachments Attachment[]
+}
+
+model Attachment {
+  id        Int      @id @default(autoincrement())
+  recordId  Int
+  record    Record   @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  fileName  String /// 元のファイル名。画面に出す名前
+  mimeType  String /// 先頭のバイトで判定した種類。例："image/png"（ADR-022）
+  path      String   @unique /// uploads/ の中の保存名だけ。例："<UUID>.png"。フォルダの場所は入れない
+  size      Int /// バイト数
+  createdAt DateTime @default(now())
 }
 
 enum TaskStatus {
