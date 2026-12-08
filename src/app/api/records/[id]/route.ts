@@ -3,6 +3,7 @@ import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { parseTaskId } from "@/lib/task-validation";
 import { validateRecordInput } from "@/lib/record-validation";
 import { RECORD_INCLUDE } from "@/lib/attachment-select";
+import { removeAttachmentFiles } from "@/lib/attachment-storage";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -47,20 +48,29 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 }
 
-// 対応記録の削除
+// 対応記録の削除。添付も一緒に消える（DB は Cascade、ファイルはこのあとで消す）
 export async function DELETE(_request: Request, { params }: Params) {
   const id = parseTaskId((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
   }
 
+  // 添付は DB の Cascade で一緒に消える。ファイルを消すために、消す前の path を受け取る
+  let paths: string[];
   try {
-    await prisma.record.delete({ where: { id } });
-    return new Response(null, { status: 204 });
+    const record = await prisma.record.delete({
+      where: { id },
+      include: { attachments: { select: { path: true } } },
+    });
+    paths = record.attachments.map((a) => a.path);
   } catch (e) {
     if (isPrismaErrorCode(e, "P2025")) {
       return Response.json(RECORD_NOT_FOUND, { status: 404 });
     }
     throw e;
   }
+
+  // DB から消したあとで、ファイルを消す。消せなかったときは、ログに出すだけ（ADR-022）
+  await removeAttachmentFiles(paths);
+  return new Response(null, { status: 204 });
 }

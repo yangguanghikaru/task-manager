@@ -1,10 +1,17 @@
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { parseTaskId } from "@/lib/task-validation";
-import { readAttachmentFile } from "@/lib/attachment-storage";
+import {
+  readAttachmentFile,
+  removeAttachmentFiles,
+} from "@/lib/attachment-storage";
 import { inlineContentDisposition } from "@/lib/content-disposition";
 
 type Params = { params: Promise<{ id: string }> };
+
+const INVALID_ID = { error: "id は正の整数で指定してください" };
+const ATTACHMENT_NOT_FOUND = { error: "指定された添付が存在しません" };
 
 // 添付ファイルの中身を返す（ブラウザで開く。保存もできる）
 export async function GET(_request: Request, { params }: Params) {
@@ -13,10 +20,7 @@ export async function GET(_request: Request, { params }: Params) {
 
   const id = parseTaskId((await params).id);
   if (id === null) {
-    return Response.json(
-      { error: "id は正の整数で指定してください" },
-      { status: 400 },
-    );
+    return Response.json(INVALID_ID, { status: 400 });
   }
 
   const attachment = await prisma.attachment.findUnique({
@@ -24,10 +28,7 @@ export async function GET(_request: Request, { params }: Params) {
     select: { fileName: true, mimeType: true, path: true },
   });
   if (attachment === null) {
-    return Response.json(
-      { error: "指定された添付が存在しません" },
-      { status: 404 },
-    );
+    return Response.json(ATTACHMENT_NOT_FOUND, { status: 404 });
   }
 
   const bytes = await readAttachmentFile(attachment.path);
@@ -56,4 +57,30 @@ export async function GET(_request: Request, { params }: Params) {
       "Cache-Control": "private, no-store",
     },
   });
+}
+
+// 添付を1件消す。DB から消したあとで、ファイルを消す（ADR-022）。
+// ファイルを消せなかったときは、ログに出すだけで 204 を返す（残ったファイルは、あとで片づける）
+export async function DELETE(_request: Request, { params }: Params) {
+  const id = parseTaskId((await params).id);
+  if (id === null) {
+    return Response.json(INVALID_ID, { status: 400 });
+  }
+
+  // 先に探さず、消してみて、なければ 404（P2025）にする（対応記録の削除と同じ）
+  let attachment: { path: string };
+  try {
+    attachment = await prisma.attachment.delete({
+      where: { id },
+      select: { path: true },
+    });
+  } catch (e) {
+    if (isPrismaErrorCode(e, "P2025")) {
+      return Response.json(ATTACHMENT_NOT_FOUND, { status: 404 });
+    }
+    throw e;
+  }
+
+  await removeAttachmentFiles([attachment.path]);
+  return new Response(null, { status: 204 });
 }

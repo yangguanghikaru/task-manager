@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { Prisma } from "@/generated/prisma/client";
+import { removeAttachmentFiles } from "@/lib/attachment-storage";
 import {
   checkTaskUpdate,
   parseTaskId,
@@ -168,8 +169,8 @@ export async function PATCH(
   return Response.json(task);
 }
 
-// タスクの削除。対応記録は一緒に消え、このタスクを修正元にしていたタスクは修正元が空になる
-// （どちらもスキーマの onDelete で決まる。Cascade・SetNull）
+// タスクの削除。対応記録とその添付は一緒に消え、このタスクを修正元にしていたタスクは修正元が空になる
+// （どれもスキーマの onDelete で決まる。Cascade・SetNull）。添付のファイルは、このあとで消す
 export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -179,14 +180,25 @@ export async function DELETE(
     return Response.json(INVALID_ID, { status: 400 });
   }
 
-  // 先に探さず、消してみて、なければ 404（P2025）にする（対応記録の削除と同じ）
+  // 先に探さず、消してみて、なければ 404（P2025）にする（対応記録の削除と同じ）。
+  // ファイルを消すために、消す前の記録の添付の path を受け取る
+  let paths: string[];
   try {
-    await prisma.task.delete({ where: { id } });
+    const task = await prisma.task.delete({
+      where: { id },
+      include: {
+        records: { select: { attachments: { select: { path: true } } } },
+      },
+    });
+    paths = task.records.flatMap((r) => r.attachments.map((a) => a.path));
   } catch (e) {
     if (isPrismaErrorCode(e, "P2025")) {
       return Response.json(TASK_NOT_FOUND, { status: 404 });
     }
     throw e;
   }
+
+  // DB から消したあとで、ファイルを消す。消せなかったときは、ログに出すだけ（ADR-022）
+  await removeAttachmentFiles(paths);
   return new Response(null, { status: 204 });
 }
