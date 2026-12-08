@@ -51,6 +51,7 @@ export default function RecordItem({
   today,
   onUpdated,
   onAttachmentsAdded,
+  onAttachmentDeleted,
   onDeleted,
 }: {
   record: RecordRow;
@@ -59,6 +60,8 @@ export default function RecordItem({
   onUpdated: (record: RecordRow) => void;
   // 添付した分だけを渡す。記録への足し方は親が決める（本文は親の今の state を使う）
   onAttachmentsAdded: (attachments: AttachmentRow[]) => void;
+  // 消した（またはもうない）添付の id を渡す。記録からの外し方は親が決める
+  onAttachmentDeleted: (attachmentId: number) => void;
   onDeleted: () => void;
 }) {
   const [deleteError, setDeleteError] = useState("");
@@ -166,10 +169,16 @@ export default function RecordItem({
         </div>
       )}
 
-      {/* 添付は、表示中も編集中も出す */}
-      <RecordAttachments attachments={record.attachments} />
+      {/* 添付は、表示中も編集中も出す（添付の「削除」は表示中だけ） */}
+      <RecordAttachments
+        attachments={record.attachments}
+        editing={draft !== null}
+        onDeleted={onAttachmentDeleted}
+        onError={setAttachError}
+      />
 
-      {/* API のエラー文は、ファイルごとに1行なので、改行をそのまま出す */}
+      {/* 添付の追加と削除のエラー文（新しいほうだけ出す）。
+          追加の API のエラー文は、ファイルごとに1行なので、改行をそのまま出す */}
       {attachError && (
         <p className="mt-2 whitespace-pre-line text-red-500">{attachError}</p>
       )}

@@ -130,6 +130,31 @@ export default function TaskDetailView() {
     );
   }
 
+  // 消した添付を、その記録の添付から外す（一覧は取り直さない）。本文などほかの項目は、今の画面のまま。
+  // 送っている間に別のタスクへ移っていたら、何もしない（handleAdded と同じ）
+  function handleAttachmentDeleted(recordId: number, attachmentId: number) {
+    setLoaded((prev) =>
+      prev?.result.ok && prev.result.task.id === task.id
+        ? {
+            ...prev,
+            result: {
+              ...prev.result,
+              records: prev.result.records.map((r) =>
+                r.id === recordId
+                  ? {
+                      ...r,
+                      attachments: r.attachments.filter(
+                        (a) => a.id !== attachmentId,
+                      ),
+                    }
+                  : r,
+              ),
+            },
+          }
+        : prev,
+    );
+  }
+
   // 項目を保存したら、API が返したタスクで置き換えて、表示に戻す（取り直さない）。
   // 送っている間に別のタスクへ移っていたら、何もしない（handleAdded と同じ）
   function handleTaskSaved(updated: TaskDetail) {
@@ -232,6 +257,9 @@ export default function TaskDetailView() {
               onUpdated={handleUpdated}
               onAttachmentsAdded={(attachments) =>
                 handleAttachmentsAdded(record.id, attachments)
+              }
+              onAttachmentDeleted={(attachmentId) =>
+                handleAttachmentDeleted(record.id, attachmentId)
               }
               onDeleted={() => handleDeleted(record.id)}
             />
