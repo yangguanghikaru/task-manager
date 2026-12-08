@@ -1,0 +1,52 @@
+import { formatFileSize } from "@/lib/file-size";
+import type { AttachmentRow } from "../record-types";
+
+/**
+ * 対応記録の添付の一覧（S3 だけで使う）。並びは API が返す順（古い順）のまま。0件なら何も出さない。
+ * - 画像：小さく出す。押すと新しいタブで開く。下にファイル名と大きさ
+ * - PDF：「ファイル名（大きさ）」のリンク。新しいタブで開く
+ */
+export default function RecordAttachments({
+  attachments,
+}: {
+  attachments: AttachmentRow[];
+}) {
+  if (attachments.length === 0) return null;
+
+  return (
+    <ul className="mt-3 space-y-2">
+      {attachments.map((a) => {
+        const url = `/api/attachments/${a.id}`;
+        const label = `${a.fileName}（${formatFileSize(a.size)}）`;
+        if (a.mimeType.startsWith("image/")) {
+          return (
+            <li key={a.id}>
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                {/* 自分の API が返す画像なので、next/image の最適化（大きさの変換など）は使わない */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={url}
+                  alt={a.fileName}
+                  className="max-h-40 rounded border"
+                />
+              </a>
+              <p className="mt-1 text-xs break-all text-gray-500">{label}</p>
+            </li>
+          );
+        }
+        return (
+          <li key={a.id}>
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm break-all text-blue-600 underline"
+            >
+              {label}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

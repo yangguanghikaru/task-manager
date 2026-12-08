@@ -9,7 +9,9 @@ import {
   isRecordBodyBlank,
 } from "@/lib/record-template";
 import { sendRequest } from "@/lib/request";
-import type { RecordRow } from "../record-types";
+import type { AttachmentRow, RecordRow } from "../record-types";
+import AttachmentUploadButton from "./AttachmentUploadButton";
+import RecordAttachments from "./RecordAttachments";
 import RecordBodyEditor from "./RecordBodyEditor";
 import RecordDeleteButton from "./RecordDeleteButton";
 
@@ -42,21 +44,25 @@ async function updateRecord(id: number, body: string): Promise<UpdateResult> {
   return { ok: false, notFound: false, error: result.error };
 }
 
-// 対応記録の1件。編集の状態と、削除に失敗したときのエラー文は、記録ごとに持つ（何件でも同時に編集できる）
+// 対応記録の1件。編集の状態と、削除・添付に失敗したときのエラー文は、記録ごとに持つ（何件でも同時に編集できる）
 export default function RecordItem({
   record,
   kind,
   today,
   onUpdated,
+  onAttachmentsAdded,
   onDeleted,
 }: {
   record: RecordRow;
   kind: TaskKindValue;
   today: string;
   onUpdated: (record: RecordRow) => void;
+  // 添付した分だけを渡す。記録への足し方は親が決める（本文は親の今の state を使う）
+  onAttachmentsAdded: (attachments: AttachmentRow[]) => void;
   onDeleted: () => void;
 }) {
   const [deleteError, setDeleteError] = useState("");
+  const [attachError, setAttachError] = useState("");
   // 編集中だけ、入力欄の本文を持つ（null なら表示中）
   const [draft, setDraft] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
@@ -100,9 +106,15 @@ export default function RecordItem({
             </span>
           )}
         </p>
-        {/* 編集中は「編集」「削除」を出さない */}
+        {/* 編集中は「添付」「編集」「削除」を出さない */}
         {draft === null && (
           <div className="flex gap-3">
+            <AttachmentUploadButton
+              recordId={record.id}
+              onAdded={onAttachmentsAdded}
+              onRecordGone={onDeleted}
+              onError={setAttachError}
+            />
             <button
               type="button"
               onClick={startEdit}
@@ -154,6 +166,13 @@ export default function RecordItem({
         </div>
       )}
 
+      {/* 添付は、表示中も編集中も出す */}
+      <RecordAttachments attachments={record.attachments} />
+
+      {/* API のエラー文は、ファイルごとに1行なので、改行をそのまま出す */}
+      {attachError && (
+        <p className="mt-2 whitespace-pre-line text-red-500">{attachError}</p>
+      )}
       {deleteError && <p className="mt-2 text-red-500">{deleteError}</p>}
     </li>
   );

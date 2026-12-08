@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getTodayInTokyo } from "@/lib/date";
 import { TASK_STATUS_LABELS } from "@/lib/labels";
-import type { RecordRow } from "../record-types";
+import type { AttachmentRow, RecordRow } from "../record-types";
 import RecordForm from "./RecordForm";
 import RecordItem from "./RecordItem";
 import TaskDeleteButton from "./TaskDeleteButton";
@@ -98,6 +98,32 @@ export default function TaskDetailView() {
               records: prev.result.records.map((r) =>
                 r.id === record.id ? record : r,
               ),
+            },
+          }
+        : prev,
+    );
+  }
+
+  // 添付した分を、その記録の添付の後ろに足す（一覧は取り直さない）。本文などほかの項目は、今の画面のまま。
+  // 記録をまるごと置き換えないのは、添付を送っている間に本文を編集して保存したとき、古い本文に戻さないため。
+  // すでに同じ id の添付があれば足さない（編集の保存の返事に、もう新しい添付が入っていることがあるため）。
+  // 送っている間に別のタスクへ移っていたら、何もしない（handleAdded と同じ）
+  function handleAttachmentsAdded(
+    recordId: number,
+    attachments: AttachmentRow[],
+  ) {
+    setLoaded((prev) =>
+      prev?.result.ok && prev.result.task.id === task.id
+        ? {
+            ...prev,
+            result: {
+              ...prev.result,
+              records: prev.result.records.map((r) => {
+                if (r.id !== recordId) return r;
+                const known = new Set(r.attachments.map((a) => a.id));
+                const added = attachments.filter((a) => !known.has(a.id));
+                return { ...r, attachments: [...r.attachments, ...added] };
+              }),
             },
           }
         : prev,
@@ -204,6 +230,9 @@ export default function TaskDetailView() {
               kind={task.kind}
               today={today}
               onUpdated={handleUpdated}
+              onAttachmentsAdded={(attachments) =>
+                handleAttachmentsAdded(record.id, attachments)
+              }
               onDeleted={() => handleDeleted(record.id)}
             />
           ))}
