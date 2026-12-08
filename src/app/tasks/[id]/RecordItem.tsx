@@ -8,6 +8,7 @@ import {
   hideEmptyTemplateSections,
   isRecordBodyBlank,
 } from "@/lib/record-template";
+import { sendRequest } from "@/lib/request";
 import type { RecordRow } from "../record-types";
 import RecordBodyEditor from "./RecordBodyEditor";
 import RecordDeleteButton from "./RecordDeleteButton";
@@ -21,31 +22,24 @@ type UpdateResult =
 
 /**
  * 対応記録の本文を編集する送信の処理（PATCH /api/records/[id]）。
- * 注意：res.json() の結果に型をつけるのは、この関数の中だけにする（API の返す項目を変えたら、型も合わせて直す）
+ * 注意：返事の型（RecordRow）は、sendRequest に渡すところだけでつける（API の返す項目を変えたら、sendRequest に渡す型も合わせて直す）
  */
 async function updateRecord(id: number, body: string): Promise<UpdateResult> {
-  try {
-    const res = await fetch(`/api/records/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      // 本文は入力のまま送る（trim しない。追加と同じ）
-      body: JSON.stringify({ body }),
-    });
-    if (res.status === 404) return { ok: false, notFound: true };
-    if (!res.ok) {
-      const result: { error?: string } = await res.json();
-      return {
-        ok: false,
-        notFound: false,
-        error: result.error ?? UPDATE_DEFAULT_ERROR,
-      };
+  const result = await sendRequest<RecordRow>(`/api/records/${id}`, {
+    method: "PATCH",
+    // 本文は入力のまま送る（trim しない。追加と同じ）
+    body: { body },
+    defaultError: UPDATE_DEFAULT_ERROR,
+  });
+  if (result.ok) {
+    // 成功でも返事がない（204）と、記録を置き換えられないので失敗にする（今の API は 200 で記録を返すので、起きない）
+    if (result.data === null) {
+      return { ok: false, notFound: false, error: UPDATE_DEFAULT_ERROR };
     }
-    const record: RecordRow = await res.json();
-    return { ok: true, record };
-  } catch {
-    // サーバーにつながらないときなど（fetch が例外を投げる）。返事が JSON でないときも、ここに来る
-    return { ok: false, notFound: false, error: UPDATE_DEFAULT_ERROR };
+    return { ok: true, record: result.data };
   }
+  if (result.status === 404) return { ok: false, notFound: true };
+  return { ok: false, notFound: false, error: result.error };
 }
 
 // 対応記録の1件。編集の状態と、削除に失敗したときのエラー文は、記録ごとに持つ（何件でも同時に編集できる）

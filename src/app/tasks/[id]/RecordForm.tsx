@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { TaskKindValue } from "@/lib/labels";
 import { isRecordBodyBlank, recordTemplateFor } from "@/lib/record-template";
+import { sendRequest } from "@/lib/request";
 import RecordBodyEditor from "./RecordBodyEditor";
 import type { RecordRow } from "../record-types";
 
@@ -11,7 +12,7 @@ const DEFAULT_ERROR = "保存に失敗しました";
 /**
  * 対応記録を追加する送信の処理。S6 の useSaveRequest と同じ形（送信中の扱い、エラー文）。
  * useSaveRequest は true / false だけを返すが、ここでは作った記録を一覧に足すため、返事の中身を返す。
- * 注意：res.json() の結果に型をつけるのは、この関数の中だけにする（API の返す項目を変えたら、型も合わせて直す）
+ * 注意：返事の型（RecordRow）は、sendRequest に渡すところだけでつける（API の返す項目を変えたら、sendRequest に渡す型も合わせて直す）
  */
 function useAddRecord(taskId: number) {
   const [error, setError] = useState("");
@@ -21,27 +22,26 @@ function useAddRecord(taskId: number) {
     if (submitting) return null; // 送っている間の2回目は無視する
     setError("");
     setSubmitting(true);
-    try {
-      const res = await fetch(`/api/tasks/${taskId}/records`, {
+    const result = await sendRequest<RecordRow>(
+      `/api/tasks/${taskId}/records`,
+      {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         // 本文は入力のまま送る（trim しない。Markdown の先頭の字下げに意味があるため）
-        body: JSON.stringify({ body }),
-      });
-      if (!res.ok) {
-        const result = await res.json();
-        setError(result.error ?? DEFAULT_ERROR);
-        return null;
-      }
-      const record: RecordRow = await res.json();
-      return record;
-    } catch {
-      // サーバーにつながらないときなど（fetch が例外を投げる）。返事が JSON でないときも、ここに来る
+        body: { body },
+        defaultError: DEFAULT_ERROR,
+      },
+    );
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(result.error);
+      return null;
+    }
+    // 成功でも返事がない（204）と、作った記録が分からないので失敗にする（今の API は 201 で記録を返すので、起きない）
+    if (result.data === null) {
       setError(DEFAULT_ERROR);
       return null;
-    } finally {
-      setSubmitting(false);
     }
+    return result.data;
   }
 
   return { add, error, submitting };
