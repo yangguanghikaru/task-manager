@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 import { formatDateJa } from "@/lib/date";
 import { TASK_KIND_LABELS, TASK_STATUS_LABELS } from "@/lib/labels";
-import { formatConfirmDate } from "../TaskDetailPanel";
+import { formatConfirmDate } from "@/lib/today-tasks";
+import { isHttpUrl } from "@/lib/url";
 import type { TaskDetail } from "./task-detail-types";
 import TaskLink from "./TaskLink";
 
@@ -70,7 +71,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 // API は URL の形を確かめずに保存するので、それ以外（javascript: など）は、リンクにせず文字で出す
 function SourceUrl({ url }: { url: string | null }) {
   if (url === null) return "—";
-  if (!/^https?:\/\//i.test(url)) return url;
+  if (!isHttpUrl(url)) return url;
   return (
     <a
       href={url}

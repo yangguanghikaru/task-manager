@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyTodayTasks,
+  formatConfirmDate,
   getConfirmDate,
   type TodayBuckets,
   type TodayTaskInput,
@@ -243,5 +244,39 @@ describe("getConfirmDate", () => {
     },
   ])("$note", ({ dueDate, followUpDate, expected }) => {
     expect(getConfirmDate({ dueDate, followUpDate })).toEqual(expected);
+  });
+});
+
+// 前提：today = 2026-12-08（火）。このブロックだけ、上の TODAY とは別の日にする
+describe("formatConfirmDate", () => {
+  const today = "2026-12-08";
+
+  it.each([
+    {
+      note: "C1 確認日があれば、それをそのまま出す",
+      dueDate: "2026-12-31",
+      followUpDate: "2026-12-20",
+      expected: "12/20（日）",
+    },
+    {
+      note: "C2 確認日がなければ、期日の7日前と注記",
+      dueDate: "2026-12-20",
+      followUpDate: null,
+      expected: "12/13（日）（期日の7日前）",
+    },
+    {
+      note: "C3 両方なし",
+      dueDate: null,
+      followUpDate: null,
+      expected: "—",
+    },
+    {
+      note: "C4 7日前が年をまたぐ（年が today と違えば年を出す）",
+      dueDate: "2027-01-10",
+      followUpDate: null,
+      expected: "2027/1/3（日）（期日の7日前）",
+    },
+  ])("$note", ({ dueDate, followUpDate, expected }) => {
+    expect(formatConfirmDate({ dueDate, followUpDate }, today)).toBe(expected);
   });
 });

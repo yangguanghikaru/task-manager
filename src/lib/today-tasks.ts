@@ -1,4 +1,4 @@
-import { addDays, getEndOfWeek } from "@/lib/date";
+import { addDays, formatDateJa, getEndOfWeek } from "@/lib/date";
 
 // 確認日が空のとき、期日の何日前を「確認する日」にするか（ADR-016）。使いながら調整する
 export const FOLLOW_UP_LEAD_DAYS = 7;
@@ -65,6 +65,17 @@ export function getConfirmDate(
     };
   }
   return null;
+}
+
+// 他人に振ったタスクの確認日。空なら期日から計算した日を出す（ADR-016）。S3 のタスク詳細でも使う
+export function formatConfirmDate(
+  task: Pick<TodayTaskInput, "dueDate" | "followUpDate">,
+  today: string,
+): string {
+  const confirm = getConfirmDate(task);
+  if (confirm === null) return "—";
+  if (confirm.source === "followUp") return formatDateJa(confirm.date, today);
+  return `${formatDateJa(confirm.date, today)}（期日の${FOLLOW_UP_LEAD_DAYS}日前）`;
 }
 
 function confirmDateOf(task: TodayTaskInput): string | null {

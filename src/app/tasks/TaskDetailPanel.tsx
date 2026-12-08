@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatDateJa } from "@/lib/date";
 import { TASK_KIND_LABELS } from "@/lib/labels";
-import { FOLLOW_UP_LEAD_DAYS, getConfirmDate } from "@/lib/today-tasks";
+import { formatConfirmDate } from "@/lib/today-tasks";
 import LatestRecord from "./LatestRecord";
 import TaskStatusSelect from "./TaskStatusSelect";
 import type { TaskRow } from "./TasksView";
@@ -78,12 +78,4 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
       <dd>{children}</dd>
     </div>
   );
-}
-
-// 他人に振ったタスクの確認日。空なら期日から計算した日を出す（ADR-016）。S3 のタスク詳細でも使う
-export function formatConfirmDate(task: TaskRow, today: string): string {
-  const confirm = getConfirmDate(task);
-  if (confirm === null) return "—";
-  if (confirm.source === "followUp") return formatDateJa(confirm.date, today);
-  return `${formatDateJa(confirm.date, today)}（期日の${FOLLOW_UP_LEAD_DAYS}日前）`;
 }
