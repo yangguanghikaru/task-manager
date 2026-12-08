@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { TaskKindValue } from "@/lib/labels";
 import { isRecordBodyBlank, recordTemplateFor } from "@/lib/record-template";
 import { sendRequest } from "@/lib/request";
@@ -10,18 +10,25 @@ import type { RecordRow } from "../record-types";
 const DEFAULT_ERROR = "保存に失敗しました";
 
 /**
- * 対応記録を追加する送信の処理。S6 の useSaveRequest と同じ形（送信中の扱い、エラー文）。
+ * 対応記録を追加する送信の処理。S6 の useSaveRequest と同じ形（エラー文）。
  * useSaveRequest は true / false だけを返すが、ここでは作った記録を一覧に足すため、返事の中身を返す。
+ * 送っている間の2回目は、state ではなく ref で止める（S2 の TaskForm と同じ。記録が2件できるのを防ぐ）。
  * 注意：返事の型（RecordRow）は、sendRequest に渡すところだけでつける（API の返す項目を変えたら、sendRequest に渡す型も合わせて直す）
  */
 function useAddRecord(taskId: number) {
   const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false); // 送っている間だけ true
+  const [submitting, setSubmitting] = useState(false); // 送っている間だけ true（表示に使う）
+  const submittingRef = useRef(false); // 同じく送っている間だけ true（2回目を止める判定に使う）
 
   async function add(body: string): Promise<RecordRow | null> {
-    if (submitting) return null; // 送っている間の2回目は無視する
+    // 送っている間の2回目は無視する。
+    // state（submitting）は、同じ tick の2回目の呼び出しではまだ false のまま（再描画の前なので）で間に合わないので、ref で止める
+    if (submittingRef.current) return null;
     setError("");
+    // ここまでに await はないので、1回目の呼び出しは、2回目より先にここで ref を true にする
+    submittingRef.current = true;
     setSubmitting(true);
+    // sendRequest は例外を投げない（失敗も結果で返す）ので、try/finally なしで必ず ref を戻す行に来る
     const result = await sendRequest<RecordRow>(
       `/api/tasks/${taskId}/records`,
       {
@@ -31,6 +38,7 @@ function useAddRecord(taskId: number) {
         defaultError: DEFAULT_ERROR,
       },
     );
+    submittingRef.current = false;
     setSubmitting(false);
     if (!result.ok) {
       setError(result.error);
