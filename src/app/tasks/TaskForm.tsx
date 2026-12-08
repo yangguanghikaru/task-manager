@@ -5,6 +5,7 @@ import { MIN_YEAR } from "@/lib/date";
 import { TASK_KIND_LABELS } from "@/lib/labels";
 import { fixOfCandidates } from "@/lib/task-form";
 import { FOLLOW_UP_LEAD_DAYS } from "@/lib/today-tasks";
+import type { Option, PersonOption, TaskOption } from "./task-option-types";
 
 // 日付入力で選べる最小の日付（例："2000-01-01"）。API の入力チェックと同じ下限にする
 const MIN_DATE = `${MIN_YEAR}-01-01`;
@@ -12,17 +13,6 @@ const MIN_DATE = `${MIN_YEAR}-01-01`;
 const OPTIONS_ERROR = "選択肢の取得に失敗しました";
 
 const INITIAL_KIND = "NEW"; // 種類の初期値（新規。API の初期値と同じ）
-
-type Option = { id: number; name: string };
-type PersonOption = Option & { isMe: boolean };
-// 修正元の選択肢に使う、GET /api/tasks が返すタスクの項目
-type TaskOption = {
-  id: number;
-  title: string;
-  projectId: number;
-  status: string;
-  createdAt: string;
-};
 
 // POST /api/tasks が返すタスクのうち、親に渡す項目
 export type CreatedTask = { id: number; projectId: number };

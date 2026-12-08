@@ -9,6 +9,7 @@ import {
 } from "@/lib/task-form";
 import { TASK_KIND_LABELS, TASK_STATUS_LABELS } from "@/lib/labels";
 import { FOLLOW_UP_LEAD_DAYS } from "@/lib/today-tasks";
+import type { Option, PersonOption, TaskOption } from "../task-option-types";
 import type { TaskDetail } from "./task-detail-types";
 
 // 日付入力で選べる最小の日付。API の入力チェックと同じ下限にする（S2 の TaskForm と同じ）
@@ -16,17 +17,6 @@ const MIN_DATE = `${MIN_YEAR}-01-01`;
 
 const OPTIONS_ERROR = "選択肢の取得に失敗しました";
 const SAVE_ERROR = "保存に失敗しました";
-
-type Option = { id: number; name: string };
-type PersonOption = Option & { isMe: boolean };
-// 修正元の選択肢に使う、GET /api/tasks が返すタスクの項目
-type TaskOption = {
-  id: number;
-  title: string;
-  projectId: number;
-  status: string;
-  createdAt: string;
-};
 
 type Options = {
   projects: Option[];
