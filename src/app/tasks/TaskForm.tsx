@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MIN_YEAR } from "@/lib/date";
 import { TASK_KIND_LABELS } from "@/lib/labels";
 import { sendRequest } from "@/lib/request";
@@ -44,7 +44,8 @@ export default function TaskForm({
   const [dueDate, setDueDate] = useState("");
   const [followUpDate, setFollowUpDate] = useState(""); // 担当者が他人のときだけ入力する
   const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false); // 登録を送っている間だけ true
+  const [submitting, setSubmitting] = useState(false); // 登録を送っている間だけ true（表示に使う）
+  const submittingRef = useRef(false); // 同じく送っている間だけ true（2回目を止める判定に使う）
 
   // 選択肢（プロジェクトと人と、修正元のタスク）を、最初に1回だけ読み込む。
   // 注意：res.json() の結果に型をつけるのは、ここだけにする（API の返す項目を変えたら、型も合わせて直す）
@@ -97,7 +98,9 @@ export default function TaskForm({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (submitting) return; // 送っている間の2回目（Enter など）は無視する
+    // 送っている間の2回目（Enter など）は無視する。
+    // state（submitting）は、同じ tick の2回目の呼び出しではまだ false のまま（再描画の前なので）で間に合わないので、ref で止める
+    if (submittingRef.current) return;
     setError("");
 
     const payload: Record<string, unknown> = {
@@ -122,13 +125,17 @@ export default function TaskForm({
       payload.followUpDate = followUpDate;
     }
 
+    // ここまでに await はないので、1回目の呼び出しは、2回目より先にここで ref を true にする
+    submittingRef.current = true;
     setSubmitting(true);
     // 注意：返事の型（CreatedTask）は、sendRequest に渡すところだけでつける（API の返す項目を変えたら、sendRequest に渡す型も合わせて直す）
+    // sendRequest は例外を投げない（失敗も結果で返す）ので、try/finally なしで必ず次の行に来る
     const result = await sendRequest<CreatedTask>("/api/tasks", {
       method: "POST",
       body: payload,
       defaultError: CREATE_ERROR,
     });
+    submittingRef.current = false;
     setSubmitting(false);
     if (!result.ok) {
       setError(result.error);
