@@ -18,6 +18,7 @@ erDiagram
     ProjectPhase phase
     String plName "任意"
     ProjectStatus status
+    DateTime lastReportedAt "任意"
     DateTime createdAt
     DateTime updatedAt
   }

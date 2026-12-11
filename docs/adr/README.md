@@ -26,4 +26,4 @@
 | [020](020-keep-fix-of-on-kind-change.md)             | 種類を修正以外に変えても、修正元タスクを残す                                       | 採用                |
 | [021](021-no-unfinished-task-in-finished-project.md) | 終了したプロジェクトには、完了以外のタスクを置かない                               | 採用                |
 | [022](022-attachment-type-by-magic-bytes.md)         | 添付の種類は先頭のバイトで判定し、まとめて添付するときは全部を確かめてから保存する | 採用                |
-| [023](023-progress-report-by-project.md)             | 報告は、依頼者別の完了報告ではなく、プロジェクトごとの進捗報告にする               | 採用（下書き）      |
+| [023](023-progress-report-by-project.md)             | 報告は、依頼者別の完了報告ではなく、プロジェクトごとの進捗報告にする               | 採用                |
