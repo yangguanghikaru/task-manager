@@ -373,7 +373,8 @@ export function checkTaskUpdate(input: {
  * ステータスを nextStatus に変えたあとの、完了日時を返す。
  * - 完了以外 → 完了：now（docs/requirements.md の5章「完了日時：完了にしたとき自動で入る」）
  * - 完了 → 完了：今の値のまま（変化がないので触らない。null なら null のまま）
- * - 完了以外にする：null（完了から戻したとき、S5 の完了報告に古い完了日時を残さないため）
+ * - 完了以外にする：null（完了日時は「完了にした日時」なので、完了していないタスクには持たせない。
+ *   もう一度完了にしたら、そのときの日時が入る）
  */
 export function resolveCompletedAt(
   current: { status: TodayTaskStatus; completedAt: Date | null },
