@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildProgressReport, extractUrls } from "@/lib/progress-report";
+import {
+  buildProgressReport,
+  extractUrls,
+  reportSince,
+  selectReportTasks,
+} from "@/lib/progress-report";
+import type { TodayTaskStatus } from "@/lib/today-tasks";
 
 describe("extractUrls", () => {
   it.each([
@@ -99,5 +105,174 @@ describe("buildProgressReport", () => {
     { note: "P4 空", items: [], expected: "" },
   ])("$note", ({ items, expected }) => {
     expect(buildProgressReport(items)).toBe(expected);
+  });
+});
+
+describe("reportSince", () => {
+  it.each([
+    {
+      note: "R1 報告したことがある",
+      lastReportedAt: "2026-12-10T08:00:00Z",
+      now: "2026-12-11T00:41:00Z",
+      expected: "2026-12-10T08:00:00Z",
+    },
+    {
+      note: "R2 報告なし、日本時間の朝",
+      lastReportedAt: null,
+      now: "2026-12-11T00:41:00Z",
+      expected: "2026-12-10T15:00:00Z",
+    },
+    {
+      note: "R3 報告なし、日本時間の0時すぎ",
+      lastReportedAt: null,
+      now: "2026-12-10T16:00:00Z",
+      expected: "2026-12-10T15:00:00Z",
+    },
+    {
+      note: "R4 報告なし、日本時間の23:59",
+      lastReportedAt: null,
+      now: "2026-12-10T14:59:00Z",
+      expected: "2026-12-09T15:00:00Z",
+    },
+  ])("$note", ({ lastReportedAt, now, expected }) => {
+    const last = lastReportedAt === null ? null : new Date(lastReportedAt);
+    expect(reportSince(last, new Date(now))).toEqual(new Date(expected));
+  });
+});
+
+describe("selectReportTasks", () => {
+  const since = new Date("2026-12-10T15:00:00Z");
+  const AFTER = new Date("2026-12-11T01:00:00Z"); // since より後
+  const BEFORE = new Date("2026-12-10T10:00:00Z"); // since より前
+
+  // 入力の1件を作る（指定しない項目は、タイトル "T<id>"・未報告・記録なし）
+  function task(
+    id: number,
+    status: TodayTaskStatus,
+    records: { body: string; createdAt: Date }[] = [],
+    reported = false,
+  ) {
+    return { id, title: `T${id}`, status, reported, records };
+  }
+
+  it("S1 完了・未報告、記録なし", () => {
+    expect(selectReportTasks([task(1, "FINISHED")], since)).toEqual([
+      { id: 1, title: "T1", status: "FINISHED", urls: [] },
+    ]);
+  });
+
+  it("S2 完了・報告済み", () => {
+    const tasks = [
+      task(1, "FINISHED", [{ body: "後", createdAt: AFTER }], true),
+    ];
+    expect(selectReportTasks(tasks, since)).toEqual([]);
+  });
+
+  it("S3 進行中、後に記録", () => {
+    const tasks = [
+      task(1, "IN_PROGRESS", [
+        { body: "https://a.example/1", createdAt: AFTER },
+      ]),
+    ];
+    expect(selectReportTasks(tasks, since)).toEqual([
+      {
+        id: 1,
+        title: "T1",
+        status: "IN_PROGRESS",
+        urls: ["https://a.example/1"],
+      },
+    ]);
+  });
+
+  it("S4 進行中、前の記録だけ", () => {
+    const tasks = [task(1, "IN_PROGRESS", [{ body: "前", createdAt: BEFORE }])];
+    expect(selectReportTasks(tasks, since)).toEqual([]);
+  });
+
+  it("S5 since ちょうどの記録", () => {
+    const tasks = [
+      task(1, "IN_PROGRESS", [{ body: "ちょうど", createdAt: since }]),
+    ];
+    expect(selectReportTasks(tasks, since)).toEqual([]);
+  });
+
+  it("S6 未着手・確認待ちも対象", () => {
+    const tasks = [
+      task(1, "NOT_STARTED", [{ body: "後", createdAt: AFTER }]),
+      task(2, "PENDING_CONFIRMATION", [{ body: "後", createdAt: AFTER }]),
+    ];
+    expect(selectReportTasks(tasks, since).map((t) => t.id)).toEqual([1, 2]);
+  });
+
+  it("S7 完了でも URL は後の記録だけ", () => {
+    const tasks = [
+      task(1, "FINISHED", [
+        { body: "https://a.example/old", createdAt: BEFORE },
+        { body: "https://a.example/new", createdAt: AFTER },
+      ]),
+    ];
+    expect(selectReportTasks(tasks, since)).toEqual([
+      {
+        id: 1,
+        title: "T1",
+        status: "FINISHED",
+        urls: ["https://a.example/new"],
+      },
+    ]);
+  });
+
+  it("S8 並び", () => {
+    const tasks = [
+      task(5, "IN_PROGRESS", [{ body: "後", createdAt: AFTER }]),
+      task(3, "FINISHED"),
+      task(1, "IN_PROGRESS", [{ body: "後", createdAt: AFTER }]),
+      task(4, "FINISHED"),
+    ];
+    expect(selectReportTasks(tasks, since).map((t) => t.id)).toEqual([
+      3, 4, 1, 5,
+    ]);
+  });
+
+  it("S9 URL は記録の古い順、重複なし", () => {
+    const tasks = [
+      task(1, "IN_PROGRESS", [
+        {
+          body: "https://a.example/b https://a.example/a",
+          createdAt: new Date("2026-12-11T03:00:00Z"),
+        },
+        {
+          body: "https://a.example/a",
+          createdAt: new Date("2026-12-11T02:00:00Z"),
+        },
+      ]),
+    ];
+    expect(selectReportTasks(tasks, since)[0].urls).toEqual([
+      "https://a.example/a",
+      "https://a.example/b",
+    ]);
+  });
+
+  it("S10 空", () => {
+    expect(selectReportTasks([], since)).toEqual([]);
+  });
+
+  // 完了から戻したタスク（reported が true のまま）も、後に記録を書けば対象になる
+  it("S11 進行中・報告済み、後に記録", () => {
+    const tasks = [
+      task(
+        1,
+        "IN_PROGRESS",
+        [{ body: "https://a.example/1", createdAt: AFTER }],
+        true,
+      ),
+    ];
+    expect(selectReportTasks(tasks, since)).toEqual([
+      {
+        id: 1,
+        title: "T1",
+        status: "IN_PROGRESS",
+        urls: ["https://a.example/1"],
+      },
+    ]);
   });
 });
