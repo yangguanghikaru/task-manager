@@ -3,8 +3,10 @@ import {
   buildProgressReport,
   extractUrls,
   isProjectInReport,
+  nextLastReportedAt,
   reportSince,
   selectReportTasks,
+  validateMarkReportedInput,
 } from "@/lib/progress-report";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
 
@@ -286,5 +288,170 @@ describe("isProjectInReport", () => {
     { id: "V4", status: "FINISHED", taskCount: 1, expected: true },
   ] as const)("$id $status・$taskCount 件 → $expected", (c) => {
     expect(isProjectInReport(c.status, c.taskCount)).toBe(c.expected);
+  });
+});
+
+describe("validateMarkReportedInput", () => {
+  const now = new Date("2026-12-11T01:00:00Z");
+  const valid = {
+    projectId: 1,
+    taskIds: [19, 22],
+    reportedAt: "2026-12-11T00:55:22.457Z",
+  };
+
+  it("M1 正常", () => {
+    expect(validateMarkReportedInput(valid, now)).toEqual({
+      ok: true,
+      data: {
+        projectId: 1,
+        taskIds: [19, 22],
+        reportedAt: new Date("2026-12-11T00:55:22.457Z"),
+      },
+    });
+  });
+
+  it("M2 taskIds が空", () => {
+    const body = {
+      projectId: 1,
+      taskIds: [],
+      reportedAt: "2026-12-11T00:55:00Z",
+    };
+    expect(validateMarkReportedInput(body, now)).toEqual({
+      ok: true,
+      data: {
+        projectId: 1,
+        taskIds: [],
+        reportedAt: new Date("2026-12-11T00:55:00Z"),
+      },
+    });
+  });
+
+  it("M3 now ちょうど", () => {
+    const body = { ...valid, reportedAt: "2026-12-11T01:00:00Z" };
+    expect(validateMarkReportedInput(body, now)).toEqual({
+      ok: true,
+      data: {
+        projectId: 1,
+        taskIds: [19, 22],
+        reportedAt: new Date("2026-12-11T01:00:00Z"),
+      },
+    });
+  });
+
+  // 項目を省略したケースは、valid からそのキーを除いて作る
+  const without = (key: keyof typeof valid) =>
+    Object.fromEntries(Object.entries(valid).filter(([k]) => k !== key));
+
+  it.each([
+    { id: "M4 null", body: null, error: "リクエストの形が正しくありません" },
+    { id: "M4 []", body: [], error: "リクエストの形が正しくありません" },
+    {
+      id: "M5 なし",
+      body: without("projectId"),
+      error: "projectId は正の整数で指定してください",
+    },
+    {
+      id: "M5 0",
+      body: { ...valid, projectId: 0 },
+      error: "projectId は正の整数で指定してください",
+    },
+    {
+      id: 'M5 "1"',
+      body: { ...valid, projectId: "1" },
+      error: "projectId は正の整数で指定してください",
+    },
+    {
+      id: "M5 1.5",
+      body: { ...valid, projectId: 1.5 },
+      error: "projectId は正の整数で指定してください",
+    },
+    {
+      id: "M10 安全な整数を超える",
+      body: { ...valid, projectId: 9007199254740992 },
+      error: "projectId は正の整数で指定してください",
+    },
+    {
+      id: "M6 なし",
+      body: without("taskIds"),
+      error: "taskIds は正の整数の配列で指定してください",
+    },
+    {
+      id: 'M6 "19"',
+      body: { ...valid, taskIds: "19" },
+      error: "taskIds は正の整数の配列で指定してください",
+    },
+    {
+      id: 'M6 [19,"22"]',
+      body: { ...valid, taskIds: [19, "22"] },
+      error: "taskIds は正の整数の配列で指定してください",
+    },
+    {
+      id: "M6 [0]",
+      body: { ...valid, taskIds: [0] },
+      error: "taskIds は正の整数の配列で指定してください",
+    },
+    {
+      id: "M7 なし",
+      body: without("reportedAt"),
+      error: "reportedAt は日時で指定してください",
+    },
+    {
+      id: "M7 123",
+      body: { ...valid, reportedAt: 123 },
+      error: "reportedAt は日時で指定してください",
+    },
+    {
+      id: 'M7 "abc"',
+      body: { ...valid, reportedAt: "abc" },
+      error: "reportedAt は日時で指定してください",
+    },
+    {
+      id: "M8 未来",
+      body: { ...valid, reportedAt: "2026-12-11T01:00:01Z" },
+      error: "reportedAt に未来の日時は指定できません",
+    },
+    {
+      id: "M9 知らないキー",
+      body: { ...valid, foo: 1 },
+      error: "受け付けない項目が含まれています：foo",
+    },
+  ])("$id", ({ body, error }) => {
+    expect(validateMarkReportedInput(body, now)).toEqual({ ok: false, error });
+  });
+});
+
+describe("nextLastReportedAt", () => {
+  it.each([
+    {
+      id: "N1 初めての報告",
+      current: null,
+      reportedAt: "2026-12-11T00:55:00Z",
+      expected: "2026-12-11T00:55:00Z",
+    },
+    {
+      id: "N2 前回より新しい",
+      current: "2026-12-10T08:00:00Z",
+      reportedAt: "2026-12-11T00:55:00Z",
+      expected: "2026-12-11T00:55:00Z",
+    },
+    {
+      id: "N3 古い画面からの報告",
+      current: "2026-12-11T00:58:00Z",
+      reportedAt: "2026-12-11T00:55:00Z",
+      expected: "2026-12-11T00:58:00Z",
+    },
+    {
+      id: "N4 同じ",
+      current: "2026-12-11T00:55:00Z",
+      reportedAt: "2026-12-11T00:55:00Z",
+      expected: "2026-12-11T00:55:00Z",
+    },
+  ])("$id", ({ current, reportedAt, expected }) => {
+    expect(
+      nextLastReportedAt(
+        current === null ? null : new Date(current),
+        new Date(reportedAt),
+      ),
+    ).toEqual(new Date(expected));
   });
 });

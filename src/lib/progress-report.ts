@@ -115,3 +115,83 @@ export function isProjectInReport(
 ): boolean {
   return status === "IN_PROGRESS" || taskCount > 0;
 }
+
+// POST /api/report/mark-reported で受け取る中身。形を調べ、整えたあとの値
+export type MarkReportedInput = {
+  projectId: number;
+  taskIds: number[]; // 空でもよい（報告するタスクがなくても、最後に報告した日時は進める）
+  reportedAt: Date;
+};
+
+type Result<T> = { ok: true; data: T } | { ok: false; error: string };
+
+const MARK_REPORTED_KEYS = ["projectId", "taskIds", "reportedAt"];
+
+// 1以上の安全な整数（文字列の数字は受け付けない。task-validation.ts の parseFixOfId と同じ）
+const isPositiveSafeInteger = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
+
+/**
+ * 報告済みにするリクエストの中身を調べる（DB は見ない。ADR-023）。
+ * 形 → 知らないキー → projectId → taskIds → reportedAt の順に調べ、
+ * 正しくないときは、最初に見つかった問題のエラー文を返す（返す形と文は master-validation.ts に合わせる）。
+ * reportedAt は Date で読める文字列で、now より後（未来）は不可。now と同じは可。
+ * プロジェクトやタスクが存在するか、タスクがそのプロジェクトのものかは、route が行う。
+ */
+export function validateMarkReportedInput(
+  body: unknown,
+  now: Date,
+): Result<MarkReportedInput> {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return { ok: false, error: "リクエストの形が正しくありません" };
+  }
+
+  const otherKeys = Object.keys(body).filter(
+    (key) => !MARK_REPORTED_KEYS.includes(key),
+  );
+  if (otherKeys.length > 0) {
+    return {
+      ok: false,
+      error: `受け付けない項目が含まれています：${otherKeys.join(", ")}`,
+    };
+  }
+
+  const fields = body as Record<string, unknown>;
+  if (!isPositiveSafeInteger(fields.projectId)) {
+    return { ok: false, error: "projectId は正の整数で指定してください" };
+  }
+  const { taskIds } = fields;
+  if (!Array.isArray(taskIds) || !taskIds.every(isPositiveSafeInteger)) {
+    return {
+      ok: false,
+      error: "taskIds は正の整数の配列で指定してください",
+    };
+  }
+
+  const reportedAt =
+    typeof fields.reportedAt === "string" ? new Date(fields.reportedAt) : null;
+  if (reportedAt === null || Number.isNaN(reportedAt.getTime())) {
+    return { ok: false, error: "reportedAt は日時で指定してください" };
+  }
+  if (reportedAt.getTime() > now.getTime()) {
+    return { ok: false, error: "reportedAt に未来の日時は指定できません" };
+  }
+
+  return {
+    ok: true,
+    data: { projectId: fields.projectId, taskIds, reportedAt },
+  };
+}
+
+/**
+ * 報告したあとの「最後に報告した日時」を返す（ADR-023）。current と reportedAt の新しいほう。
+ * current が null（初めての報告）なら reportedAt。
+ * 古い画面から報告しても、日時が前に戻らないようにするため（戻すと、報告済みの記録がまた対象になる）
+ */
+export function nextLastReportedAt(
+  current: Date | null,
+  reportedAt: Date,
+): Date {
+  if (current === null) return reportedAt;
+  return current.getTime() >= reportedAt.getTime() ? current : reportedAt;
+}
