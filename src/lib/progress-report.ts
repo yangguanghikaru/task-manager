@@ -103,3 +103,15 @@ export function selectReportTasks(
   const rank = (t: ReportTask) => (t.status === "FINISHED" ? 0 : 1);
   return selected.sort((a, b) => rank(a) - rank(b) || a.id - b.id);
 }
+
+/**
+ * 進捗報告の画面に、そのプロジェクトを出すかどうか（ADR-023）。
+ * 進行中は、報告するタスクがなくても出す（画面で「報告することはありません」と「タスクを追加」を出すため）。
+ * 終了したプロジェクトは、報告するタスクが1件以上あるときだけ出す
+ */
+export function isProjectInReport(
+  status: "IN_PROGRESS" | "FINISHED",
+  taskCount: number,
+): boolean {
+  return status === "IN_PROGRESS" || taskCount > 0;
+}

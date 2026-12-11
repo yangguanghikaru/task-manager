@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildProgressReport,
   extractUrls,
+  isProjectInReport,
   reportSince,
   selectReportTasks,
 } from "@/lib/progress-report";
@@ -274,5 +275,16 @@ describe("selectReportTasks", () => {
         urls: ["https://a.example/1"],
       },
     ]);
+  });
+});
+
+describe("isProjectInReport", () => {
+  it.each([
+    { id: "V1", status: "IN_PROGRESS", taskCount: 0, expected: true },
+    { id: "V2", status: "IN_PROGRESS", taskCount: 2, expected: true },
+    { id: "V3", status: "FINISHED", taskCount: 0, expected: false },
+    { id: "V4", status: "FINISHED", taskCount: 1, expected: true },
+  ] as const)("$id $status・$taskCount 件 → $expected", (c) => {
+    expect(isProjectInReport(c.status, c.taskCount)).toBe(c.expected);
   });
 });
