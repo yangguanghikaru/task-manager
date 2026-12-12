@@ -5,7 +5,8 @@ import { TASK_KIND_LABELS } from "@/lib/labels";
 import { sendRequest } from "@/lib/request";
 import { fixOfCandidates } from "@/lib/task-form";
 import { FOLLOW_UP_LEAD_DAYS } from "@/lib/today-tasks";
-import { MIN_DATE, OPTIONS_ERROR } from "./task-form-constants";
+import { MIN_DATE } from "@/lib/date";
+import { OPTIONS_ERROR } from "./task-form-constants";
 import type { Option, PersonOption, TaskOption } from "./task-option-types";
 
 const CREATE_ERROR = "登録に失敗しました";

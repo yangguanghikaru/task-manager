@@ -1,6 +1,9 @@
 // 日付として受け付ける年の下限（ADR-015 の追記）
 export const MIN_YEAR = 2000;
 
+// 日付入力の min に使う下限。API の入力チェック（isValidDateString）と同じ下限
+export const MIN_DATE = `${MIN_YEAR}-01-01`;
+
 export function isValidDateString(s: string): boolean {
   // 1. 形式の確認
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) {

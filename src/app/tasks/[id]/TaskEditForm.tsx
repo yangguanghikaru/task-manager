@@ -15,7 +15,8 @@ import {
 } from "@/lib/task-form";
 import { TASK_KIND_LABELS, TASK_STATUS_LABELS } from "@/lib/labels";
 import { FOLLOW_UP_LEAD_DAYS } from "@/lib/today-tasks";
-import { MIN_DATE, OPTIONS_ERROR } from "../task-form-constants";
+import { MIN_DATE } from "@/lib/date";
+import { OPTIONS_ERROR } from "../task-form-constants";
 import type { Option, PersonOption, TaskOption } from "../task-option-types";
 import type { TaskDetail } from "./task-detail-types";
 

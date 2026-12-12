@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { sendRequest } from "@/lib/request";
-import { MIN_DATE } from "@/app/tasks/task-form-constants";
+import { MIN_DATE } from "@/lib/date";
 import type { ProjectDetail } from "./ProjectView";
 
 const SAVE_ERROR = "保存に失敗しました";

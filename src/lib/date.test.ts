@@ -7,6 +7,7 @@ import {
   getEndOfWeek,
   getTodayInTokyo,
   isValidDateString,
+  MIN_DATE,
 } from "@/lib/date";
 
 describe("isValidDateString", () => {
@@ -42,6 +43,12 @@ describe("isValidDateString", () => {
     { input: "2000-01-01", expected: true, note: "年の下限ちょうど" },
   ])("$note（$input）→ $expected", ({ input, expected }) => {
     expect(isValidDateString(input)).toBe(expected);
+  });
+});
+
+describe("MIN_DATE", () => {
+  it("D1: MIN_DATE は API の入力チェックを通る", () => {
+    expect(isValidDateString(MIN_DATE)).toBe(true);
   });
 });
 
