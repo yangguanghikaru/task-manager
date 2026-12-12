@@ -384,3 +384,19 @@ export function resolveCompletedAt(
   if (nextStatus !== "FINISHED") return null;
   return current.status === "FINISHED" ? current.completedAt : now;
 }
+
+/**
+ * ステータスを nextStatus に変えたあとの、報告済み（reported）を返す。
+ * 「報告済み」は「この完了を報告したか」の意味なので、完了日時（resolveCompletedAt）と同じ考え方にする。
+ * - 完了 → 完了：今の値のまま（ほかの項目の編集では変えない）
+ * - それ以外：false（完了以外に戻したら未報告に戻し、もう一度完了にしたら、次の進捗報告に出す）。
+ *   直す前のデータ（完了から戻したのに true のまま）も、完了にしたときに false になる
+ */
+export function resolveReported(
+  current: { status: TodayTaskStatus; reported: boolean },
+  nextStatus: TodayTaskStatus,
+): boolean {
+  return current.status === "FINISHED" && nextStatus === "FINISHED"
+    ? current.reported
+    : false;
+}

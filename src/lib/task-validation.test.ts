@@ -8,6 +8,7 @@ import {
   parseIncludeFinished,
   parseTaskId,
   resolveCompletedAt,
+  resolveReported,
   validateTaskCreateInput,
   validateTaskUpdateInput,
 } from "@/lib/task-validation";
@@ -193,6 +194,60 @@ describe("resolveCompletedAt", () => {
     expect(
       resolveCompletedAt({ status, completedAt }, nextStatus, now),
     ).toEqual(expected);
+  });
+});
+
+describe("resolveReported", () => {
+  it.each<{
+    no: number;
+    note: string;
+    status: TodayTaskStatus;
+    reported: boolean;
+    nextStatus: TodayTaskStatus;
+    expected: boolean;
+  }>([
+    {
+      no: 1,
+      note: "完了から戻すと未報告",
+      status: "FINISHED",
+      reported: true,
+      nextStatus: "IN_PROGRESS",
+      expected: false,
+    },
+    {
+      no: 2,
+      note: "完了のまま（ほかの項目の編集）は、はいのまま",
+      status: "FINISHED",
+      reported: true,
+      nextStatus: "FINISHED",
+      expected: true,
+    },
+    {
+      no: 3,
+      note: "完了のまま、いいえのまま",
+      status: "FINISHED",
+      reported: false,
+      nextStatus: "FINISHED",
+      expected: false,
+    },
+    {
+      no: 4,
+      note: "直す前のデータ（戻したのに true）を完了にすると未報告",
+      status: "IN_PROGRESS",
+      reported: true,
+      nextStatus: "FINISHED",
+      expected: false,
+    },
+    {
+      no: 5,
+      note: "完了以外どうしの変更",
+      status: "NOT_STARTED",
+      reported: false,
+      nextStatus: "IN_PROGRESS",
+      expected: false,
+    },
+  ])("#$no $note", ({ status, reported, nextStatus, expected }) => {
+    expect(resolveReported({ status, reported }, nextStatus)).toBe(expected);
   });
 });
 

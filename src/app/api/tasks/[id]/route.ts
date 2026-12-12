@@ -8,6 +8,7 @@ import {
   checkTaskUpdate,
   parseTaskId,
   resolveCompletedAt,
+  resolveReported,
   validateTaskUpdateInput,
 } from "@/lib/task-validation";
 
@@ -165,6 +166,8 @@ export async function PATCH(
         patch.status ?? current.status,
         new Date(),
       ),
+      // 報告済みは、完了のままのときだけ残し、ほかは未報告にする（API から直接は変えられない）
+      reported: resolveReported(current, patch.status ?? current.status),
     },
     include: TASK_DETAIL_INCLUDE,
   });
