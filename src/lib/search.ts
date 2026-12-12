@@ -13,7 +13,11 @@ function foldAsciiCase(text: string): string {
   return text.replace(/[A-Z]/g, (c) => c.toLowerCase());
 }
 
-function containsTerm(text: string, term: string): boolean {
+/**
+ * text が term を含むか（foldAsciiCase の規則で比べる）。
+ * 技術タグの候補（src/lib/task-tags.ts）も、検索と同じ比べ方にするため、これを使う
+ */
+export function containsTerm(text: string, term: string): boolean {
   return foldAsciiCase(text).includes(foldAsciiCase(term));
 }
 
