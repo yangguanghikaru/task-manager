@@ -170,7 +170,15 @@ function ProjectTable({
       <tbody>
         {projects.map((p) => (
           <tr key={p.id} className="border-b">
-            <td className="py-2">{p.name}</td>
+            <td className="py-2">
+              {/* 名前から S7（プロジェクトの画面）へ移れる */}
+              <Link
+                href={`/projects/${p.id}`}
+                className="text-blue-600 underline"
+              >
+                {p.name}
+              </Link>
+            </td>
             <td className="py-2">{PROJECT_PHASE_LABELS[p.phase]}</td>
             <td className="py-2">{p.plName ?? "—"}</td>
             <td className="py-2">{PROJECT_STATUS_LABELS[p.status]}</td>

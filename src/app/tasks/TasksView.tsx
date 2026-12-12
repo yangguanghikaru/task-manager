@@ -254,6 +254,7 @@ export default function TasksView() {
                 href={projectHref(p.id)}
                 label={`${p.name}（${counts.byProject.get(p.id) ?? 0}）`}
                 selected={projectId === p.id}
+                detailHref={`/projects/${p.id}`}
               />
             ))}
           </ul>
@@ -323,14 +324,17 @@ export default function TasksView() {
 }
 
 // 左：プロジェクト一覧の1行
+// 名前は絞り込みのリンク。detailHref があれば、横に S7（プロジェクトの画面）へのリンクを出す（「すべて」は出さない）
 function ProjectLink({
   href,
   label,
   selected,
+  detailHref,
 }: {
   href: string;
   label: string;
   selected: boolean;
+  detailHref?: string;
 }) {
   return (
     <li className="py-1">
@@ -341,6 +345,14 @@ function ProjectLink({
       >
         {label}
       </Link>
+      {detailHref !== undefined && (
+        <Link
+          href={detailHref}
+          className="ml-2 text-sm text-blue-600 underline"
+        >
+          詳細
+        </Link>
+      )}
     </li>
   );
 }

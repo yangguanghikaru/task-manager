@@ -19,6 +19,8 @@ erDiagram
     String plName "任意"
     ProjectStatus status
     DateTime lastReportedAt "任意"
+    String memo "顧客メモ"
+    String nextMeetingDate "任意。YYYY-MM-DD"
     DateTime createdAt
     DateTime updatedAt
   }
@@ -72,7 +74,8 @@ erDiagram
   }
 ```
 
-- この図は、今のスキーマ（prisma/schema.prisma）と同じである。モデルはすべて実装した（Project・Person・Task は M1、Record は M3、Attachment は M4、Tag は M5 で追加した）。
+- この図は、今のスキーマ（prisma/schema.prisma）と同じである。モデルはすべて実装した（Project・Person・Task は M1、Record は M3、Attachment は M4、Tag は M5 で追加した）。Project の memo・nextMeetingDate は、S7 のために 2026-12-12 に追加した。
 - 「任意」と書いた項目は省略できる（null を許す）。それ以外は必須。UK は重複を許さない項目。
-- 日付だけの項目（requestedDate・dueDate・followUpDate）は "YYYY-MM-DD" 形式の文字列で持つ（ADR-015）。
+- Project の memo（顧客メモ）は、空文字が初期値。連絡先などの個人情報を含むので、業務データを入れるのは上長に確認したあと。
+- 日付だけの項目（requestedDate・dueDate・followUpDate・nextMeetingDate）は "YYYY-MM-DD" 形式の文字列で持つ（ADR-015）。
 - ProjectPhase・ProjectStatus・TaskStatus・TaskKind は選択肢（enum）。値は `prisma/schema.prisma` を参照。

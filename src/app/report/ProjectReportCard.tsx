@@ -93,7 +93,15 @@ export default function ProjectReportCard({
 
   return (
     <section className="rounded border p-4">
-      <h2 className="text-lg font-bold">{project.name}</h2>
+      {/* 見出しから S7（プロジェクトの画面）へ移れる */}
+      <h2 className="text-lg font-bold">
+        <Link
+          href={`/projects/${project.id}`}
+          className="text-blue-600 underline"
+        >
+          {project.name}
+        </Link>
+      </h2>
       <p className="mb-3 text-sm text-gray-500">
         {project.lastReportedAt === null
           ? "まだ報告していません（今日の0時から）"
