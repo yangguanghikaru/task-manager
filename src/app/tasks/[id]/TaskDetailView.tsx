@@ -12,6 +12,7 @@ import type { TagMasterRow, TaskDetail, TaskTagRow } from "./task-detail-types";
 import TaskEditForm from "./TaskEditForm";
 import TaskItems from "./TaskItems";
 import TaskLink from "./TaskLink";
+import RelatedTasks from "./RelatedTasks";
 import TaskTags from "./TaskTags";
 
 type LoadResult =
@@ -257,6 +258,15 @@ export default function TaskDetailView() {
         allTags={allTags}
         onChanged={handleTagsChanged}
       />
+
+      {/* 同じ技術タグのタスク。このタスクにタグがなければ出さない。
+          key：別のタスクへ移ったときと、タグを付け外ししたとき（付いているタグの id が変わったとき）に作り直して取り直す */}
+      {task.tags.length > 0 && (
+        <RelatedTasks
+          key={`related-${task.id}-${task.tags.map((t) => t.id).join(",")}`}
+          taskId={task.id}
+        />
+      )}
 
       {task.fixes.length > 0 && (
         <section className="mb-8 max-w-2xl">
