@@ -72,7 +72,7 @@ erDiagram
   }
 ```
 
-- この図は完成形（M3 以降の予定を含む）である。実装済みのモデルは Project・Person・Task と、M3 で追加した Record、M4 で追加した Attachment、M5 で追加した Tag。
+- この図は、今のスキーマ（prisma/schema.prisma）と同じである。モデルはすべて実装した（Project・Person・Task は M1、Record は M3、Attachment は M4、Tag は M5 で追加した）。
 - 「任意」と書いた項目は省略できる（null を許す）。それ以外は必須。UK は重複を許さない項目。
 - 日付だけの項目（requestedDate・dueDate・followUpDate）は "YYYY-MM-DD" 形式の文字列で持つ（ADR-015）。
 - ProjectPhase・ProjectStatus・TaskStatus・TaskKind は選択肢（enum）。値は `prisma/schema.prisma` を参照。
