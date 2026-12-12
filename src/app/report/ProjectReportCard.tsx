@@ -114,7 +114,7 @@ export default function ProjectReportCard({
       ) : (
         <>
           {/* 報告文のプレビュー。編集はできない（改行と字下げはそのまま出す） */}
-          <pre className="mb-3 rounded bg-gray-50 p-3 font-sans text-sm whitespace-pre-wrap">
+          <pre className="mb-3 rounded bg-gray-50 p-3 font-sans text-sm whitespace-pre-wrap text-black">
             {report}
           </pre>
           <button
