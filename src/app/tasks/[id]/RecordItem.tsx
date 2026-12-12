@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Markdown from "@/components/Markdown";
 import { formatDateTimeJa } from "@/lib/date";
 import type { TaskKindValue } from "@/lib/labels";
@@ -69,7 +69,8 @@ export default function RecordItem({
   // 編集中だけ、入力欄の本文を持つ（null なら表示中）
   const [draft, setDraft] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
-  const [saving, setSaving] = useState(false); // 送っている間だけ true
+  const [saving, setSaving] = useState(false); // 送っている間だけ true（表示に使う）
+  const savingRef = useRef(false); // 同じく送っている間だけ true（2回目を止める判定に使う。S2 の TaskForm と同じ）
   const [saveError, setSaveError] = useState("");
 
   function startEdit() {
@@ -80,11 +81,15 @@ export default function RecordItem({
   }
 
   async function handleSave() {
-    // 型のまま、または空のときは保存できない（追加と同じ判定）
-    if (draft === null || saving || isRecordBodyBlank(draft, kind)) return;
+    // 型のまま、または空のときは保存できない（追加と同じ判定）。
+    // 送っている間の2回目は無視する。state（saving）は同じ tick の2回目ではまだ false のままなので、ref で止める
+    if (draft === null || savingRef.current || isRecordBodyBlank(draft, kind))
+      return;
     setSaveError("");
+    savingRef.current = true;
     setSaving(true);
     const result = await updateRecord(record.id, draft);
+    savingRef.current = false;
     setSaving(false);
     if (result.ok) {
       setDraft(null);

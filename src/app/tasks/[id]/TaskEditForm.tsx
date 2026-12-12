@@ -1,7 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { MIN_YEAR } from "@/lib/date";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { sendRequest } from "@/lib/request";
 import {
   buildTaskPatch,
@@ -10,13 +15,10 @@ import {
 } from "@/lib/task-form";
 import { TASK_KIND_LABELS, TASK_STATUS_LABELS } from "@/lib/labels";
 import { FOLLOW_UP_LEAD_DAYS } from "@/lib/today-tasks";
+import { MIN_DATE, OPTIONS_ERROR } from "../task-form-constants";
 import type { Option, PersonOption, TaskOption } from "../task-option-types";
 import type { TaskDetail } from "./task-detail-types";
 
-// 日付入力で選べる最小の日付。API の入力チェックと同じ下限にする（S2 の TaskForm と同じ）
-const MIN_DATE = `${MIN_YEAR}-01-01`;
-
-const OPTIONS_ERROR = "選択肢の取得に失敗しました";
 const SAVE_ERROR = "保存に失敗しました";
 
 type Options = {
@@ -55,7 +57,8 @@ export default function TaskEditForm({
   const [form, setForm] = useState(initial);
   const [options, setOptions] = useState<Options | null>(null);
   const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false); // 送っている間だけ true
+  const [submitting, setSubmitting] = useState(false); // 送っている間だけ true（表示に使う）
+  const submittingRef = useRef(false); // 同じく送っている間だけ true（2回目を止める判定に使う。S2 の TaskForm と同じ）
 
   // 選択肢（プロジェクト・人・修正元のタスク）を、フォームを開いたときに1回だけ読み込む（S2 の TaskForm と同じ取り方）。
   // 注意：res.json() の結果に型をつけるのは、ここだけにする（API の返す項目を変えたら、型も合わせて直す）
@@ -122,8 +125,11 @@ export default function TaskEditForm({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (submitting || !changed) return;
+    // 送っている間の2回目（Enter など）は無視する。
+    // state（submitting）は、同じ tick の2回目の呼び出しではまだ false のまま（再描画の前なので）で間に合わないので、ref で止める
+    if (submittingRef.current || !changed) return;
     setError("");
+    submittingRef.current = true;
     setSubmitting(true);
     // 注意：PATCH の返事の型（TaskDetail。GET /api/tasks/[id] と同じ形）は、sendRequest に渡すところだけでつける
     // （API の返す項目を変えたら、sendRequest に渡す型も合わせて直す）
@@ -132,6 +138,7 @@ export default function TaskEditForm({
       body: patch,
       defaultError: SAVE_ERROR,
     });
+    submittingRef.current = false;
     setSubmitting(false);
     if (!result.ok) {
       setError(result.error);
