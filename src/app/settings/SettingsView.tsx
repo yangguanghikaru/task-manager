@@ -8,6 +8,7 @@ import {
   PROJECT_STATUS_LABELS,
   type ProjectStatusValue,
 } from "@/lib/labels";
+import ReloadError, { RELOAD_ERROR } from "@/components/ReloadError";
 import type { ProjectPhaseValue } from "@/lib/master-validation";
 import PersonForm from "./PersonForm";
 import ProjectForm from "./ProjectForm";
@@ -60,6 +61,8 @@ async function loadMasters(): Promise<LoadResult> {
 export default function SettingsView() {
   const searchParams = useSearchParams();
   const [result, setResult] = useState<LoadResult | null>(null);
+  // 取り直しに失敗したときの文。失敗していなければ null
+  const [reloadError, setReloadError] = useState<string | null>(null);
 
   useEffect(() => {
     loadMasters().then(setResult);
@@ -72,9 +75,17 @@ export default function SettingsView() {
     return <p className="p-8 text-red-500">{result.error}</p>;
   }
 
-  // 追加やステータスの変更のあとに、一覧を取り直す。返事が来るまで result を変えないので、今の一覧は出たままになる
+  // 追加やステータスの変更のあとに、一覧を取り直す。返事が来るまで result を変えないので、今の一覧は出たままになる。
+  // 失敗したら、今の一覧を残したまま、画面の上に赤字を出す。次に成功したら赤字を消す
   function reload() {
-    loadMasters().then(setResult);
+    loadMasters().then((loaded) => {
+      if (loaded.ok) {
+        setResult(loaded);
+        setReloadError(null);
+      } else {
+        setReloadError(RELOAD_ERROR);
+      }
+    });
   }
 
   // どのタブかは useState に写さず、描画のたびに URL から求める（ADR-019）。
@@ -86,6 +97,7 @@ export default function SettingsView() {
   return (
     <main className="p-8">
       <h1 className="mb-4 text-2xl font-bold">設定</h1>
+      <ReloadError message={reloadError} />
 
       <nav aria-label="設定の種類" className="mb-4 flex gap-6">
         <TabLink

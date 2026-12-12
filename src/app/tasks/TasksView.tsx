@@ -18,6 +18,7 @@ import {
 } from "@/lib/task-list";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
 import TaskDetailPanel from "./TaskDetailPanel";
+import ReloadError, { RELOAD_ERROR } from "@/components/ReloadError";
 import type { TagOption } from "@/components/TagFilterSelect";
 import TaskFilterBar, { FILTER_KEYS, type PersonRow } from "./TaskFilterBar";
 import TaskForm, { type CreatedTask } from "./TaskForm";
@@ -94,6 +95,8 @@ export default function TasksView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [result, setResult] = useState<LoadResult | null>(null);
+  // 登録のあとの取り直しに失敗したときの文。失敗していなければ null
+  const [reloadError, setReloadError] = useState<string | null>(null);
 
   const status = resolveStatus(searchParams.get("status"));
   const includeFinished = needsFinished(status);
@@ -102,7 +105,10 @@ export default function TasksView() {
     // すばやく切り替えたとき、古い返事が新しい結果を上書きしないように捨てる
     let ignore = false;
     loadTasks(includeFinished).then((loaded) => {
-      if (!ignore) setResult(loaded);
+      if (ignore) return;
+      setResult(loaded);
+      // 読み込めたら、前の取り直しの失敗の赤字は消す（手元のデータが最新になったため）
+      if (loaded.ok) setReloadError(null);
     });
     return () => {
       ignore = true;
@@ -192,8 +198,16 @@ export default function TasksView() {
       );
     const requested = currentIncludeFinished();
     const loaded = await loadTasks(requested);
-    // 取得中に変わったときは、useEffect が取り直すので、この結果は使わない
-    if (requested === currentIncludeFinished()) setResult(loaded);
+    // 取得中に変わったときは、useEffect が取り直すので、この結果は使わない。
+    // 失敗したら、今の一覧を残したまま、画面の上に赤字を出す。次に成功したら赤字を消す
+    if (requested === currentIncludeFinished()) {
+      if (loaded.ok) {
+        setResult(loaded);
+        setReloadError(null);
+      } else {
+        setReloadError(RELOAD_ERROR);
+      }
+    }
 
     // 待っている間に、別の画面や行へ移っていたら、URL を変えない（移動先から引き戻さないため）
     const { pathname, search } = window.location;
@@ -224,6 +238,7 @@ export default function TasksView() {
   return (
     <main className="p-8">
       <h1 className="mb-4 text-2xl font-bold">タスク一覧</h1>
+      <ReloadError message={reloadError} />
 
       <div className="grid grid-cols-[12rem_1fr_16rem] gap-8">
         <nav aria-label="プロジェクト">

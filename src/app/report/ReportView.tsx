@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ReloadError, { RELOAD_ERROR } from "@/components/ReloadError";
 import { getTodayInTokyo } from "@/lib/date";
 import ProjectReportCard, { type ProjectReport } from "./ProjectReportCard";
 
@@ -35,6 +36,8 @@ async function loadReport(): Promise<LoadResult> {
 
 export default function ReportView() {
   const [result, setResult] = useState<LoadResult | null>(null);
+  // 取り直しに失敗したときの文。失敗していなければ null
+  const [reloadError, setReloadError] = useState<string | null>(null);
 
   useEffect(() => {
     loadReport().then(setResult);
@@ -48,14 +51,23 @@ export default function ReportView() {
   }
 
   // 報告済みにしたあとに、取り直す。返事が来るまで result を変えないので、今の表示は出たままになる
-  // （カードも作り直されないので、カードの「コピーしました」の表示が残る）
+  // （カードも作り直されないので、カードの「コピーしました」の表示が残る）。
+  // 失敗したら、今の表示を残したまま、画面の上に赤字を出す。次に成功したら赤字を消す
   function reload() {
-    loadReport().then(setResult);
+    loadReport().then((loaded) => {
+      if (loaded.ok) {
+        setResult(loaded);
+        setReloadError(null);
+      } else {
+        setReloadError(RELOAD_ERROR);
+      }
+    });
   }
 
   return (
     <main className="p-8">
       <h1 className="mb-4 text-2xl font-bold">進捗報告</h1>
+      <ReloadError message={reloadError} />
       {result.projects.length === 0 ? (
         <p className="text-gray-500">進行中のプロジェクトがありません</p>
       ) : (
