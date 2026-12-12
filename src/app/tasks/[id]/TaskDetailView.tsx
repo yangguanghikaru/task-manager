@@ -8,34 +8,49 @@ import type { AttachmentRow, RecordRow } from "../record-types";
 import RecordForm from "./RecordForm";
 import RecordItem from "./RecordItem";
 import TaskDeleteButton from "./TaskDeleteButton";
-import type { TaskDetail } from "./task-detail-types";
+import type { TagMasterRow, TaskDetail, TaskTagRow } from "./task-detail-types";
 import TaskEditForm from "./TaskEditForm";
 import TaskItems from "./TaskItems";
 import TaskLink from "./TaskLink";
+import TaskTags from "./TaskTags";
 
 type LoadResult =
-  | { ok: true; task: TaskDetail; records: RecordRow[]; today: string }
+  | {
+      ok: true;
+      task: TaskDetail;
+      records: RecordRow[];
+      allTags: TagMasterRow[]; // GET /api/tags（技術タグの候補と、手で足す選択欄に使う）
+      today: string;
+    }
   | { ok: false; error: string };
 
 // API からデータを取得する（S1 の loadTodayData と同じ形）。
 // 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
 // ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
 async function loadTaskDetail(id: string): Promise<LoadResult> {
-  const [taskRes, recordsRes] = await Promise.all([
+  const [taskRes, recordsRes, tagsRes] = await Promise.all([
     fetch(`/api/tasks/${encodeURIComponent(id)}`),
     fetch(`/api/tasks/${encodeURIComponent(id)}/records`),
+    fetch("/api/tags"),
   ]);
   // id が不正（400）か、タスクが存在しない（404）
   if ([taskRes, recordsRes].some((r) => r.status === 400 || r.status === 404)) {
     return { ok: false, error: "タスクが見つかりません" };
   }
-  if (!taskRes.ok || !recordsRes.ok) {
+  if (!taskRes.ok || !recordsRes.ok || !tagsRes.ok) {
     return { ok: false, error: "データの取得に失敗しました" };
   }
   const task: TaskDetail = await taskRes.json();
   const records: RecordRow[] = await recordsRes.json();
+  const allTags: TagMasterRow[] = await tagsRes.json();
   // 「今日」は、データを取得するたびに、ブラウザで現在時刻から求める（S1 と同じ）
-  return { ok: true, task, records, today: getTodayInTokyo(new Date()) };
+  return {
+    ok: true,
+    task,
+    records,
+    allTags,
+    today: getTodayInTokyo(new Date()),
+  };
 }
 
 export default function TaskDetailView() {
@@ -68,7 +83,7 @@ export default function TaskDetailView() {
     return <p className="p-8 text-red-500">{result.error}</p>;
   }
 
-  const { task, records, today } = result;
+  const { task, records, allTags, today } = result;
 
   // 追加した記録を、一覧の先頭に足す（一覧は取り直さない。API が作った記録を返すので、DB と同じになる）。
   // 送っている間に別のタスクへ移っていたら、そのタスクの一覧には足さない
@@ -166,6 +181,19 @@ export default function TaskDetailView() {
     setEditingId((prev) => (prev === task.id ? null : prev));
   }
 
+  // タグを付け外ししたら、API が返したタグの一覧で置き換える（取り直さない）。
+  // 送っている間に別のタスクへ移っていたら、何もしない（handleAdded と同じ）
+  function handleTagsChanged(tags: TaskTagRow[]) {
+    setLoaded((prev) =>
+      prev?.result.ok && prev.result.task.id === task.id
+        ? {
+            ...prev,
+            result: { ...prev.result, task: { ...prev.result.task, tags } },
+          }
+        : prev,
+    );
+  }
+
   // 削除した記録（404 でもうなかった記録も）を、一覧から外す（一覧は取り直さない）。
   // 送っている間に別のタスクへ移っていたら、何もしない（handleAdded と同じ）
   function handleDeleted(recordId: number) {
@@ -217,6 +245,18 @@ export default function TaskDetailView() {
           <TaskItems task={task} today={today} />
         </>
       )}
+
+      {/* 技術タグ（ADR-024）。編集中でも出す。
+          key：別のタスクへ移ったら、前のタスクのエラー文や選んだタグを残さない */}
+      <TaskTags
+        key={`tags-${task.id}`}
+        taskId={task.id}
+        title={task.title}
+        recordBodies={records.map((r) => r.body)}
+        tags={task.tags}
+        allTags={allTags}
+        onChanged={handleTagsChanged}
+      />
 
       {task.fixes.length > 0 && (
         <section className="mb-8 max-w-2xl">

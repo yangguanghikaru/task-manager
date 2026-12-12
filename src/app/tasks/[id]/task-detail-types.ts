@@ -8,6 +8,12 @@ export type TaskLinkRow = {
   status: TodayTaskStatus;
 };
 
+// タスクに付いている技術タグの1件（GET /api/tasks/[id] と、タグの付け外しの API が返す形）
+export type TaskTagRow = { id: number; name: string };
+
+// GET /api/tags の1件（候補と、手で足す選択欄に使う）
+export type TagMasterRow = { id: number; name: string; keywords: string[] };
+
 // GET /api/tasks/[id] が返すタスクのうち、S3 で使う項目（S2 の TaskRow に、詳細だけで出す項目を足したもの）。
 // PATCH /api/tasks/[id] も同じ形を返す
 export type TaskDetail = TaskRow & {
@@ -15,4 +21,5 @@ export type TaskDetail = TaskRow & {
   sourceUrl: string | null;
   fixOf: TaskLinkRow | null; // 修正元タスク
   fixes: TaskLinkRow[]; // このタスクの修正（新しい順）
+  tags: TaskTagRow[]; // 技術タグ（id の順）
 };
