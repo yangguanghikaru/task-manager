@@ -12,6 +12,8 @@ import type { ProjectPhaseValue } from "@/lib/master-validation";
 import PersonForm from "./PersonForm";
 import ProjectForm from "./ProjectForm";
 import ProjectStatusButton from "./ProjectStatusButton";
+import TagForm from "./TagForm";
+import TagRow, { type TagRowData } from "./TagRow";
 
 type ProjectRow = {
   id: number;
@@ -24,23 +26,30 @@ type ProjectRow = {
 type PersonRow = { id: number; name: string; isMe: boolean };
 
 type LoadResult =
-  | { ok: true; projects: ProjectRow[]; people: PersonRow[] }
+  | {
+      ok: true;
+      projects: ProjectRow[];
+      people: PersonRow[];
+      tags: TagRowData[];
+    }
   | { ok: false; error: string };
 
 // API からデータを取得する（S2 の loadTasks と同じ形）。終了したプロジェクトも含める。
 // 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
 // ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
 async function loadMasters(): Promise<LoadResult> {
-  const [projectsRes, peopleRes] = await Promise.all([
+  const [projectsRes, peopleRes, tagsRes] = await Promise.all([
     fetch("/api/projects"),
     fetch("/api/people"),
+    fetch("/api/tags"),
   ]);
-  if (!projectsRes.ok || !peopleRes.ok) {
+  if (!projectsRes.ok || !peopleRes.ok || !tagsRes.ok) {
     return { ok: false, error: "データの取得に失敗しました" };
   }
   const projects: ProjectRow[] = await projectsRes.json();
   const people: PersonRow[] = await peopleRes.json();
-  return { ok: true, projects, people };
+  const tags: TagRowData[] = await tagsRes.json();
+  return { ok: true, projects, people, tags };
 }
 
 export default function SettingsView() {
@@ -64,19 +73,31 @@ export default function SettingsView() {
   }
 
   // どのタブかは useState に写さず、描画のたびに URL から求める（ADR-019）。
-  // people 以外の値は、エラーにせず「プロジェクト」にする
-  const isPeople = searchParams.get("tab") === "people";
+  // people・tags 以外の値は、エラーにせず「プロジェクト」にする
+  const tab = searchParams.get("tab");
+  const isPeople = tab === "people";
+  const isTags = tab === "tags";
 
   return (
     <main className="p-8">
       <h1 className="mb-4 text-2xl font-bold">設定</h1>
 
       <nav aria-label="設定の種類" className="mb-4 flex gap-6">
-        <TabLink href="/settings" label="プロジェクト" selected={!isPeople} />
+        <TabLink
+          href="/settings"
+          label="プロジェクト"
+          selected={!isPeople && !isTags}
+        />
         <TabLink href="/settings?tab=people" label="人" selected={isPeople} />
+        <TabLink href="/settings?tab=tags" label="技術タグ" selected={isTags} />
       </nav>
 
-      {isPeople ? (
+      {isTags ? (
+        <>
+          <TagTable tags={result.tags} onUpdated={reload} />
+          <TagForm onAdded={reload} />
+        </>
+      ) : isPeople ? (
         <>
           <PersonTable people={result.people} />
           <PersonForm onAdded={reload} />
@@ -144,6 +165,32 @@ function ProjectTable({
               />
             </td>
           </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+// 並びは API の順（登録順）
+function TagTable({
+  tags,
+  onUpdated,
+}: {
+  tags: TagRowData[];
+  onUpdated: () => void;
+}) {
+  return (
+    <table className="w-full text-left">
+      <thead>
+        <tr className="border-b">
+          <th className="py-2">名前</th>
+          <th className="py-2">キーワード</th>
+          <th className="py-2">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {tags.map((tag) => (
+          <TagRow key={tag.id} tag={tag} onUpdated={onUpdated} />
         ))}
       </tbody>
     </table>
