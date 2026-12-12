@@ -143,19 +143,19 @@ describe("validateProjectPatch", () => {
       no: 1,
       note: "終了にする",
       body: { status: "FINISHED" },
-      expected: { ok: true, status: "FINISHED" },
+      expected: { ok: true, data: { status: "FINISHED" } },
     },
     {
       no: 2,
       note: "進行中にする",
       body: { status: "IN_PROGRESS" },
-      expected: { ok: true, status: "IN_PROGRESS" },
+      expected: { ok: true, data: { status: "IN_PROGRESS" } },
     },
     {
       no: 3,
       note: "status がない",
       body: {},
-      expected: { ok: false, error: "status は必須です" },
+      expected: { ok: false, error: "変更する項目がありません" },
     },
     {
       no: 4,
@@ -173,6 +173,67 @@ describe("validateProjectPatch", () => {
       no: 6,
       note: "status 以外のキーがある",
       body: { status: "FINISHED", name: "A社" },
+      expected: {
+        ok: false,
+        error: "変更できない項目が含まれています：name",
+      },
+    },
+    {
+      no: 8,
+      note: "メモだけ",
+      body: { memo: "概要\n連絡先" },
+      expected: { ok: true, data: { memo: "概要\n連絡先" } },
+    },
+    {
+      no: 9,
+      note: "空のメモ",
+      body: { memo: "" },
+      expected: { ok: true, data: { memo: "" } },
+    },
+    {
+      no: 10,
+      note: "文字列でないメモ",
+      body: { memo: 123 },
+      expected: { ok: false, error: "memo は文字列で指定してください" },
+    },
+    {
+      no: 11,
+      note: "次回ミーティング日",
+      body: { nextMeetingDate: "2026-12-20" },
+      expected: { ok: true, data: { nextMeetingDate: "2026-12-20" } },
+    },
+    {
+      no: 12,
+      note: "次回ミーティング日を消す",
+      body: { nextMeetingDate: null },
+      expected: { ok: true, data: { nextMeetingDate: null } },
+    },
+    {
+      no: 13,
+      note: "実在しない日付",
+      body: { nextMeetingDate: "2026-02-30" },
+      expected: {
+        ok: false,
+        error:
+          "日付は YYYY-MM-DD の形式で、2000年以降の実在する日付を指定してください",
+      },
+    },
+    {
+      no: 14,
+      note: "何もない",
+      body: {},
+      expected: { ok: false, error: "変更する項目がありません" },
+    },
+    {
+      no: 15,
+      note: "状態とメモを一緒に",
+      body: { status: "FINISHED", memo: "a" },
+      expected: { ok: true, data: { status: "FINISHED", memo: "a" } },
+    },
+    {
+      no: 16,
+      note: "変えられない項目",
+      body: { name: "x" },
       expected: {
         ok: false,
         error: "変更できない項目が含まれています：name",

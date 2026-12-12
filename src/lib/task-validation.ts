@@ -125,7 +125,7 @@ export type TaskUpdateFields = Omit<TaskCreateInput, "assigneeId"> & {
 export type TaskUpdateInput = Partial<TaskUpdateFields>;
 
 // 項目1つの判定の結果
-type Field<T> = { ok: true; value: T } | { ok: false; error: string };
+export type Field<T> = { ok: true; value: T } | { ok: false; error: string };
 
 const fieldError = (error: string): Field<never> => ({ ok: false, error });
 
@@ -194,8 +194,9 @@ const FIELD_PARSERS: {
   },
 };
 
-// 任意の日付項目：未指定・null なら null。YYYY-MM-DD で、下限の年以降の実在する日付だけ受け付ける
-function parseOptionalDate(value: unknown): Field<string | null> {
+// 任意の日付項目：未指定・null なら null。YYYY-MM-DD で、下限の年以降の実在する日付だけ受け付ける。
+// プロジェクトの次回ミーティング日（master-validation.ts の validateProjectPatch）でも使う
+export function parseOptionalDate(value: unknown): Field<string | null> {
   if (value === undefined || value === null) return { ok: true, value: null };
   if (typeof value !== "string" || !isValidDateString(value)) {
     return fieldError(DATE_ERROR);

@@ -13,16 +13,20 @@ datasource db {
 }
 
 model Project {
-  id             Int           @id @default(autoincrement())
-  name           String        @unique
-  phase          ProjectPhase  @default(INITIAL_BUILD)
-  plName         String?
-  status         ProjectStatus @default(IN_PROGRESS)
+  id              Int           @id @default(autoincrement())
+  name            String        @unique
+  phase           ProjectPhase  @default(INITIAL_BUILD)
+  plName          String?
+  status          ProjectStatus @default(IN_PROGRESS)
   /// 最後に進捗報告をした日時（ADR-023）。一度も報告していなければ null（そのときは今日の日本時間 0 時からとみなす。API で行う）
-  lastReportedAt DateTime?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  tasks          Task[]
+  lastReportedAt  DateTime?
+  /// 顧客メモ（どんな企業か・連絡先など。Markdown の自由記述1つ）。連絡先は個人情報なので、業務データを入れるのは上長の確認のあと
+  memo            String        @default("")
+  /// 次回ミーティング日（"YYYY-MM-DD"。ADR-015）。決まっていなければ null
+  nextMeetingDate String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  tasks           Task[]
 }
 
 enum ProjectPhase {

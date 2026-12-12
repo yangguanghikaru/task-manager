@@ -1,6 +1,7 @@
 // プロジェクト・人・技術タグ（マスタ）の入力チェックのうち、DB を使わずに判定できるもの（Prisma を import しない）。
 // 同じ名前がすでにあるかは、DB を見ないと分からない。技術タグだけは、route が読んだタグの一覧を受け取って比べる（hasSameTagName）
 import { foldAsciiCase } from "@/lib/search";
+import { parseOptionalDate } from "@/lib/task-validation";
 
 // ProjectPhase（schema.prisma）と同じ値
 const PROJECT_PHASES = ["INITIAL_BUILD", "MAINTENANCE", "ENHANCEMENT"] as const;
@@ -59,38 +60,63 @@ export function validatePersonInput(body: unknown): Result<PersonInput> {
   return { ok: true, data: { name: base.data.name } };
 }
 
+/** PATCH /api/projects/[id] で変えられる項目。送ったキーだけを持つ（省略したキーは変えない） */
+export type ProjectPatch = {
+  status?: ProjectStatusValue;
+  memo?: string;
+  nextMeetingDate?: string | null;
+};
+
+const PROJECT_PATCH_KEYS = ["status", "memo", "nextMeetingDate"];
+
 /**
- * PATCH /api/projects/[id] のリクエストの中身を調べる。今は status だけを変えられる。
- * 正しくないときは、最初に見つかった問題のエラー文を返す（形 → 知らないキー → status の順）。
- * 未完了のタスクがあるかは、DB を見ないと分からないので、ここでは扱わない。
+ * PATCH /api/projects/[id] のリクエストの中身を調べる。status・memo・nextMeetingDate を変えられる（1つ以上）。
+ * 正しくないときは、最初に見つかった問題のエラー文を返す（形 → 知らないキー → キーが1つもない → status → memo → nextMeetingDate の順）。
+ * - memo：文字列だけ。加工しない（空も可。Markdown の先頭の字下げに意味があるため、trim もしない）
+ * - nextMeetingDate：null（消す）か、タスクの日付と同じ規則の "YYYY-MM-DD"（parseOptionalDate）
+ * 未完了のタスクがあるか（終了にするとき）は、DB を見ないと分からないので、ここでは扱わない。
  */
-export function validateProjectPatch(
-  body: unknown,
-): { ok: true; status: ProjectStatusValue } | { ok: false; error: string } {
+export function validateProjectPatch(body: unknown): Result<ProjectPatch> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { ok: false, error: "リクエストの形が正しくありません" };
   }
 
-  const otherKeys = Object.keys(body).filter((key) => key !== "status");
+  const otherKeys = Object.keys(body).filter(
+    (key) => !PROJECT_PATCH_KEYS.includes(key),
+  );
   if (otherKeys.length > 0) {
     return {
       ok: false,
       error: `変更できない項目が含まれています：${otherKeys.join(", ")}`,
     };
   }
-
-  if (!("status" in body)) {
-    return { ok: false, error: "status は必須です" };
+  if (Object.keys(body).length === 0) {
+    return { ok: false, error: "変更する項目がありません" };
   }
 
-  const status = PROJECT_STATUSES.find((s) => s === body.status);
-  if (status === undefined) {
-    return {
-      ok: false,
-      error: `status は ${PROJECT_STATUSES.join(" / ")} のどれかで指定してください`,
-    };
+  const data: ProjectPatch = {};
+  if ("status" in body) {
+    const status = PROJECT_STATUSES.find((s) => s === body.status);
+    if (status === undefined) {
+      return {
+        ok: false,
+        error: `status は ${PROJECT_STATUSES.join(" / ")} のどれかで指定してください`,
+      };
+    }
+    data.status = status;
   }
-  return { ok: true, status };
+  if ("memo" in body) {
+    if (typeof body.memo !== "string") {
+      return { ok: false, error: "memo は文字列で指定してください" };
+    }
+    data.memo = body.memo;
+  }
+  if ("nextMeetingDate" in body) {
+    const date = parseOptionalDate(body.nextMeetingDate);
+    if (!date.ok) return date;
+    data.nextMeetingDate = date.value;
+  }
+  return { ok: true, data };
 }
 
 export type TagInput = { name: string; keywords: string[] };

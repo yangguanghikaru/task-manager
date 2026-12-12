@@ -1,18 +1,39 @@
+import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { validateProjectPatch } from "@/lib/master-validation";
 import { parseIdParam } from "@/lib/id";
 
-// プロジェクトの更新（今は status だけ）
+const ID_ERROR = "id は正の整数で指定してください";
+const NOT_FOUND_ERROR = "指定されたプロジェクトが存在しません";
+
+// プロジェクトを1件取得する（S7）。返すのはプロジェクトの全部の項目
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  // リクエストのたびに実行する（ADR-017）
+  await connection();
+
+  const id = parseIdParam((await params).id);
+  if (id === null) {
+    return Response.json({ error: ID_ERROR }, { status: 400 });
+  }
+
+  const project = await prisma.project.findUnique({ where: { id } });
+  if (project === null) {
+    return Response.json({ error: NOT_FOUND_ERROR }, { status: 404 });
+  }
+  return Response.json(project);
+}
+
+// プロジェクトの更新（状態・顧客メモ・次回ミーティング日。名前・フェーズ・PL は変えない）
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const id = parseIdParam((await params).id);
   if (id === null) {
-    return Response.json(
-      { error: "id は正の整数で指定してください" },
-      { status: 400 },
-    );
+    return Response.json({ error: ID_ERROR }, { status: 400 });
   }
 
   let body: unknown;
@@ -29,14 +50,11 @@ export async function PATCH(
 
   const current = await prisma.project.findUnique({ where: { id } });
   if (current === null) {
-    return Response.json(
-      { error: "指定されたプロジェクトが存在しません" },
-      { status: 404 },
-    );
+    return Response.json({ error: NOT_FOUND_ERROR }, { status: 404 });
   }
 
-  // 未完了のタスクが残っているプロジェクトは、終了にできない
-  if (patch.status === "FINISHED") {
+  // 未完了のタスクが残っているプロジェクトは、終了にできない（status を FINISHED にするときだけ調べる）
+  if (patch.data.status === "FINISHED") {
     const unfinished = await prisma.task.count({
       where: { projectId: id, status: { not: "FINISHED" } },
     });
@@ -52,7 +70,8 @@ export async function PATCH(
 
   const project = await prisma.project.update({
     where: { id },
-    data: { status: patch.status },
+    // 送った項目だけを変える（memo・nextMeetingDate は、入力チェックのあとそのまま保存する）
+    data: patch.data,
   });
 
   return Response.json(project);
