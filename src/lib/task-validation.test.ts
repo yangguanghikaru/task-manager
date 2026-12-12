@@ -350,9 +350,9 @@ describe("validateTaskCreateInput", () => {
 
   const SHAPE_ERROR = "リクエストの形が正しくありません";
   const TITLE_ERROR = "タイトルは必須です";
-  const PROJECT_ERROR = "projectId は整数で指定してください";
-  const ASSIGNEE_ERROR = "assigneeId は整数で指定してください";
-  const REQUESTER_ERROR = "requesterId は整数で指定してください";
+  const PROJECT_ERROR = "projectId は正の整数で指定してください";
+  const ASSIGNEE_ERROR = "assigneeId は正の整数で指定してください";
+  const REQUESTER_ERROR = "requesterId は正の整数で指定してください";
   const KIND_ERROR = "kind は NEW / FIX / RESEARCH のどれかで指定してください";
   const FIX_OF_ERROR = "fixOfId は正の整数で指定してください";
   const DATE_ERROR =
@@ -420,6 +420,12 @@ describe("validateTaskCreateInput", () => {
       note: "種類と修正元の組み合わせは見ない（route の checkFixOf が見る）",
       body: { ...base, kind: "NEW", fixOfId: 22 },
       data: { ...defaults, fixOfId: 22 },
+    },
+    {
+      no: 121,
+      note: "安全な最大値は通る",
+      body: { ...base, requesterId: 9007199254740991 },
+      data: { ...defaults, requesterId: 9007199254740991 },
     },
   ])("#$no $note", ({ body, data }) => {
     expect(validateTaskCreateInput(body)).toEqual({ ok: true, data });
@@ -536,6 +542,31 @@ describe("validateTaskCreateInput", () => {
       error: KIND_ERROR,
     },
     { no: 68, note: "body が null", body: null, error: SHAPE_ERROR },
+    {
+      no: 117,
+      note: "安全な範囲を超える数",
+      // JSON で送られた大きな数が、正確に表せない値（1e20）になる場合。精度が落ちる数をそのまま書く
+      body: { ...base, projectId: 99999999999999999999 },
+      error: PROJECT_ERROR,
+    },
+    {
+      no: 118,
+      note: "0",
+      body: { ...base, projectId: 0 },
+      error: PROJECT_ERROR,
+    },
+    {
+      no: 119,
+      note: "負の数",
+      body: { ...base, assigneeId: -1 },
+      error: ASSIGNEE_ERROR,
+    },
+    {
+      no: 120,
+      note: "2の53乗",
+      body: { ...base, requesterId: 9007199254740992 },
+      error: REQUESTER_ERROR,
+    },
   ])("#$no $note", ({ body, error }) => {
     expect(validateTaskCreateInput(body)).toEqual({ ok: false, error });
   });
@@ -665,19 +696,19 @@ describe("validateTaskUpdateInput", () => {
       no: 83,
       note: "projectId を null にする",
       body: { projectId: null },
-      error: "projectId は整数で指定してください",
+      error: "projectId は正の整数で指定してください",
     },
     {
       no: 84,
       note: "assigneeId を null にする",
       body: { assigneeId: null },
-      error: "assigneeId は整数で指定してください",
+      error: "assigneeId は正の整数で指定してください",
     },
     {
       no: 85,
       note: "requesterId が文字列の数字",
       body: { requesterId: "2" },
-      error: "requesterId は整数で指定してください",
+      error: "requesterId は正の整数で指定してください",
     },
     {
       no: 86,
@@ -720,6 +751,12 @@ describe("validateTaskUpdateInput", () => {
       note: "順番：title は status より先",
       body: { title: "", status: "x" },
       error: "タイトルは必須です",
+    },
+    {
+      no: 122,
+      note: "編集でも同じ",
+      body: { projectId: 0 },
+      error: "projectId は正の整数で指定してください",
     },
   ])("#$no $note", ({ body, error }) => {
     expect(validateTaskUpdateInput(body)).toEqual({ ok: false, error });

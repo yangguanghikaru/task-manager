@@ -68,10 +68,16 @@ export function parseTaskId(param: string): number | null {
  */
 export function parseFixOfId(value: unknown): number | null | undefined {
   if (value === undefined || value === null) return null;
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
-    return undefined;
-  }
-  return value;
+  return isPositiveSafeInteger(value) ? value : undefined;
+}
+
+/**
+ * id として受け付ける数か：number で、安全な整数（±9007199254740991 の範囲）で、1以上。
+ * 文字列の数字は受け付けない（型を変換しない）。
+ * 安全な範囲を超える数は、JSON から読んだ時点で別の値に丸められていることがあるので受け付けない
+ */
+export function isPositiveSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
 }
 
 /**
@@ -137,9 +143,6 @@ type Field<T> = { ok: true; value: T } | { ok: false; error: string };
 
 const fieldError = (error: string): Field<never> => ({ ok: false, error });
 
-const isInteger = (value: unknown): value is number =>
-  typeof value === "number" && Number.isInteger(value);
-
 const DATE_ERROR = `日付は YYYY-MM-DD の形式で、${MIN_YEAR}年以降の実在する日付を指定してください`;
 
 /**
@@ -158,19 +161,19 @@ const FIELD_PARSERS: {
       : { ok: true, value: title };
   },
   projectId: (value) =>
-    isInteger(value)
+    isPositiveSafeInteger(value)
       ? { ok: true, value }
-      : fieldError("projectId は整数で指定してください"),
+      : fieldError("projectId は正の整数で指定してください"),
   // 担当者は null にできない（requesterId と違う）
   assigneeId: (value) =>
-    isInteger(value)
+    isPositiveSafeInteger(value)
       ? { ok: true, value }
-      : fieldError("assigneeId は整数で指定してください"),
+      : fieldError("assigneeId は正の整数で指定してください"),
   requesterId: (value) => {
     if (value === undefined || value === null) return { ok: true, value: null };
-    return isInteger(value)
+    return isPositiveSafeInteger(value)
       ? { ok: true, value }
-      : fieldError("requesterId は整数で指定してください");
+      : fieldError("requesterId は正の整数で指定してください");
   },
   // 種類の値の一覧は、表示名の表（TASK_KIND_LABELS）のキーから作る。種類が増えたら、表と一緒に増える
   kind: (value) =>
@@ -231,7 +234,7 @@ const isObject = (body: unknown): body is Record<string, unknown> =>
  * 形 → title → projectId → assigneeId → requesterId → kind → fixOfId → 日付 → sourceUrl の順に調べ、
  * 正しくないときは、最初に見つかった問題のエラー文を返す。
  * プロジェクト・人・修正元が存在するか、種類と修正元の組み合わせ（checkFixOf）、確認日の判定は、route が行う。
- * 知らないキーは無視する。projectId などは Number.isInteger で調べる（安全な整数かは見ない。fixOfId だけ見る）。
+ * 知らないキーは無視する。projectId・assigneeId・requesterId・fixOfId は、正の安全な整数か（isPositiveSafeInteger）で調べる。
  */
 export function validateTaskCreateInput(
   body: unknown,
