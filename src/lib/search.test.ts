@@ -161,6 +161,18 @@ describe("buildExcerpt", () => {
       terms: ["条件"],
       expected: "#タグ の条件",
     },
+    {
+      note: "E1 前の切れ目が絵文字の間なら、絵文字を含めて「…」をつけない",
+      body: "😀" + "a".repeat(29) + "KEY",
+      terms: ["KEY"],
+      expected: "😀" + "a".repeat(29) + "KEY",
+    },
+    {
+      note: "E2 後ろの切れ目が絵文字の間なら、絵文字を含めて「…」をつけない",
+      body: "KEY" + "a".repeat(29) + "😀",
+      terms: ["KEY"],
+      expected: "KEY" + "a".repeat(29) + "😀",
+    },
   ])("$note", ({ body, terms, expected }) => {
     expect(buildExcerpt(body, terms)).toBe(expected);
   });

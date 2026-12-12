@@ -106,6 +106,7 @@ const LINE_MARKER = /^(?:#{1,6}[ \t]+|[-*+][ \t]+|\d+\.[ \t]+|>[ \t]?)/gm;
 /**
  * 記録の本文から、抜粋を作る。各行の先頭の Markdown の記号を外し、改行は、続いていても半角空白1つにする。
  * 最初に一致した位置（どの語でもよい）の前後 30 文字を残し、切ったほうに「…」をつける。
+ * 切れ目がサロゲートペアの間に来たら、その文字を丸ごと含める。
  * どの語も含まなければ null（外した記号だけに一致する語でも null になる）
  */
 export function buildExcerpt(body: string, terms: string[]): string | null {
@@ -122,8 +123,13 @@ export function buildExcerpt(body: string, terms: string[]): string | null {
   if (start === -1) return null;
 
   const end = start + longestMatchAt(folded, foldedTerms, start);
-  const from = Math.max(0, start - EXCERPT_RADIUS);
-  const to = Math.min(text.length, end + EXCERPT_RADIUS);
+  let from = Math.max(0, start - EXCERPT_RADIUS);
+  let to = Math.min(text.length, end + EXCERPT_RADIUS);
+  // 切れ目がサロゲートペア（絵文字など、2つで1文字になる UTF-16 の値）の間なら、その文字を丸ごと含める
+  const fromCode = text.charCodeAt(from);
+  if (from > 0 && fromCode >= 0xdc00 && fromCode <= 0xdfff) from -= 1;
+  const lastCode = text.charCodeAt(to - 1);
+  if (to < text.length && lastCode >= 0xd800 && lastCode <= 0xdbff) to += 1;
   return (
     (from > 0 ? "…" : "") + text.slice(from, to) + (to < text.length ? "…" : "")
   );
