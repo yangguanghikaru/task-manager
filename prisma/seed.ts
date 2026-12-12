@@ -2,6 +2,7 @@ import "dotenv/config";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
 import { addDays, getTodayInTokyo } from "../src/lib/date";
+import { keywordsToText } from "../src/lib/master-validation";
 
 const adapter = new PrismaBetterSqlite3({
   url: process.env.DATABASE_URL ?? "file:./dev.db",
@@ -54,6 +55,54 @@ async function main() {
     update: { phase: "MAINTENANCE", status: "FINISHED" },
     create: { name: "プロジェクト3", phase: "MAINTENANCE", status: "FINISHED" },
   });
+
+  // --- 技術タグ（F11、ADR-024） ---
+  // update は空にする（作者が S6 で直したキーワードを、seed で上書きしない）。
+  // キーワードは、API と同じく改行でつないで入れる。タグの名前はキーワードに入れなくてよい
+  const tags: { name: string; keywords: string[] }[] = [
+    {
+      name: "権限",
+      keywords: [
+        "プロファイル",
+        "権限セット",
+        "共有ルール",
+        "ロール",
+        "項目レベルセキュリティ",
+        "公開グループ",
+      ],
+    },
+    {
+      name: "フロー",
+      keywords: ["Flow", "プロセスビルダー", "ワークフロー", "承認プロセス"],
+    },
+    {
+      name: "レポート・ダッシュボード",
+      keywords: ["レポート", "ダッシュボード", "レポートタイプ"],
+    },
+    { name: "Apex", keywords: ["トリガ", "バッチ", "テストクラス", "SOQL"] },
+    {
+      name: "外部連携",
+      keywords: ["API", "連携", "REST", "SOAP", "指定ログイン情報"],
+    },
+    { name: "Visualforce", keywords: ["VF"] },
+    {
+      name: "レコードページ",
+      keywords: [
+        "ページレイアウト",
+        "Lightning アプリケーションビルダー",
+        "動的フォーム",
+      ],
+    },
+    { name: "Tableau", keywords: [] },
+  ];
+  // 登録順（id の順）が、この配列の順になるように、1件ずつ入れる
+  for (const tag of tags) {
+    await prisma.tag.upsert({
+      where: { name: tag.name },
+      update: {},
+      create: { name: tag.name, keywords: keywordsToText(tag.keywords) },
+    });
+  }
 
   // --- サンプルのタスク ---
   // 開発用 DB のタスクを消したり増やしたりしないよう、1件もないときだけ入れる
