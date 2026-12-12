@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { buildSearchResults, parseSearchQuery } from "@/lib/search";
+import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
 
 // 検索（F10、S4）。タイトルと対応記録の本文を部分一致で探す（ADR-009）。DB には書き込まない
 export async function GET(request: Request) {
@@ -32,6 +33,7 @@ export async function GET(request: Request) {
       createdAt: true,
       project: { select: { name: true } },
       records: { select: { id: true, body: true, createdAt: true } },
+      tags: TASK_TAGS_SELECT, // S4 のタグの絞り込みと表示に使う
     },
   });
 

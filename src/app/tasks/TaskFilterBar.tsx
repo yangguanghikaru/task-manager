@@ -1,26 +1,39 @@
 import type { ReactNode } from "react";
 import { TASK_STATUS_LABELS } from "@/lib/labels";
+import TagFilterSelect, { type TagOption } from "@/components/TagFilterSelect";
 import type { TaskFilters } from "@/lib/task-list";
 
 export type PersonRow = { id: number; name: string; isMe: boolean };
 
 // 絞り込みに使う URL のパラメーター
-export const FILTER_KEYS = ["status", "assignee", "requester", "due"] as const;
+export const FILTER_KEYS = [
+  "status",
+  "assignee",
+  "requester",
+  "due",
+  "tag",
+] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 
 type Props = {
   filters: TaskFilters; // resolveTaskFilters の結果
   people: PersonRow[];
+  tags: TagOption[]; // GET /api/tags（登録順）
   onChange: (key: FilterKey, value: string | null) => void; // null は初期値（URL から外す）
 };
 
 // 一覧の上の絞り込みの欄。選択肢の value は URL の値と同じで、初期値だけ "" にする
-export default function TaskFilterBar({ filters, people, onChange }: Props) {
+export default function TaskFilterBar({
+  filters,
+  people,
+  tags,
+  onChange,
+}: Props) {
   const me = people.filter((p) => p.isMe);
   const others = people.filter((p) => !p.isMe);
 
   return (
-    <div className="mb-4 grid grid-cols-4 gap-2">
+    <div className="mb-4 grid grid-cols-5 gap-2">
       <FilterSelect
         label="ステータス"
         value={filters.status === "UNFINISHED" ? "" : filters.status}
@@ -77,6 +90,12 @@ export default function TaskFilterBar({ filters, people, onChange }: Props) {
         <option value="week">今週</option>
         <option value="none">期日なし</option>
       </FilterSelect>
+
+      <TagFilterSelect
+        value={filters.tag}
+        tags={tags}
+        onChange={(value) => onChange("tag", value)}
+      />
     </div>
   );
 }

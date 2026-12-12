@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { TaskStatus } from "@/generated/prisma/client";
+import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
 import {
   checkFixOf,
   isFollowUpDateAllowed,
@@ -31,7 +32,13 @@ export async function GET(request: Request) {
       { dueDate: { sort: "asc", nulls: "last" } },
       { createdAt: "desc" },
     ],
-    include: { project: true, assignee: true, requester: true },
+    // tags：S2 の技術タグの絞り込みと詳細パネルに使う（{ id, name }[]、id の順）
+    include: {
+      project: true,
+      assignee: true,
+      requester: true,
+      tags: TASK_TAGS_SELECT,
+    },
   });
 
   return Response.json(tasks);

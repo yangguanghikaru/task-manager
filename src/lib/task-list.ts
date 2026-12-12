@@ -104,7 +104,11 @@ export type TaskFilters = {
   assigneeId: number | null;
   requesterId: number | "NONE" | null; // NONE：依頼者なし
   due: (typeof DUE_PARAMS)[number] | null;
+  tag: TagFilter;
 };
+
+// 技術タグの条件。数値はタグの id、NONE はタグなし、null は「すべて」（S2 と S4 で共通）
+export type TagFilter = number | "NONE" | null;
 
 /**
  * URL の値から、S2 の上の絞り込みの条件を決める。
@@ -117,8 +121,10 @@ export function resolveTaskFilters(
     assignee: string | null;
     requester: string | null;
     due: string | null;
+    tag: string | null;
   },
   people: { id: number; isMe: boolean }[],
+  tags: { id: number }[],
 ): TaskFilters {
   const others = people.filter((p) => !p.isMe);
   return {
@@ -129,7 +135,32 @@ export function resolveTaskFilters(
         ? "NONE"
         : findPersonId(params.requester, others),
     due: DUE_PARAMS.find((d) => d === params.due) ?? null,
+    tag: resolveTagFilter(params.tag, tags),
   };
+}
+
+/**
+ * URL の ?tag= の値から、技術タグの条件を決める（S2 と S4 で共通）。
+ * none はタグなし。tags にあるタグの id ならその id。それ以外（不正・ないタグ）は null（すべて）
+ */
+export function resolveTagFilter(
+  param: string | null,
+  tags: { id: number }[],
+): TagFilter {
+  if (param === "none") return "NONE";
+  if (param === null) return null;
+  const id = parseId(param);
+  return tags.some((t) => t.id === id) ? id : null;
+}
+
+/** タスクのタグが、技術タグの条件を満たすか（S2 と S4 で共通） */
+export function matchesTagFilter(
+  tags: { id: number }[],
+  filter: TagFilter,
+): boolean {
+  if (filter === null) return true;
+  if (filter === "NONE") return tags.length === 0;
+  return tags.some((t) => t.id === filter);
 }
 
 /** URL の id が people にいる人ならその id を、そうでなければ null を返す。 */
@@ -154,15 +185,17 @@ export function filterTasks<
     dueDate: string | null;
     assignee: { id: number };
     requester: { id: number } | null;
+    tags: { id: number }[];
   },
 >(tasks: T[], filters: TaskFilters, today: string): T[] {
-  const { status, assigneeId, requesterId, due } = filters;
+  const { status, assigneeId, requesterId, due, tag } = filters;
   return tasks.filter(
     (t) =>
       matchesStatus(t.status, status) &&
       (assigneeId === null || t.assignee.id === assigneeId) &&
       matchesRequester(t.requester, requesterId) &&
-      matchesDue(t.dueDate, due, today),
+      matchesDue(t.dueDate, due, today) &&
+      matchesTagFilter(t.tags, tag),
   );
 }
 

@@ -1,28 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import TagFilterSelect, { type TagOption } from "@/components/TagFilterSelect";
 import { TASK_STATUS_LABELS } from "@/lib/labels";
 import {
   highlightParts,
   parseSearchQuery,
   type SearchResult,
 } from "@/lib/search";
+import { matchesTagFilter, resolveTagFilter } from "@/lib/task-list";
 
 type LoadResult =
-  { ok: true; results: SearchResult[] } | { ok: false; error: string };
+  | { ok: true; results: SearchResult[]; tags: TagOption[] }
+  | { ok: false; error: string };
 
 // API からデータを取得する（ReportView の loadReport と同じ形）。
 // 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
 // ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
 async function loadSearch(q: string): Promise<LoadResult> {
-  const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-  if (!res.ok) {
+  const [res, tagsRes] = await Promise.all([
+    fetch(`/api/search?q=${encodeURIComponent(q)}`),
+    fetch("/api/tags"), // 技術タグの絞り込みの選択肢（登録順）
+  ]);
+  if (!res.ok || !tagsRes.ok) {
     return { ok: false, error: "データの取得に失敗しました" };
   }
   const results: SearchResult[] = await res.json();
-  return { ok: true, results };
+  const tags: TagOption[] = await tagsRes.json();
+  return { ok: true, results, tags };
 }
 
 // 検索語を <mark> で囲んで出す（HTML の文字列は作らない）
@@ -36,9 +43,11 @@ function Highlighted({ text, terms }: { text: string; terms: string[] }) {
   );
 }
 
-// S4 検索結果。画面の状態は URL の q だけに持つ（ADR-019 と同じ考え方）
+// S4 検索結果。画面の状態は URL の q と tag だけに持つ（ADR-019 と同じ考え方）
 export default function SearchView() {
-  const q = useSearchParams().get("q") ?? "";
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const q = searchParams.get("q") ?? "";
   const terms = parseSearchQuery(q);
   const hasTerms = terms.length > 0;
 
@@ -77,17 +86,34 @@ export default function SearchView() {
     return <p className="p-8 text-red-500">{result.error}</p>;
   }
 
+  // タグの絞り込みは画面の側で行う（S2 と同じ関数。取り直さない）。不正な値・ないタグは「すべて」
+  const tag = resolveTagFilter(searchParams.get("tag"), result.tags);
+  const results = result.results.filter((item) =>
+    matchesTagFilter(item.tags, tag),
+  );
+
+  // URL の tag だけを変える（null は外す）。replace は「戻る」の履歴を増やさない（S2 と同じ）
+  function replaceTag(value: string | null) {
+    const params = new URLSearchParams(window.location.search);
+    if (value === null) params.delete("tag");
+    else params.set("tag", value);
+    router.replace(`/search?${params.toString()}`, { scroll: false });
+  }
+
   return (
     <main className="p-8">
       <h1 className="mb-2 text-2xl font-bold">検索結果</h1>
+      <div className="mb-2 w-60">
+        <TagFilterSelect value={tag} tags={result.tags} onChange={replaceTag} />
+      </div>
       <p className="mb-4 text-gray-500">
-        「{q}」の検索結果 {result.results.length} 件
+        「{q}」の検索結果 {results.length} 件
       </p>
-      {result.results.length === 0 ? (
+      {results.length === 0 ? (
         <p className="text-gray-500">見つかりませんでした</p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {result.results.map((item) => (
+          {results.map((item) => (
             <li key={item.id}>
               <Link
                 href={`/tasks/${item.id}`}
@@ -98,6 +124,8 @@ export default function SearchView() {
                 </p>
                 <p className="text-sm text-gray-500">
                   {item.projectName}・{TASK_STATUS_LABELS[item.status]}
+                  {item.tags.length > 0 &&
+                    `・${item.tags.map((t) => t.name).join("、")}`}
                 </p>
                 {item.excerpt !== null && (
                   <p className="mt-1 text-sm">

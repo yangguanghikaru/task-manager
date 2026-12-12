@@ -140,8 +140,9 @@ function compareNewest(
   return b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id;
 }
 
-// タスクの並びに使う日時。記録の作成日時のうち一番新しいもの。記録がなければタスクの登録日時
-function latestActivity(task: {
+// タスクの並びに使う日時。記録の作成日時のうち一番新しいもの。記録がなければタスクの登録日時。
+// 「同じ技術タグのタスク」の並び（src/lib/related-tasks.ts）でも使う
+export function latestActivity(task: {
   createdAt: Date;
   records: { createdAt: Date }[];
 }): Date {
@@ -172,6 +173,7 @@ export type SearchCandidate = {
   createdAt: Date;
   project: { name: string };
   records: { id: number; body: string; createdAt: Date }[];
+  tags: { id: number; name: string }[]; // id の順
 };
 
 // GET /api/search の結果の1件
@@ -181,6 +183,7 @@ export type SearchResult = {
   status: TodayTaskStatus;
   projectName: string;
   excerpt: string | null; // タイトルだけが一致したときは null
+  tags: { id: number; name: string }[]; // id の順
 };
 
 /**
@@ -199,6 +202,7 @@ export function buildSearchResults(
       status: task.status,
       projectName: task.project.name,
       excerpt: record === null ? null : buildExcerpt(record.body, terms),
+      tags: task.tags,
     };
   });
 }

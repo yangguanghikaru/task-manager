@@ -18,6 +18,7 @@ import {
 } from "@/lib/task-list";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
 import TaskDetailPanel from "./TaskDetailPanel";
+import type { TagOption } from "@/components/TagFilterSelect";
 import TaskFilterBar, { FILTER_KEYS, type PersonRow } from "./TaskFilterBar";
 import TaskForm, { type CreatedTask } from "./TaskForm";
 
@@ -32,6 +33,7 @@ export type TaskRow = {
   project: { id: number; name: string };
   assignee: { id: number; name: string; isMe: boolean };
   requester: { id: number; name: string } | null;
+  tags: { id: number; name: string }[]; // 技術タグ（id の順）
 };
 
 type ProjectRow = { id: number; name: string };
@@ -42,6 +44,7 @@ type LoadResult =
       tasks: TaskRow[];
       projects: ProjectRow[];
       people: PersonRow[];
+      tags: TagOption[]; // GET /api/tags（技術タグの絞り込みの選択肢。登録順）
       today: string;
       includeFinished: boolean; // tasks に完了したタスクも入っているか
     }
@@ -51,27 +54,35 @@ type LoadResult =
 // 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
 // ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
 async function loadTasks(includeFinished: boolean): Promise<LoadResult> {
-  const [tasksRes, projectsRes, peopleRes] = await Promise.all([
+  const [tasksRes, projectsRes, peopleRes, tagsRes] = await Promise.all([
     fetch(includeFinished ? "/api/tasks?includeFinished=true" : "/api/tasks"),
     fetch("/api/projects?status=IN_PROGRESS"),
     fetch("/api/people"),
+    fetch("/api/tags"),
   ]);
-  if (!tasksRes.ok || !projectsRes.ok || !peopleRes.ok) {
+  if (!tasksRes.ok || !projectsRes.ok || !peopleRes.ok || !tagsRes.ok) {
     return { ok: false, error: "データの取得に失敗しました" };
   }
   const tasks: TaskRow[] = await tasksRes.json();
   const projects: ProjectRow[] = await projectsRes.json();
   const people: PersonRow[] = await peopleRes.json();
+  const tags: TagOption[] = await tagsRes.json();
   // 「今日」は、データを取得するたびに、ブラウザで現在時刻から求める（S1 と同じ）
   const today = getTodayInTokyo(new Date());
-  return { ok: true, tasks, projects, people, today, includeFinished };
+  return { ok: true, tasks, projects, people, tags, today, includeFinished };
 }
 
 // ステータスの条件だけを URL の値から決める。
 // 完了したタスクも取得するかは、人の一覧を取得する前に決める必要があるため、分けている
 function resolveStatus(param: string | null): TaskFilters["status"] {
-  const params = { status: param, assignee: null, requester: null, due: null };
-  return resolveTaskFilters(params, []).status;
+  const params = {
+    status: param,
+    assignee: null,
+    requester: null,
+    due: null,
+    tag: null,
+  };
+  return resolveTaskFilters(params, [], []).status;
 }
 
 export default function TasksView() {
@@ -100,7 +111,7 @@ export default function TasksView() {
     return <p className="p-8 text-red-500">{result.error}</p>;
   }
 
-  const { tasks, projects, people, today } = result;
+  const { tasks, projects, people, tags, today } = result;
   // 完了したタスクを取得している間は true。一覧の場所に「読み込み中…」を出す
   // （手元のデータだけで絞ると、取得が終わるまで「タスクはありません」と出てしまう）
   const waitingFinished = includeFinished && !result.includeFinished;
@@ -121,8 +132,10 @@ export default function TasksView() {
       assignee: searchParams.get("assignee"),
       requester: searchParams.get("requester"),
       due: searchParams.get("due"),
+      tag: searchParams.get("tag"),
     },
     people,
+    tags,
   );
   const projectTasks = filterByProject(tasks, projectId);
   const rows = sortTaskList(filterTasks(projectTasks, filters, today));
@@ -242,6 +255,7 @@ export default function TasksView() {
           <TaskFilterBar
             filters={filters}
             people={people}
+            tags={tags}
             onChange={(key, value) => replaceQuery({ [key]: value })}
           />
           {waitingFinished ? (

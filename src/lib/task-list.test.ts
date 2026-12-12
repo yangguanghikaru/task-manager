@@ -197,12 +197,19 @@ describe("resolveTaskFilters", () => {
     { id: 2, isMe: false },
     { id: 3, isMe: false },
   ];
-  const noParams = { status: null, assignee: null, requester: null, due: null };
+  const noParams = {
+    status: null,
+    assignee: null,
+    requester: null,
+    due: null,
+    tag: null,
+  };
   const initial = {
     status: "UNFINISHED",
     assigneeId: null,
     requesterId: null,
     due: null,
+    tag: null,
   };
 
   it.each([
@@ -281,7 +288,7 @@ describe("resolveTaskFilters", () => {
     },
   ])("#$no $note", ({ params, expected }) => {
     // 指定していない項目は、初期値のままであることも確かめる
-    expect(resolveTaskFilters({ ...noParams, ...params }, people)).toEqual({
+    expect(resolveTaskFilters({ ...noParams, ...params }, people, [])).toEqual({
       ...initial,
       ...expected,
     });
@@ -295,6 +302,7 @@ describe("filterTasks", () => {
     dueDate: string | null;
     assignee: { id: number };
     requester: { id: number } | null;
+    tags: { id: number }[];
   };
   type Case = {
     no: number;
@@ -310,12 +318,14 @@ describe("filterTasks", () => {
     assigneeId: null,
     requesterId: null,
     due: null,
+    tag: null,
   };
   const baseTask: Omit<Task, "id"> = {
     status: "NOT_STARTED",
     dueDate: null,
     assignee: { id: 1 },
     requester: null,
+    tags: [],
   };
 
   it.each<Case>([
@@ -450,6 +460,60 @@ describe("filterTasks", () => {
     const input = tasks.map((t, i) => ({ ...baseTask, ...t, id: i + 1 }));
     const result = filterTasks(input, { ...initial, ...filters }, today);
     expect(result.map((t) => t.id)).toEqual(expectedIds);
+  });
+});
+
+describe("resolveTaskFilters（技術タグ）", () => {
+  const noParams = {
+    status: null,
+    assignee: null,
+    requester: null,
+    due: null,
+    tag: null,
+  };
+  const tags = [{ id: 1 }];
+
+  it.each([
+    { no: "T1", note: "ある id", tag: "1", expected: 1 },
+    { no: "T2", note: "none はタグなし", tag: "none", expected: "NONE" },
+    { no: "T3", note: "ないタグの id は すべて", tag: "99", expected: null },
+    { no: "T4", note: "先頭が0の数字は すべて", tag: "01", expected: null },
+    { no: "T5", note: "指定なし（null）は すべて", tag: null, expected: null },
+  ])("$no $note", ({ tag, expected }) => {
+    expect(resolveTaskFilters({ ...noParams, tag }, [], tags).tag).toBe(
+      expected,
+    );
+  });
+});
+
+describe("filterTasks（技術タグ）", () => {
+  const today = "2026-12-09";
+  const base = {
+    status: "NOT_STARTED" as const,
+    dueDate: null,
+    assignee: { id: 1 },
+    requester: null,
+  };
+  const tasks = [
+    { ...base, id: 1, title: "A", tags: [{ id: 1 }, { id: 4 }] },
+    { ...base, id: 2, title: "B", tags: [{ id: 4 }] },
+    { ...base, id: 3, title: "C", tags: [] },
+  ];
+  const initial: TaskFilters = {
+    status: "UNFINISHED",
+    assigneeId: null,
+    requesterId: null,
+    due: null,
+    tag: null,
+  };
+
+  it.each([
+    { no: "T6", note: "タグ 1", tag: 1, expected: ["A"] },
+    { no: "T7", note: "タグなし", tag: "NONE" as const, expected: ["C"] },
+    { no: "T8", note: "すべて", tag: null, expected: ["A", "B", "C"] },
+  ])("$no $note", ({ tag, expected }) => {
+    const result = filterTasks(tasks, { ...initial, tag }, today);
+    expect(result.map((t) => t.title)).toEqual(expected);
   });
 });
 

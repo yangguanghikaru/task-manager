@@ -49,6 +49,11 @@ export default function TaskDetailPanel({
           />
         </Item>
         <Item label="種類">{TASK_KIND_LABELS[task.kind]}</Item>
+        <Item label="技術タグ">
+          {task.tags.length === 0
+            ? "—"
+            : task.tags.map((t) => t.name).join("、")}
+        </Item>
       </dl>
       <div className="border-t py-1">
         <h3 className="mb-1 text-sm">最新の記録</h3>
