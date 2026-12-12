@@ -6,9 +6,21 @@ import remarkGfm from "remark-gfm";
 // - 本文の中の HTML は実行せず、文字として表示する（rehype-raw は使わない。skipHtml も変えない）
 // - リンクと画像の URL は、http・https・mailto など安全なスキームだけを残す（urlTransform を変えない）
 // remark-gfm は、表・チェックリスト・取り消し線を表示するために使う
-export default function Markdown({ children }: { children: string }) {
+// size="sm" は、狭い場所（S2 の詳細パネルの抜粋）で文字を小さくするときに使う。省略すると通常の大きさ。
+// prose-sm は大きさと余白だけを持ち、色やリストの記号は prose が持つので、prose は外さない
+export default function Markdown({
+  children,
+  size,
+}: {
+  children: string;
+  size?: "sm";
+}) {
+  const className =
+    size === "sm"
+      ? "prose prose-sm max-w-none dark:prose-invert"
+      : "prose max-w-none dark:prose-invert";
   return (
-    <div className="prose max-w-none dark:prose-invert">
+    <div className={className}>
       <ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>
     </div>
   );

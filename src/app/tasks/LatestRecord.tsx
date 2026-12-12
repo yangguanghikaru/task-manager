@@ -75,10 +75,14 @@ export default function LatestRecord({
           </span>
         )}
       </p>
-      {/* 4行ぶん（prose の1行 = 1.75rem × 4 = 7rem）で切り、はみ出た分は見せない。
+      {/* 4行ぶん（prose-sm の1行 = 1.5rem × 4 = 6rem）で切り、はみ出た分は見せない。
+          prose-sm の行の高さは、文字 14px × 24/14 = 24px
+          （出典：node_modules/@tailwindcss/typography/src/styles.js の sm）。
           line-clamp は見出し・リスト・表など複数のブロックをまたぐと切り方が安定しないので、高さで切る */}
-      <div className="max-h-28 overflow-hidden">
-        <Markdown>{hideEmptyTemplateSections(record.body, kind)}</Markdown>
+      <div className="max-h-24 overflow-hidden">
+        <Markdown size="sm">
+          {hideEmptyTemplateSections(record.body, kind)}
+        </Markdown>
       </div>
     </div>
   );
