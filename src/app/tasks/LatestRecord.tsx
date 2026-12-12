@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Markdown from "@/components/Markdown";
-import { formatDateTimeJa } from "@/lib/date";
+import RecordDateTime from "@/components/RecordDateTime";
 import type { TaskKindValue } from "@/lib/labels";
 import { hideEmptyTemplateSections } from "@/lib/record-template";
 import type { RecordRow } from "./record-types";
@@ -66,15 +66,12 @@ export default function LatestRecord({
 
   return (
     <div>
-      {/* 日時の出し方は S3 の記録の一覧と同じ */}
-      <p className="text-sm text-gray-500">
-        {formatDateTimeJa(record.createdAt, today)}
-        {record.editedAt !== null && (
-          <span className="ml-2">
-            （編集 {formatDateTimeJa(record.editedAt, today)}）
-          </span>
-        )}
-      </p>
+      {/* 日時の出し方は S3 の記録の一覧と同じ部品 */}
+      <RecordDateTime
+        createdAt={record.createdAt}
+        editedAt={record.editedAt}
+        today={today}
+      />
       {/* 4行ぶん（prose-sm の1行 = 1.5rem × 4 = 6rem）で切り、はみ出た分は見せない。
           prose-sm の行の高さは、文字 14px × 24/14 = 24px
           （出典：node_modules/@tailwindcss/typography/src/styles.js の sm）。

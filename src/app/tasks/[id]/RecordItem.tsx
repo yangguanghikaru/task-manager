@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Markdown from "@/components/Markdown";
-import { formatDateTimeJa } from "@/lib/date";
+import RecordDateTime from "@/components/RecordDateTime";
 import type { TaskKindValue } from "@/lib/labels";
 import {
   hideEmptyTemplateSections,
@@ -106,14 +106,11 @@ export default function RecordItem({
   return (
     <li className="mb-4 rounded border p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="text-sm text-gray-500">
-          {formatDateTimeJa(record.createdAt, today)}
-          {record.editedAt !== null && (
-            <span className="ml-2">
-              （編集 {formatDateTimeJa(record.editedAt, today)}）
-            </span>
-          )}
-        </p>
+        <RecordDateTime
+          createdAt={record.createdAt}
+          editedAt={record.editedAt}
+          today={today}
+        />
         {/* 編集中は「添付」「編集」「削除」を出さない */}
         {draft === null && (
           <div className="flex gap-3">
