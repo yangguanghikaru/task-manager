@@ -1,13 +1,13 @@
 import { prisma } from "@/lib/prisma";
 import { validateProjectPatch } from "@/lib/master-validation";
-import { parseTaskId } from "@/lib/task-validation";
+import { parseIdParam } from "@/lib/id";
 
 // プロジェクトの更新（今は status だけ）
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const id = parseTaskId((await params).id);
+  const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(
       { error: "id は正の整数で指定してください" },

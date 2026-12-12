@@ -1,4 +1,5 @@
 import { getEndOfWeek } from "@/lib/date";
+import { parseIdParam } from "@/lib/id";
 import type { TodayTaskStatus } from "@/lib/today-tasks";
 
 /**
@@ -14,7 +15,7 @@ export function resolveProjectFilter(
   if (param === null || param === "") {
     return { projectId: null, notFound: false };
   }
-  const id = parseId(param);
+  const id = parseIdParam(param);
   if (id !== null && projects.some((p) => p.id === id)) {
     return { projectId: id, notFound: false };
   }
@@ -32,13 +33,8 @@ export function resolveSelectedTask<T extends { id: number }>(
   projectTasks: T[],
 ): T | null {
   if (param === null) return null;
-  const id = parseId(param);
+  const id = parseIdParam(param);
   return projectTasks.find((t) => t.id === id) ?? null;
-}
-
-/** URL の id の文字列を数値にする。先頭が0でない正の整数でなければ null（"01" や "1.0" は不正）。 */
-function parseId(param: string): number | null {
-  return /^[1-9][0-9]*$/.test(param) ? Number(param) : null;
 }
 
 /** プロジェクトで絞り込む。projectId が null なら全件を返す。 */
@@ -149,7 +145,7 @@ export function resolveTagFilter(
 ): TagFilter {
   if (param === "none") return "NONE";
   if (param === null) return null;
-  const id = parseId(param);
+  const id = parseIdParam(param);
   return tags.some((t) => t.id === id) ? id : null;
 }
 
@@ -169,7 +165,7 @@ function findPersonId(
   people: { id: number }[],
 ): number | null {
   if (param === null) return null;
-  const id = parseId(param);
+  const id = parseIdParam(param);
   return people.some((p) => p.id === id) ? id : null;
 }
 

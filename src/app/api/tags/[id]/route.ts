@@ -5,14 +5,14 @@ import {
   validateTagPatch,
 } from "@/lib/master-validation";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
-import { parseTaskId } from "@/lib/task-validation";
+import { parseIdParam } from "@/lib/id";
 
 type Params = { params: Promise<{ id: string }> };
 
 // 技術タグの名前・キーワードの変更（削除は作らない）。
 // タグがないことは、先に探さずに、update の例外（P2025）で判定する（records/[id] と同じ）
 export async function PATCH(request: Request, { params }: Params) {
-  const id = parseTaskId((await params).id);
+  const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(
       { error: "id は正の整数で指定してください" },

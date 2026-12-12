@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
-import { parseTaskId } from "@/lib/task-validation";
+import { parseIdParam } from "@/lib/id";
 import {
   readAttachmentFile,
   removeAttachmentFiles,
@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: Params) {
   // リクエストのたびに実行する（ADR-017）
   await connection();
 
-  const id = parseTaskId((await params).id);
+  const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
   }
@@ -62,7 +62,7 @@ export async function GET(_request: Request, { params }: Params) {
 // 添付を1件消す。DB から消したあとで、ファイルを消す（ADR-022）。
 // ファイルを消せなかったときは、ログに出すだけで 204 を返す（残ったファイルは、あとで片づける）
 export async function DELETE(_request: Request, { params }: Params) {
-  const id = parseTaskId((await params).id);
+  const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
   }

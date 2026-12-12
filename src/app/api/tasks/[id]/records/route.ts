@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
-import { parseTaskId } from "@/lib/task-validation";
+import { parseIdParam } from "@/lib/id";
 import { validateRecordInput } from "@/lib/record-validation";
 import { RECORD_INCLUDE } from "@/lib/attachment-select";
 
@@ -15,7 +15,7 @@ export async function GET(_request: Request, { params }: Params) {
   // リクエストのたびに実行する（ADR-017）
   await connection();
 
-  const id = parseTaskId((await params).id);
+  const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
   }
@@ -38,7 +38,7 @@ export async function GET(_request: Request, { params }: Params) {
 
 // 対応記録の追加（完了したタスクにも追加できる）
 export async function POST(request: Request, { params }: Params) {
-  const id = parseTaskId((await params).id);
+  const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
   }

@@ -47,20 +47,6 @@ export function parseIncludeFinished(param: string | null): boolean | null {
 }
 
 /**
- * URL のタスクの id（/api/tasks/[id] の [id]）を数値にする。
- * 先頭が0でない正の整数でなければ null（"01" や "1.5" は不正）。
- *
- * 9007199254740991 を超える値も null にする。Number() で正確に表せず、別の id で検索してしまうため
- * （例："9007199254740993" は 9007199254740992 になる）。
- * この点だけ、src/lib/task-list.ts の parseId（DB には送らない）と違う。
- */
-export function parseTaskId(param: string): number | null {
-  if (!/^[1-9][0-9]*$/.test(param)) return null;
-  const id = Number(param);
-  return Number.isSafeInteger(id) ? id : null;
-}
-
-/**
  * タスクの登録で送られた修正元タスクの id（fixOfId）を調べる。
  * - 未指定・null なら null（修正元なし）
  * - 1以上の安全な整数なら、その数

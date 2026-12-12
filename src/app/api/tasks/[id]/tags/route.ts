@@ -1,14 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
 import { validateTagIdInput } from "@/lib/task-tags";
-import { parseTaskId } from "@/lib/task-validation";
+import { parseIdParam } from "@/lib/id";
 
 type Params = { params: Promise<{ id: string }> };
 
 // タスクに技術タグを1つ付ける（ADR-024）。もう付いていても 200（同じ結果）。
 // 成功したら、そのタスクのタグの一覧（{ id, name }[]、id の順）を返す
 export async function POST(request: Request, { params }: Params) {
-  const id = parseTaskId((await params).id);
+  const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(
       { error: "id は正の整数で指定してください" },

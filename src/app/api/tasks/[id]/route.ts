@@ -1,12 +1,12 @@
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
+import { parseIdParam } from "@/lib/id";
 import { Prisma } from "@/generated/prisma/client";
 import { removeAttachmentFiles } from "@/lib/attachment-storage";
 import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
 import {
   checkTaskUpdate,
-  parseTaskId,
   resolveCompletedAt,
   resolveReported,
   validateTaskUpdateInput,
@@ -40,7 +40,7 @@ export async function GET(
   // リクエストのたびに実行する（ADR-017）
   await connection();
 
-  const id = parseTaskId((await params).id);
+  const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
   }
@@ -61,7 +61,7 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const id = parseTaskId((await params).id);
+  const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
   }
@@ -181,7 +181,7 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const id = parseTaskId((await params).id);
+  const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
   }

@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { selectRelatedTasks } from "@/lib/related-tasks";
 import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
-import { parseTaskId } from "@/lib/task-validation";
+import { parseIdParam } from "@/lib/id";
 
 // 「同じ技術タグのタスク」（S3）。そのタスクと1つ以上同じタグを持つほかのタスクを、最大5件返す。
 // 完了したタスクと、終了したプロジェクトのタスクも含める。選び方と並べ方は selectRelatedTasks に任せる
@@ -13,7 +13,7 @@ export async function GET(
   // リクエストのたびに実行する（ADR-017）
   await connection();
 
-  const id = parseTaskId((await params).id);
+  const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(
       { error: "id は正の整数で指定してください" },

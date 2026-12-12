@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
-import { parseTaskId } from "@/lib/task-validation";
+import { parseIdParam } from "@/lib/id";
 import { validateAttachments } from "@/lib/attachment-validation";
 import {
   removeAttachmentFiles,
@@ -16,7 +16,7 @@ const RECORD_NOT_FOUND = { error: "指定された対応記録が存在しませ
 // 対応記録への添付（multipart/form-data の files に、1〜10 ファイル）。
 // 全部を確かめてから保存し、1つでもだめなら何も保存しない（ADR-022）
 export async function POST(request: Request, { params }: Params) {
-  const id = parseTaskId((await params).id);
+  const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
   }

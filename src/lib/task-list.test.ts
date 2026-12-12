@@ -189,6 +189,12 @@ describe("resolveSelectedTask", () => {
   ])("#$no $note（$param）", ({ param, expected }) => {
     expect(resolveSelectedTask(param, [task1, task2])).toEqual(expected);
   });
+
+  it("#53 大きい id は null（安全な範囲を超える id は、丸めた数で一致させない）", () => {
+    // Number("99999999999999999999") は 1e20 に丸められる。丸めた数の id のタスクがあっても選ばない
+    const rounded = { id: Number("99999999999999999999") };
+    expect(resolveSelectedTask("99999999999999999999", [rounded])).toBeNull();
+  });
 });
 
 describe("resolveTaskFilters", () => {

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
-import { parseTaskId } from "@/lib/task-validation";
+import { parseIdParam } from "@/lib/id";
 
 type Params = { params: Promise<{ id: string; tagId: string }> };
 
@@ -8,14 +8,14 @@ type Params = { params: Promise<{ id: string; tagId: string }> };
 // 成功したら、そのタスクのタグの一覧（{ id, name }[]、id の順）を返す
 export async function DELETE(_request: Request, { params }: Params) {
   const { id: idParam, tagId: tagIdParam } = await params;
-  const id = parseTaskId(idParam);
+  const id = parseIdParam(idParam);
   if (id === null) {
     return Response.json(
       { error: "id は正の整数で指定してください" },
       { status: 400 },
     );
   }
-  const tagId = parseTaskId(tagIdParam);
+  const tagId = parseIdParam(tagIdParam);
   if (tagId === null) {
     return Response.json(
       { error: "tagId は正の整数で指定してください" },
