@@ -69,6 +69,17 @@ model Task {
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
   records       Record[]
+  tags          Tag[]
+}
+
+/// 技術タグ（F11）。タスクとは多対多（暗黙の中間テーブル）
+model Tag {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  keywords  String   @default("") /// 候補を出すためのキーワードを改行でつないだもの（ADR-024）。タグの名前は入れなくてよい
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tasks     Task[]
 }
 
 model Record {

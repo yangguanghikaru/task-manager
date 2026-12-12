@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  keywordsFromText,
+  keywordsToText,
   validatePersonInput,
   validateProjectInput,
   validateProjectPatch,
+  validateTagInput,
+  validateTagPatch,
 } from "@/lib/master-validation";
 
 const NOT_OBJECT = { ok: false, error: "リクエストの形が正しくありません" };
@@ -180,5 +184,117 @@ describe("validateProjectPatch", () => {
   it("#7 オブジェクトでない（null・配列）", () => {
     expect(validateProjectPatch(null)).toEqual(NOT_OBJECT);
     expect(validateProjectPatch([])).toEqual(NOT_OBJECT);
+  });
+});
+
+const KEYWORDS_NOT_STRING_ARRAY = {
+  ok: false,
+  error: "keywords は文字列の配列で指定してください",
+};
+
+describe("validateTagInput", () => {
+  it.each([
+    {
+      no: 1,
+      note: "名前とキーワード",
+      body: { name: "権限", keywords: ["プロファイル"] },
+      expected: {
+        ok: true,
+        data: { name: "権限", keywords: ["プロファイル"] },
+      },
+    },
+    {
+      no: 2,
+      note: "名前の前後の空白を除く",
+      body: { name: "  権限 ", keywords: [] },
+      expected: { ok: true, data: { name: "権限", keywords: [] } },
+    },
+    {
+      no: 3,
+      note: "keywords がなければ空の配列",
+      body: { name: "権限" },
+      expected: { ok: true, data: { name: "権限", keywords: [] } },
+    },
+    { no: 4, note: "name が空", body: { name: "" }, expected: NAME_REQUIRED },
+    {
+      no: 5,
+      note: "keywords が文字列",
+      body: { name: "x", keywords: "a" },
+      expected: KEYWORDS_NOT_STRING_ARRAY,
+    },
+    {
+      no: 6,
+      note: "keywords に文字列でないもの",
+      body: { name: "x", keywords: ["a", 1] },
+      expected: KEYWORDS_NOT_STRING_ARRAY,
+    },
+    {
+      no: 7,
+      note: "キーワードの前後の空白を除き、空と重複を捨てる",
+      body: { name: "x", keywords: [" a ", "", "a", "b"] },
+      expected: { ok: true, data: { name: "x", keywords: ["a", "b"] } },
+    },
+    {
+      no: 8,
+      note: "知らないキー",
+      body: { name: "x", foo: 1 },
+      expected: { ok: false, error: "受け付けない項目が含まれています：foo" },
+    },
+    {
+      no: 9,
+      note: "オブジェクトでない（null）",
+      body: null,
+      expected: NOT_OBJECT,
+    },
+  ])("T$no $note", ({ body, expected }) => {
+    expect(validateTagInput(body)).toEqual(expected);
+  });
+});
+
+describe("validateTagPatch", () => {
+  it.each([
+    {
+      no: 10,
+      note: "変更する項目がない",
+      body: {},
+      expected: { ok: false, error: "変更する項目がありません" },
+    },
+    {
+      no: 11,
+      note: "name だけ（keywords は含めない）",
+      body: { name: " 新しい " },
+      expected: { ok: true, data: { name: "新しい" } },
+    },
+    {
+      no: 12,
+      note: "keywords だけ（name は含めない）",
+      body: { keywords: ["a"] },
+      expected: { ok: true, data: { keywords: ["a"] } },
+    },
+    { no: 13, note: "name が空", body: { name: "" }, expected: NAME_REQUIRED },
+    {
+      no: 14,
+      note: "知らないキー",
+      body: { status: "x" },
+      expected: {
+        ok: false,
+        error: "変更できない項目が含まれています：status",
+      },
+    },
+  ])("T$no $note", ({ body, expected }) => {
+    expect(validateTagPatch(body)).toEqual(expected);
+  });
+});
+
+describe("keywordsToText / keywordsFromText", () => {
+  it("T15 キーワード → DB の文字列", () => {
+    expect(keywordsToText(["a", "b"])).toBe("a\nb");
+  });
+
+  it.each([
+    { no: 16, text: "a\nb", expected: ["a", "b"] },
+    { no: 17, text: "", expected: [] },
+  ])("T$no DB の文字列 → キーワード", ({ text, expected }) => {
+    expect(keywordsFromText(text)).toEqual(expected);
   });
 });

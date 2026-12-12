@@ -1,4 +1,4 @@
-// プロジェクトと人（マスタ）の入力チェックのうち、DB を使わずに判定できるもの（Prisma を import しない）。
+// プロジェクト・人・技術タグ（マスタ）の入力チェックのうち、DB を使わずに判定できるもの（Prisma を import しない）。
 // 同じ名前がすでにあるかは、DB を見ないと分からないので、ここでは扱わない
 
 // ProjectPhase（schema.prisma）と同じ値
@@ -92,7 +92,89 @@ export function validateProjectPatch(
   return { ok: true, status };
 }
 
-/** プロジェクトと人で共通のチェック。形 → 知らないキー → name の順に調べる。 */
+export type TagInput = { name: string; keywords: string[] };
+export type TagPatch = { name?: string; keywords?: string[] };
+
+/**
+ * 技術タグを追加するリクエストの中身を調べる（形 → 知らないキー → name → keywords の順）。
+ * keywords がなければ空の配列。キーワードは normalizeKeywords で整える
+ */
+export function validateTagInput(body: unknown): Result<TagInput> {
+  const base = validateNameAndKeys(body, ["name", "keywords"]);
+  if (!base.ok) return base;
+  const { name, fields } = base.data;
+
+  const keywords = normalizeKeywords(fields.keywords ?? []);
+  if (keywords === null) return KEYWORDS_ERROR;
+  return { ok: true, data: { name, keywords } };
+}
+
+/**
+ * PATCH /api/tags/[id] のリクエストの中身を調べる（形 → 知らないキー → 項目があるか → name → keywords の順）。
+ * 送られた項目だけを返す（送られなかった項目は、返す data に含めない）
+ */
+export function validateTagPatch(body: unknown): Result<TagPatch> {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return { ok: false, error: "リクエストの形が正しくありません" };
+  }
+
+  const allowedKeys = ["name", "keywords"];
+  const otherKeys = Object.keys(body).filter((k) => !allowedKeys.includes(k));
+  if (otherKeys.length > 0) {
+    return {
+      ok: false,
+      error: `変更できない項目が含まれています：${otherKeys.join(", ")}`,
+    };
+  }
+
+  const fields = body as Record<string, unknown>;
+  if (!("name" in fields) && !("keywords" in fields)) {
+    return { ok: false, error: "変更する項目がありません" };
+  }
+
+  const data: TagPatch = {};
+  if ("name" in fields) {
+    const name = typeof fields.name === "string" ? fields.name.trim() : "";
+    if (name === "") {
+      return { ok: false, error: "name は必須です" };
+    }
+    data.name = name;
+  }
+  if ("keywords" in fields) {
+    const keywords = normalizeKeywords(fields.keywords);
+    if (keywords === null) return KEYWORDS_ERROR;
+    data.keywords = keywords;
+  }
+  return { ok: true, data };
+}
+
+const KEYWORDS_ERROR = {
+  ok: false,
+  error: "keywords は文字列の配列で指定してください",
+} as const;
+
+/**
+ * キーワードの配列を整える。前後の空白を除き、空を捨て、まったく同じものは1つにする（順番は最初に出てきた順）。
+ * 文字列の配列でなければ null
+ */
+function normalizeKeywords(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  if (!value.every((v) => typeof v === "string")) return null;
+  const keywords = value.map((v: string) => v.trim()).filter((v) => v !== "");
+  return [...new Set(keywords)];
+}
+
+/** キーワードの配列を、DB に入れる文字列（改行でつないだもの）にする */
+export function keywordsToText(keywords: string[]): string {
+  return keywords.join("\n");
+}
+
+/** DB の文字列を、キーワードの配列に戻す。空文字なら空の配列 */
+export function keywordsFromText(text: string): string[] {
+  return text.split("\n").filter((keyword) => keyword !== "");
+}
+
+/** プロジェクトと人（とタグ）で共通のチェック。形 → 知らないキー → name の順に調べる。 */
 function validateNameAndKeys(
   body: unknown,
   allowedKeys: string[],
