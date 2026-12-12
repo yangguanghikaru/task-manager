@@ -22,7 +22,7 @@ Next.js 16（App Router）+ TypeScript / Route Handler / SQLite / Prisma **7系*
 
 - `npm run dev` / `npm run lint` / `npm run format` / `npm run format:check`
 - `npx prisma migrate dev --name <名前>` / `npx prisma db seed`
-- テスト：`npm test`（Vitest 導入後）
+- テスト：`npm test`
 
 ## 守ること
 
