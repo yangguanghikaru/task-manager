@@ -29,22 +29,27 @@ export default function AttachmentUploadButton({
   onError: (message: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false); // 送っている間だけ true
+  const [uploading, setUploading] = useState(false); // 送っている間だけ true（表示に使う）
+  // 同じく送っている間だけ true（2回目を止める判定に使う。S2 の TaskForm と同じ）。
+  // state（uploading）は、同じ tick の2回目の呼び出しではまだ false のまま（再描画の前なので）で間に合わないので、ref で止める
+  const uploadingRef = useRef(false);
 
   async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const input = e.currentTarget;
     const files = Array.from(input.files ?? []);
-    if (files.length === 0 || uploading) return;
+    if (files.length === 0 || uploadingRef.current) return;
 
     const formData = new FormData();
     for (const file of files) formData.append("files", file);
 
+    uploadingRef.current = true;
     onError("");
     setUploading(true);
     const result = await sendRequest<AttachmentRow[]>(
       `/api/records/${recordId}/attachments`,
       { method: "POST", body: formData, defaultError: DEFAULT_ERROR },
     );
+    uploadingRef.current = false;
     setUploading(false);
     // 同じファイルをもう一度選んでも change が起きるように、選んだ値を空に戻す
     input.value = "";

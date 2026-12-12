@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { sendRequest } from "@/lib/request";
 
 const DEFAULT_ERROR = "削除に失敗しました";
@@ -20,12 +20,17 @@ export default function RecordDeleteButton({
   onDeleted: () => void;
   onError: (message: string) => void;
 }) {
-  const [deleting, setDeleting] = useState(false); // 送っている間だけ true
+  const [deleting, setDeleting] = useState(false); // 送っている間だけ true（表示に使う）
+  // 同じく送っている間だけ true（2回目を止める判定に使う。S2 の TaskForm と同じ）。
+  // state（deleting）は、同じ tick の2回目の呼び出しではまだ false のまま（再描画の前なので）で間に合わないので、ref で止める
+  const deletingRef = useRef(false);
 
   async function handleClick() {
-    if (deleting) return; // 送っている間の2回目は無視する
+    if (deletingRef.current) return; // 送っている間の2回目は無視する
     if (!window.confirm("この記録を削除しますか？元に戻せません")) return;
 
+    // ref は、確認で OK を押したあと、送る直前に立てる（TaskDeleteButton と同じ）
+    deletingRef.current = true;
     onError("");
     setDeleting(true);
     const result = await sendRequest(`/api/records/${recordId}`, {
@@ -39,6 +44,7 @@ export default function RecordDeleteButton({
       // API のエラー文。なければ DEFAULT_ERROR（サーバーにつながらないときも）
       onError(result.error);
     }
+    deletingRef.current = false;
     setDeleting(false);
   }
 

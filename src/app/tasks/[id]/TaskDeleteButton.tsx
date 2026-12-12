@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { sendRequest } from "@/lib/request";
 
 const DEFAULT_ERROR = "削除に失敗しました";
@@ -20,11 +20,14 @@ export default function TaskDeleteButton({
   projectId: number;
 }) {
   const router = useRouter();
-  const [deleting, setDeleting] = useState(false); // 送っている間（と、移る間）だけ true
+  const [deleting, setDeleting] = useState(false); // 送っている間（と、移る間）だけ true（表示に使う）
+  // 同じく送っている間だけ true（2回目を止める判定に使う。S2 の TaskForm と同じ）。
+  // state（deleting）は、同じ tick の2回目の呼び出しではまだ false のまま（再描画の前なので）で間に合わないので、ref で止める
+  const deletingRef = useRef(false);
   const [error, setError] = useState("");
 
   async function handleClick() {
-    if (deleting) return; // 送っている間の2回目は無視する
+    if (deletingRef.current) return; // 送っている間の2回目は無視する
     if (
       !window.confirm(
         "このタスクを削除しますか？対応記録も消え、元に戻せません",
@@ -33,6 +36,9 @@ export default function TaskDeleteButton({
       return;
     }
 
+    // ref は、確認で OK を押したあと、送る直前に立てる（キャンセルしたときに戻さなくてよいように）。
+    // confirm と送るまでの間に await はないので、ここで立てれば2回目に間に合う
+    deletingRef.current = true;
     setError("");
     setDeleting(true);
     const result = await sendRequest(`/api/tasks/${taskId}`, {
@@ -41,12 +47,13 @@ export default function TaskDeleteButton({
     });
     // 消せた（204）と、もうない（404）は、どちらもプロジェクトの一覧へ移る
     if (result.ok || result.status === 404) {
-      // 移り終わるまで押せないままにするので、deleting は戻さない
+      // 移り終わるまで押せないままにするので、deleting と ref は戻さない
       router.push(`/tasks?project=${projectId}`);
       return;
     }
     // API のエラー文。なければ DEFAULT_ERROR（サーバーにつながらないときも）
     setError(result.error);
+    deletingRef.current = false;
     setDeleting(false);
   }
 
