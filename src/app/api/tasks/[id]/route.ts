@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { Prisma } from "@/generated/prisma/client";
 import { removeAttachmentFiles } from "@/lib/attachment-storage";
+import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
 import {
   checkTaskUpdate,
   parseTaskId,
@@ -13,7 +14,8 @@ import {
 // 修正元タスクと、このタスクの修正は、S3 で出す項目だけ返す
 const TASK_LINK_SELECT = { id: true, title: true, status: true } as const;
 
-// GET と PATCH が返す形。GET /api/tasks の1件に、fixOf（修正元）と fixes（このタスクの修正。新しい順）を足したもの
+// GET と PATCH が返す形。GET /api/tasks の1件に、fixOf（修正元）と fixes（このタスクの修正。新しい順）と、
+// tags（技術タグ。id の順）を足したもの
 const TASK_DETAIL_INCLUDE = {
   project: true,
   assignee: true,
@@ -23,6 +25,7 @@ const TASK_DETAIL_INCLUDE = {
     select: TASK_LINK_SELECT,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   },
+  tags: TASK_TAGS_SELECT,
 } satisfies Prisma.TaskInclude;
 
 const INVALID_ID = { error: "id は正の整数で指定してください" };
