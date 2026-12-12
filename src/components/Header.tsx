@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { NAV_LINKS } from "@/lib/nav";
+import NavLinks from "./NavLinks";
 import SearchBox from "./SearchBox";
 
 // すべての画面の上部に出す共通ヘッダー（docs/screens.md の「共通」）。
@@ -10,18 +12,18 @@ export default function Header() {
       <span className="font-bold">タスク管理</span>
       <div className="flex items-center gap-6">
         <nav className="flex gap-6">
-          <Link href="/" className="hover:underline">
-            今日
-          </Link>
-          <Link href="/tasks" className="hover:underline">
-            タスク一覧
-          </Link>
-          <Link href="/report" className="hover:underline">
-            進捗報告
-          </Link>
-          <Link href="/settings" className="hover:underline">
-            設定
-          </Link>
+          {/* NavLinks は usePathname を使い、/tasks/[id] のように build の時点で道が決まらない画面では suspend する
+              ので、<Suspense> で囲む（囲まないと build が失敗する。検索ボックスと同じ）。
+              fallback は強調なしの同じリンクで、初めの HTML に出て、読み込みのあと NavLinks に替わる */}
+          <Suspense
+            fallback={NAV_LINKS.map(({ href, label }) => (
+              <Link key={href} href={href} className="hover:underline">
+                {label}
+              </Link>
+            ))}
+          >
+            <NavLinks />
+          </Suspense>
         </nav>
         {/* SearchBox は useSearchParams・usePathname を使うので <Suspense> で囲む（囲まないと、静的に作るページの
             build が失敗する）。fallback は同じ見た目の空の入力欄で、初めの HTML に出て、読み込みのあと SearchBox に替わる */}
