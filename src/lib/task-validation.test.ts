@@ -349,7 +349,7 @@ describe("validateTaskCreateInput", () => {
   };
 
   const SHAPE_ERROR = "リクエストの形が正しくありません";
-  const TITLE_ERROR = "title は必須です";
+  const TITLE_ERROR = "タイトルは必須です";
   const PROJECT_ERROR = "projectId は整数で指定してください";
   const ASSIGNEE_ERROR = "assigneeId は整数で指定してください";
   const REQUESTER_ERROR = "requesterId は整数で指定してください";
@@ -653,13 +653,13 @@ describe("validateTaskUpdateInput", () => {
       no: 81,
       note: "title を空にする",
       body: { title: "" },
-      error: "title は必須です",
+      error: "タイトルは必須です",
     },
     {
       no: 82,
       note: "title を null にする",
       body: { title: null },
-      error: "title は必須です",
+      error: "タイトルは必須です",
     },
     {
       no: 83,
@@ -719,7 +719,7 @@ describe("validateTaskUpdateInput", () => {
       no: 92,
       note: "順番：title は status より先",
       body: { title: "", status: "x" },
-      error: "title は必須です",
+      error: "タイトルは必須です",
     },
   ])("#$no $note", ({ body, error }) => {
     expect(validateTaskUpdateInput(body)).toEqual({ ok: false, error });

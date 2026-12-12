@@ -28,14 +28,14 @@ export function validateRecordInput(body: unknown): Result<RecordInput> {
 
   const text = "body" in body ? body.body : undefined;
   if (text === undefined) {
-    return { ok: false, error: "body は必須です" };
+    return { ok: false, error: "本文は必須です" };
   }
   if (typeof text !== "string") {
     return { ok: false, error: "body は文字列で指定してください" };
   }
   // 空、または空白と改行だけの本文は、入力なしとして扱う（判定にだけ trim を使う）
   if (text.trim() === "") {
-    return { ok: false, error: "body は必須です" };
+    return { ok: false, error: "本文は必須です" };
   }
   return { ok: true, data: { body: text } };
 }

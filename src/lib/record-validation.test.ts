@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { validateRecordInput } from "@/lib/record-validation";
 
 const NOT_OBJECT = { ok: false, error: "リクエストの形が正しくありません" };
-const BODY_REQUIRED = { ok: false, error: "body は必須です" };
+const BODY_REQUIRED = { ok: false, error: "本文は必須です" };
 const BODY_NOT_STRING = { ok: false, error: "body は文字列で指定してください" };
 
 describe("validateRecordInput", () => {

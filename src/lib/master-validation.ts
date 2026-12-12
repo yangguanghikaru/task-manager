@@ -136,7 +136,7 @@ export function validateTagPatch(body: unknown): Result<TagPatch> {
   if ("name" in fields) {
     const name = typeof fields.name === "string" ? fields.name.trim() : "";
     if (name === "") {
-      return { ok: false, error: "name は必須です" };
+      return { ok: false, error: "名前は必須です" };
     }
     data.name = name;
   }
@@ -194,7 +194,7 @@ function validateNameAndKeys(
   const fields = body as Record<string, unknown>;
   const name = typeof fields.name === "string" ? fields.name.trim() : "";
   if (name === "") {
-    return { ok: false, error: "name は必須です" };
+    return { ok: false, error: "名前は必須です" };
   }
   return { ok: true, data: { name, fields } };
 }

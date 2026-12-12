@@ -10,7 +10,7 @@ import {
 } from "@/lib/master-validation";
 
 const NOT_OBJECT = { ok: false, error: "リクエストの形が正しくありません" };
-const NAME_REQUIRED = { ok: false, error: "name は必須です" };
+const NAME_REQUIRED = { ok: false, error: "名前は必須です" };
 
 describe("validateProjectInput", () => {
   it.each([

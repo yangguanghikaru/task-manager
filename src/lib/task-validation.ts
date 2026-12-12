@@ -154,7 +154,7 @@ const FIELD_PARSERS: {
   title: (value) => {
     const title = typeof value === "string" ? value.trim() : "";
     return title === ""
-      ? fieldError("title は必須です")
+      ? fieldError("タイトルは必須です")
       : { ok: true, value: title };
   },
   projectId: (value) =>
