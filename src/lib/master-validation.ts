@@ -1,5 +1,6 @@
 // プロジェクト・人・技術タグ（マスタ）の入力チェックのうち、DB を使わずに判定できるもの（Prisma を import しない）。
-// 同じ名前がすでにあるかは、DB を見ないと分からないので、ここでは扱わない
+// 同じ名前がすでにあるかは、DB を見ないと分からない。技術タグだけは、route が読んだタグの一覧を受け取って比べる（hasSameTagName）
+import { foldAsciiCase } from "@/lib/search";
 
 // ProjectPhase（schema.prisma）と同じ値
 const PROJECT_PHASES = ["INITIAL_BUILD", "MAINTENANCE", "ENHANCEMENT"] as const;
@@ -167,6 +168,21 @@ function normalizeKeywords(value: unknown): string[] | null {
 /** キーワードの配列を、DB に入れる文字列（改行でつないだもの）にする */
 export function keywordsToText(keywords: string[]): string {
   return keywords.join("\n");
+}
+
+/**
+ * 技術タグの名前が、tags のどれかと同じか。英字の大文字・小文字は区別しない（検索と同じ foldAsciiCase で比べる）。
+ * 全角・半角は別の名前として扱う。excludeId のタグとは比べない（自分の名前の大文字・小文字だけを変える編集を通すため）
+ */
+export function hasSameTagName(
+  tags: { id: number; name: string }[],
+  name: string,
+  excludeId?: number,
+): boolean {
+  const folded = foldAsciiCase(name);
+  return tags.some(
+    (tag) => tag.id !== excludeId && foldAsciiCase(tag.name) === folded,
+  );
 }
 
 /** DB の文字列を、キーワードの配列に戻す。空文字なら空の配列 */

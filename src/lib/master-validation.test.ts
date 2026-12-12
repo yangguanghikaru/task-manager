@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  hasSameTagName,
   keywordsFromText,
   keywordsToText,
   validatePersonInput,
@@ -296,5 +297,63 @@ describe("keywordsToText / keywordsFromText", () => {
     { no: 17, text: "", expected: [] },
   ])("T$no DB の文字列 → キーワード", ({ text, expected }) => {
     expect(keywordsFromText(text)).toEqual(expected);
+  });
+});
+
+describe("hasSameTagName", () => {
+  it.each([
+    {
+      no: 18,
+      note: "小文字",
+      tags: [{ id: 1, name: "Apex" }],
+      name: "apex",
+      excludeId: undefined,
+      expected: true,
+    },
+    {
+      no: 19,
+      note: "大文字",
+      tags: [{ id: 1, name: "Apex" }],
+      name: "APEX",
+      excludeId: undefined,
+      expected: true,
+    },
+    {
+      no: 20,
+      note: "全角・半角は別",
+      tags: [{ id: 1, name: "フロー" }],
+      name: "ﾌﾛｰ",
+      excludeId: undefined,
+      expected: false,
+    },
+    {
+      no: 21,
+      note: "自分の名前の大文字・小文字を変える",
+      tags: [{ id: 1, name: "Apex" }],
+      name: "APEX",
+      excludeId: 1,
+      expected: false,
+    },
+    {
+      no: 22,
+      note: "別のタグとはぶつかる",
+      tags: [
+        { id: 1, name: "Apex" },
+        { id: 2, name: "Flow" },
+      ],
+      name: "apex",
+      excludeId: 2,
+      expected: true,
+    },
+    {
+      no: 23,
+      note: "違う名前",
+      tags: [{ id: 1, name: "Apex" }],
+      name: "Apex2",
+      excludeId: undefined,
+      expected: false,
+    },
+  ])("T$no $note", ({ tags, name, excludeId, expected }) => {
+    expect(hasSameTagName(tags, name, excludeId)).toBe(expected);
   });
 });

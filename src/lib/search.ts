@@ -9,7 +9,7 @@ const EXCERPT_RADIUS = 30;
  * 英字は A〜Z だけを小文字にそろえる（SQLite の LIKE と同じ）。全角の英字や、ほかの文字はそのまま。
  * 文字数は変わらないので、返した文字列の位置は、元の文字列の位置としても使える
  */
-function foldAsciiCase(text: string): string {
+export function foldAsciiCase(text: string): string {
   return text.replace(/[A-Z]/g, (c) => c.toLowerCase());
 }
 
