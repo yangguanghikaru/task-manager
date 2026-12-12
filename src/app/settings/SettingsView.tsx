@@ -38,18 +38,23 @@ type LoadResult =
 // 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
 // ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
 async function loadMasters(): Promise<LoadResult> {
-  const [projectsRes, peopleRes, tagsRes] = await Promise.all([
-    fetch("/api/projects"),
-    fetch("/api/people"),
-    fetch("/api/tags"),
-  ]);
-  if (!projectsRes.ok || !peopleRes.ok || !tagsRes.ok) {
+  try {
+    const [projectsRes, peopleRes, tagsRes] = await Promise.all([
+      fetch("/api/projects"),
+      fetch("/api/people"),
+      fetch("/api/tags"),
+    ]);
+    if (!projectsRes.ok || !peopleRes.ok || !tagsRes.ok) {
+      return { ok: false, error: "データの取得に失敗しました" };
+    }
+    const projects: ProjectRow[] = await projectsRes.json();
+    const people: PersonRow[] = await peopleRes.json();
+    const tags: TagRowData[] = await tagsRes.json();
+    return { ok: true, projects, people, tags };
+  } catch {
+    // サーバーにつながらないときなど。返事が JSON でないときも、ここに来る（LatestRecord と同じ）
     return { ok: false, error: "データの取得に失敗しました" };
   }
-  const projects: ProjectRow[] = await projectsRes.json();
-  const people: PersonRow[] = await peopleRes.json();
-  const tags: TagRowData[] = await tagsRes.json();
-  return { ok: true, projects, people, tags };
 }
 
 export default function SettingsView() {

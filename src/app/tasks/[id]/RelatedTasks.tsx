@@ -12,12 +12,17 @@ type LoadResult =
 // 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
 // ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
 async function loadRelated(taskId: number): Promise<LoadResult> {
-  const res = await fetch(`/api/tasks/${taskId}/related`);
-  if (!res.ok) {
+  try {
+    const res = await fetch(`/api/tasks/${taskId}/related`);
+    if (!res.ok) {
+      return { ok: false, error: "データの取得に失敗しました" };
+    }
+    const tasks: RelatedTask[] = await res.json();
+    return { ok: true, tasks };
+  } catch {
+    // サーバーにつながらないときなど。返事が JSON でないときも、ここに来る（LatestRecord と同じ）
     return { ok: false, error: "データの取得に失敗しました" };
   }
-  const tasks: RelatedTask[] = await res.json();
-  return { ok: true, tasks };
 }
 
 // S3 の「同じ技術タグのタスク」（要件定義書 9章の「ナレッジ機能（保留）」の最小版）。

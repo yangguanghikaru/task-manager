@@ -34,24 +34,34 @@ type LoadResult =
 // ここは型のチェックが効かない境目で、API が実際に返す形と型が合っているかは、
 // TypeScript では確かめられない（API の返す項目を変えたら、ここの型も合わせて直す）
 async function loadTodayData(): Promise<LoadResult> {
-  const [tasksRes, peopleRes] = await Promise.all([
-    fetch("/api/tasks"),
-    fetch("/api/people"),
-  ]);
-  if (!tasksRes.ok || !peopleRes.ok) {
+  try {
+    const [tasksRes, peopleRes] = await Promise.all([
+      fetch("/api/tasks"),
+      fetch("/api/people"),
+    ]);
+    if (!tasksRes.ok || !peopleRes.ok) {
+      return { ok: false, error: "データの取得に失敗しました" };
+    }
+    const tasks: TaskFromApi[] = await tasksRes.json();
+    const people: PersonFromApi[] = await peopleRes.json();
+
+    const me = people.find((p) => p.isMe);
+    if (me === undefined) {
+      // API（POST /api/tasks）と同じ文言
+      return { ok: false, error: "自分（isMe）の人が登録されていません" };
+    }
+
+    // 「今日」は、データを取得するたびに、ブラウザで現在時刻から求める
+    return {
+      ok: true,
+      tasks,
+      meId: me.id,
+      today: getTodayInTokyo(new Date()),
+    };
+  } catch {
+    // サーバーにつながらないときなど。返事が JSON でないときも、ここに来る（LatestRecord と同じ）
     return { ok: false, error: "データの取得に失敗しました" };
   }
-  const tasks: TaskFromApi[] = await tasksRes.json();
-  const people: PersonFromApi[] = await peopleRes.json();
-
-  const me = people.find((p) => p.isMe);
-  if (me === undefined) {
-    // API（POST /api/tasks）と同じ文言
-    return { ok: false, error: "自分（isMe）の人が登録されていません" };
-  }
-
-  // 「今日」は、データを取得するたびに、ブラウザで現在時刻から求める
-  return { ok: true, tasks, meId: me.id, today: getTodayInTokyo(new Date()) };
 }
 
 export default function TodayPage() {

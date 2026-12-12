@@ -29,29 +29,36 @@ type LoadResult =
 // 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
 // ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
 async function loadTaskDetail(id: string): Promise<LoadResult> {
-  const [taskRes, recordsRes, tagsRes] = await Promise.all([
-    fetch(`/api/tasks/${encodeURIComponent(id)}`),
-    fetch(`/api/tasks/${encodeURIComponent(id)}/records`),
-    fetch("/api/tags"),
-  ]);
-  // id が不正（400）か、タスクが存在しない（404）
-  if ([taskRes, recordsRes].some((r) => r.status === 400 || r.status === 404)) {
-    return { ok: false, error: "タスクが見つかりません" };
-  }
-  if (!taskRes.ok || !recordsRes.ok || !tagsRes.ok) {
+  try {
+    const [taskRes, recordsRes, tagsRes] = await Promise.all([
+      fetch(`/api/tasks/${encodeURIComponent(id)}`),
+      fetch(`/api/tasks/${encodeURIComponent(id)}/records`),
+      fetch("/api/tags"),
+    ]);
+    // id が不正（400）か、タスクが存在しない（404）
+    if (
+      [taskRes, recordsRes].some((r) => r.status === 400 || r.status === 404)
+    ) {
+      return { ok: false, error: "タスクが見つかりません" };
+    }
+    if (!taskRes.ok || !recordsRes.ok || !tagsRes.ok) {
+      return { ok: false, error: "データの取得に失敗しました" };
+    }
+    const task: TaskDetail = await taskRes.json();
+    const records: RecordRow[] = await recordsRes.json();
+    const allTags: TagMasterRow[] = await tagsRes.json();
+    // 「今日」は、データを取得するたびに、ブラウザで現在時刻から求める（S1 と同じ）
+    return {
+      ok: true,
+      task,
+      records,
+      allTags,
+      today: getTodayInTokyo(new Date()),
+    };
+  } catch {
+    // サーバーにつながらないときなど。返事が JSON でないときも、ここに来る（LatestRecord と同じ）
     return { ok: false, error: "データの取得に失敗しました" };
   }
-  const task: TaskDetail = await taskRes.json();
-  const records: RecordRow[] = await recordsRes.json();
-  const allTags: TagMasterRow[] = await tagsRes.json();
-  // 「今日」は、データを取得するたびに、ブラウザで現在時刻から求める（S1 と同じ）
-  return {
-    ok: true,
-    task,
-    records,
-    allTags,
-    today: getTodayInTokyo(new Date()),
-  };
 }
 
 export default function TaskDetailView() {

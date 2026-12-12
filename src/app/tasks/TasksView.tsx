@@ -54,22 +54,27 @@ type LoadResult =
 // 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
 // ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
 async function loadTasks(includeFinished: boolean): Promise<LoadResult> {
-  const [tasksRes, projectsRes, peopleRes, tagsRes] = await Promise.all([
-    fetch(includeFinished ? "/api/tasks?includeFinished=true" : "/api/tasks"),
-    fetch("/api/projects?status=IN_PROGRESS"),
-    fetch("/api/people"),
-    fetch("/api/tags"),
-  ]);
-  if (!tasksRes.ok || !projectsRes.ok || !peopleRes.ok || !tagsRes.ok) {
+  try {
+    const [tasksRes, projectsRes, peopleRes, tagsRes] = await Promise.all([
+      fetch(includeFinished ? "/api/tasks?includeFinished=true" : "/api/tasks"),
+      fetch("/api/projects?status=IN_PROGRESS"),
+      fetch("/api/people"),
+      fetch("/api/tags"),
+    ]);
+    if (!tasksRes.ok || !projectsRes.ok || !peopleRes.ok || !tagsRes.ok) {
+      return { ok: false, error: "データの取得に失敗しました" };
+    }
+    const tasks: TaskRow[] = await tasksRes.json();
+    const projects: ProjectRow[] = await projectsRes.json();
+    const people: PersonRow[] = await peopleRes.json();
+    const tags: TagOption[] = await tagsRes.json();
+    // 「今日」は、データを取得するたびに、ブラウザで現在時刻から求める（S1 と同じ）
+    const today = getTodayInTokyo(new Date());
+    return { ok: true, tasks, projects, people, tags, today, includeFinished };
+  } catch {
+    // サーバーにつながらないときなど。返事が JSON でないときも、ここに来る（LatestRecord と同じ）
     return { ok: false, error: "データの取得に失敗しました" };
   }
-  const tasks: TaskRow[] = await tasksRes.json();
-  const projects: ProjectRow[] = await projectsRes.json();
-  const people: PersonRow[] = await peopleRes.json();
-  const tags: TagOption[] = await tagsRes.json();
-  // 「今日」は、データを取得するたびに、ブラウザで現在時刻から求める（S1 と同じ）
-  const today = getTodayInTokyo(new Date());
-  return { ok: true, tasks, projects, people, tags, today, includeFinished };
 }
 
 // ステータスの条件だけを URL の値から決める。

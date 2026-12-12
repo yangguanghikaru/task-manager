@@ -17,15 +17,20 @@ type LoadResult =
 // 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
 // ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
 async function loadReport(): Promise<LoadResult> {
-  const res = await fetch("/api/report");
-  if (!res.ok) {
+  try {
+    const res = await fetch("/api/report");
+    if (!res.ok) {
+      return { ok: false, error: "データの取得に失敗しました" };
+    }
+    const data: { generatedAt: string; projects: ProjectReport[] } =
+      await res.json();
+    // 「前回の報告」の日付で、今年なら年を省くために、今日（日本時間）の日付も持つ
+    const today = getTodayInTokyo(new Date());
+    return { ok: true, ...data, today };
+  } catch {
+    // サーバーにつながらないときなど。返事が JSON でないときも、ここに来る（LatestRecord と同じ）
     return { ok: false, error: "データの取得に失敗しました" };
   }
-  const data: { generatedAt: string; projects: ProjectReport[] } =
-    await res.json();
-  // 「前回の報告」の日付で、今年なら年を省くために、今日（日本時間）の日付も持つ
-  const today = getTodayInTokyo(new Date());
-  return { ok: true, ...data, today };
 }
 
 export default function ReportView() {

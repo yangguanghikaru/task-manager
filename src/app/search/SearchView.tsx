@@ -20,16 +20,21 @@ type LoadResult =
 // 注意：res.json() の結果に型をつけるのは、この関数の中だけにする。
 // ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
 async function loadSearch(q: string): Promise<LoadResult> {
-  const [res, tagsRes] = await Promise.all([
-    fetch(`/api/search?q=${encodeURIComponent(q)}`),
-    fetch("/api/tags"), // 技術タグの絞り込みの選択肢（登録順）
-  ]);
-  if (!res.ok || !tagsRes.ok) {
+  try {
+    const [res, tagsRes] = await Promise.all([
+      fetch(`/api/search?q=${encodeURIComponent(q)}`),
+      fetch("/api/tags"), // 技術タグの絞り込みの選択肢（登録順）
+    ]);
+    if (!res.ok || !tagsRes.ok) {
+      return { ok: false, error: "データの取得に失敗しました" };
+    }
+    const results: SearchResult[] = await res.json();
+    const tags: TagOption[] = await tagsRes.json();
+    return { ok: true, results, tags };
+  } catch {
+    // サーバーにつながらないときなど。返事が JSON でないときも、ここに来る（LatestRecord と同じ）
     return { ok: false, error: "データの取得に失敗しました" };
   }
-  const results: SearchResult[] = await res.json();
-  const tags: TagOption[] = await tagsRes.json();
-  return { ok: true, results, tags };
 }
 
 // 検索語を <mark> で囲んで出す（HTML の文字列は作らない）
