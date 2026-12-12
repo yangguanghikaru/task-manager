@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatDateJa, getTodayInTokyo } from "@/lib/date";
+import { MEETING_LOOKAHEAD_DAYS, selectUpcomingMeetings } from "@/lib/meetings";
 import {
   classifyTodayTasks,
   FOLLOW_UP_LEAD_DAYS,
@@ -25,8 +27,22 @@ type TaskFromApi = {
 // GET /api/people が返す人のうち、S1 で使う項目
 type PersonFromApi = { id: number; isMe: boolean };
 
+// GET /api/projects?status=IN_PROGRESS が返すプロジェクトのうち、S1 で使う項目（ミーティングの箱）
+type ProjectFromApi = {
+  id: number;
+  name: string;
+  status: "IN_PROGRESS" | "FINISHED";
+  nextMeetingDate: string | null;
+};
+
 type LoadResult =
-  | { ok: true; tasks: TaskFromApi[]; meId: number; today: string }
+  | {
+      ok: true;
+      tasks: TaskFromApi[];
+      meId: number;
+      projects: ProjectFromApi[];
+      today: string;
+    }
   | { ok: false; error: string };
 
 // API からデータを取得する。
@@ -35,15 +51,17 @@ type LoadResult =
 // TypeScript では確かめられない（API の返す項目を変えたら、ここの型も合わせて直す）
 async function loadTodayData(): Promise<LoadResult> {
   try {
-    const [tasksRes, peopleRes] = await Promise.all([
+    const [tasksRes, peopleRes, projectsRes] = await Promise.all([
       fetch("/api/tasks"),
       fetch("/api/people"),
+      fetch("/api/projects?status=IN_PROGRESS"), // ミーティングの箱に使う
     ]);
-    if (!tasksRes.ok || !peopleRes.ok) {
+    if (!tasksRes.ok || !peopleRes.ok || !projectsRes.ok) {
       return { ok: false, error: "データの取得に失敗しました" };
     }
     const tasks: TaskFromApi[] = await tasksRes.json();
     const people: PersonFromApi[] = await peopleRes.json();
+    const projects: ProjectFromApi[] = await projectsRes.json();
 
     const me = people.find((p) => p.isMe);
     if (me === undefined) {
@@ -56,6 +74,7 @@ async function loadTodayData(): Promise<LoadResult> {
       ok: true,
       tasks,
       meId: me.id,
+      projects,
       today: getTodayInTokyo(new Date()),
     };
   } catch {
@@ -82,6 +101,11 @@ export default function TodayPage() {
     result.tasks,
     result.meId,
     result.today,
+  );
+  const meetings = selectUpcomingMeetings(
+    result.projects,
+    result.today,
+    MEETING_LOOKAHEAD_DAYS,
   );
 
   return (
@@ -125,6 +149,7 @@ export default function TodayPage() {
             tasks={buckets.toConfirm}
             today={result.today}
           />
+          <MeetingBox projects={meetings} today={result.today} />
         </section>
       </div>
     </main>
@@ -212,6 +237,43 @@ function ConfirmBox({
               </li>
             );
           })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// 右の「ミーティング」の箱（F16）。今日から MEETING_LOOKAHEAD_DAYS 日後までの、進行中のプロジェクトのミーティングを日付順に出す
+function MeetingBox({
+  projects,
+  today,
+}: {
+  projects: ProjectFromApi[];
+  today: string;
+}) {
+  return (
+    <div className="mb-4 rounded border p-3">
+      <h3 className="mb-2 font-bold">ミーティング（{projects.length}）</h3>
+      {projects.length === 0 ? (
+        <p className="text-sm">なし</p>
+      ) : (
+        <ul>
+          {projects.map((project) => (
+            <li key={project.id} className="border-t py-1 text-sm">
+              <Link
+                href={`/projects/${project.id}`}
+                className="font-medium text-blue-600 underline"
+              >
+                {project.name}
+              </Link>
+              {/* selectUpcomingMeetings が日付のあるものだけを返すので、null にはならない */}
+              {project.nextMeetingDate !== null && (
+                <span className="ml-2">
+                  {formatDateJa(project.nextMeetingDate, today)}
+                </span>
+              )}
+            </li>
+          ))}
         </ul>
       )}
     </div>
