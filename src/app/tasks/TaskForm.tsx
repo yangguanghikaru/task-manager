@@ -1,17 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { MIN_YEAR } from "@/lib/date";
 import { TASK_KIND_LABELS } from "@/lib/labels";
 import { sendRequest } from "@/lib/request";
 import { fixOfCandidates } from "@/lib/task-form";
 import { FOLLOW_UP_LEAD_DAYS } from "@/lib/today-tasks";
+import { MIN_DATE, OPTIONS_ERROR } from "./task-form-constants";
 import type { Option, PersonOption, TaskOption } from "./task-option-types";
 
-// 日付入力で選べる最小の日付（例："2000-01-01"）。API の入力チェックと同じ下限にする
-const MIN_DATE = `${MIN_YEAR}-01-01`;
-
-const OPTIONS_ERROR = "選択肢の取得に失敗しました";
 const CREATE_ERROR = "登録に失敗しました";
 
 const INITIAL_KIND = "NEW"; // 種類の初期値（新規。API の初期値と同じ）
@@ -49,23 +45,31 @@ export default function TaskForm({
 
   // 選択肢（プロジェクトと人と、修正元のタスク）を、最初に1回だけ読み込む。
   // 注意：res.json() の結果に型をつけるのは、ここだけにする（API の返す項目を変えたら、型も合わせて直す）
+  // サーバーにつながらないときと、返事が JSON でないときも、OPTIONS_ERROR を出す（S3 の TaskEditForm と同じ）
   useEffect(() => {
     async function loadOptions() {
-      const [p, q, t] = await Promise.all([
-        fetch("/api/projects?status=IN_PROGRESS"),
-        fetch("/api/people"),
-        fetch("/api/tasks?includeFinished=true"),
-      ]);
-      if (!p.ok || !q.ok || !t.ok) {
+      try {
+        const [p, q, t] = await Promise.all([
+          fetch("/api/projects?status=IN_PROGRESS"),
+          fetch("/api/people"),
+          fetch("/api/tasks?includeFinished=true"),
+        ]);
+        if (!p.ok || !q.ok || !t.ok) {
+          setError(OPTIONS_ERROR);
+          return;
+        }
+        // 3つとも読めてから入れる（途中で例外になったとき、一部だけ入らないように）
+        const loadedProjects: Option[] = await p.json();
+        const loadedPeople: PersonOption[] = await q.json();
+        const allTasks: TaskOption[] = await t.json();
+        setProjects(loadedProjects);
+        setPeople(loadedPeople);
+        setTasks(allTasks);
+        // 画面を移動しても state は残る（ADR-017）ので、前回の取得失敗の表示だけを消す
+        setError((prev) => (prev === OPTIONS_ERROR ? "" : prev));
+      } catch {
         setError(OPTIONS_ERROR);
-        return;
       }
-      setProjects(await p.json());
-      setPeople(await q.json());
-      const allTasks: TaskOption[] = await t.json();
-      setTasks(allTasks);
-      // 画面を移動しても state は残る（ADR-017）ので、前回の取得失敗の表示だけを消す
-      setError((prev) => (prev === OPTIONS_ERROR ? "" : prev));
     }
     loadOptions();
   }, []);
