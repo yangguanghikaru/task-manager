@@ -125,6 +125,42 @@ describe("buildExcerpt", () => {
       terms: ["権限", "フロー"],
       expected: "フローを直して権限も",
     },
+    {
+      note: "32 見出しの # を外す",
+      body: "## 原因\nフローの条件",
+      terms: ["条件"],
+      expected: "原因 フローの条件",
+    },
+    {
+      note: "33 箇条書きの - を外す",
+      body: "- 対象：5万件\n- 次：計測",
+      terms: ["計測"],
+      expected: "対象：5万件 次：計測",
+    },
+    {
+      note: "34 番号付きの「1. 」を外す",
+      body: "1. 手順A\n2. 手順B",
+      terms: ["手順B"],
+      expected: "手順A 手順B",
+    },
+    {
+      note: "35 引用の > を外す",
+      body: "> 引用の条件",
+      terms: ["条件"],
+      expected: "引用の条件",
+    },
+    {
+      note: "36 行の途中の # は残す",
+      body: "C# の条件",
+      terms: ["条件"],
+      expected: "C# の条件",
+    },
+    {
+      note: "37 後ろに空白のない # は残す",
+      body: "#タグ の条件",
+      terms: ["条件"],
+      expected: "#タグ の条件",
+    },
   ])("$note", ({ body, terms, expected }) => {
     expect(buildExcerpt(body, terms)).toBe(expected);
   });

@@ -99,14 +99,18 @@ function longestMatchAt(
   return longest;
 }
 
+// 各行の先頭の Markdown の記号：見出し（# 1〜6個と空白）、箇条書き（- * + と空白）、
+// 番号付き（数字. と空白）、引用（> と空白0〜1個）。行の途中の記号と、後ろに空白のない # は対象外
+const LINE_MARKER = /^(?:#{1,6}[ \t]+|[-*+][ \t]+|\d+\.[ \t]+|>[ \t]?)/gm;
+
 /**
- * 記録の本文から、抜粋を作る。改行は、続いていても半角空白1つにする。
+ * 記録の本文から、抜粋を作る。各行の先頭の Markdown の記号を外し、改行は、続いていても半角空白1つにする。
  * 最初に一致した位置（どの語でもよい）の前後 30 文字を残し、切ったほうに「…」をつける。
- * どの語も含まなければ null
+ * どの語も含まなければ null（外した記号だけに一致する語でも null になる）
  */
 export function buildExcerpt(body: string, terms: string[]): string | null {
-  // 続いた改行（空行）も、まとめて半角空白1つにする
-  const text = body.replace(/(?:\r\n|\r|\n)+/g, " ");
+  // 記号を外してから、続いた改行（空行）も、まとめて半角空白1つにする
+  const text = body.replace(LINE_MARKER, "").replace(/(?:\r\n|\r|\n)+/g, " ");
   const folded = foldAsciiCase(text);
   const foldedTerms = terms.map(foldAsciiCase).filter((t) => t !== "");
 
