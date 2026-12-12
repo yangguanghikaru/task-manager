@@ -5,6 +5,7 @@ import {
   matchesAllTerms,
   parseSearchQuery,
   pickExcerptRecord,
+  searchBoxValue,
   sortSearchTasks,
 } from "@/lib/search";
 
@@ -243,5 +244,32 @@ describe("matchesAllTerms", () => {
   ])("$note", ({ title, bodies, terms, expected }) => {
     const task = { title, records: bodies.map((body) => ({ body })) };
     expect(matchesAllTerms(task, terms)).toBe(expected);
+  });
+});
+
+describe("searchBoxValue", () => {
+  it.each([
+    {
+      note: "1 検索結果の画面では q を返す",
+      pathname: "/search",
+      q: "承認 フロー",
+      expected: "承認 フロー",
+    },
+    { note: "2 q がなければ空", pathname: "/search", q: null, expected: "" },
+    { note: "3 ほかの画面では空", pathname: "/tasks", q: "承認", expected: "" },
+    {
+      note: "4 /search で始まる別の道は空",
+      pathname: "/searchx",
+      q: "a",
+      expected: "",
+    },
+    {
+      note: "5 前後の空白を加工しない",
+      pathname: "/search",
+      q: "  check ",
+      expected: "  check ",
+    },
+  ])("$note", ({ pathname, q, expected }) => {
+    expect(searchBoxValue(pathname, q)).toBe(expected);
   });
 });

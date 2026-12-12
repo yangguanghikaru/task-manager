@@ -31,6 +31,14 @@ export function parseSearchQuery(q: string): string[] {
 }
 
 /**
+ * ヘッダーの検索ボックスに入れておく値。S4（/search）では今の q をそのまま返し（なければ ""）、
+ * ほかの画面では "" を返す。q は加工しない（前後の空白もそのまま）
+ */
+export function searchBoxValue(pathname: string, q: string | null): string {
+  return pathname === "/search" ? (q ?? "") : "";
+}
+
+/**
  * どの語も、タイトルか、どれかの記録の本文に含まれているか（語ごとに、タイトルでも記録でもよい）。
  * DB の LIKE では % と _ が文字そのものとして扱われないので、候補をここで確かめ直す
  */

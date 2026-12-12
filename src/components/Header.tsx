@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import SearchBox from "./SearchBox";
 
 // すべての画面の上部に出す共通ヘッダー（docs/screens.md の「共通」）。
@@ -22,7 +23,20 @@ export default function Header() {
             設定
           </Link>
         </nav>
-        <SearchBox />
+        {/* SearchBox は useSearchParams・usePathname を使うので <Suspense> で囲む（囲まないと、静的に作るページの
+            build が失敗する）。fallback は同じ見た目の空の入力欄で、初めの HTML に出て、読み込みのあと SearchBox に替わる */}
+        <Suspense
+          fallback={
+            <input
+              type="search"
+              placeholder="検索"
+              aria-label="検索"
+              className="rounded border px-2 py-1 text-sm"
+            />
+          }
+        >
+          <SearchBox />
+        </Suspense>
       </div>
     </header>
   );
