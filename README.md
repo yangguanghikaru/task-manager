@@ -123,6 +123,24 @@ DB（`dev.db`）と添付のフォルダ（`uploads/`）を、別の場所へ複
 
 `<BACKUP_DIR>/<日本時間の YYYYMMDD-HHmm>/` に、`dev.db` と `uploads/` が複製される。古いバックアップは消さないので、手で消す。
 
+## 祝日の取り込み
+
+内閣府「国民の祝日」の CSV を取りに行き、DB の祝日（Holiday）を全件の洗い替えで保存する（[ADR-025](docs/adr/025-holiday-import-batch.md)）。期日が祝日のタスクを、前の営業日から今日の画面に出すために使う（[ADR-026](docs/adr/026-due-on-holiday-shows-from-previous-business-day.md)）。
+
+手で実行するときは、リポジトリの直下で実行する。
+
+    npm run import-holidays
+
+成功すると「祝日を n 件取り込みました（YYYY-MM-DD〜YYYY-MM-DD）」と出る。失敗したときは理由を出して終了コード 1 で終わり、DB は変わらない。
+
+月1回、Windows のタスク スケジューラから `scripts/import-holidays.bat` を起動する。出力は `logs/import-holidays.log` に日時つきで追記される。登録の手順：
+
+1. タスク スケジューラで「基本タスクの作成」を選ぶ
+2. トリガーは「毎月」にする（日にちと時刻は、PC を使っている時間にする）
+3. 操作は「プログラムの開始」にして、`scripts/import-holidays.bat` を、リポジトリの場所からのフルパスで指定する
+
+翌年の祝日は、内閣府が前年の2月に CSV へ載せる（2028 年の分は 2027 年2月）。月1回取り込むので、載った月のうちに DB に入る。
+
 戻すときは、開発サーバーを止めてから、複製した `dev.db` と `uploads/` を、リポジトリの直下に戻す。
 
 ## 開発状況
