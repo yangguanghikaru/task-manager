@@ -1,5 +1,7 @@
 # Task Manager
 
+[![CI](https://github.com/yangguanghikaru/task-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/yangguanghikaru/task-manager/actions/workflows/ci.yml)
+
 Notion で行っていたタスク管理を置き換える、個人用のタスク管理アプリ。
 1名利用・ローカル専用。Salesforce 構築案件の依頼、確認、対応記録の管理を想定している。
 
@@ -62,6 +64,7 @@ Notion で行っていたタスク管理を置き換える、個人用のタス�
 - **添付：** 拡張子や送られた type は送る側で変えられるので、ファイルの先頭のバイトで種類を判定する。まとめて添付するときは、一部だけ保存されないよう、全部を確かめてから保存する（[ADR-022](docs/adr/022-attachment-type-by-magic-bytes.md)）。
 - **テストしやすい形：** 判定や並べ替え（今日の画面の振り分け、一覧の絞り込み、検索、報告文など）は、Prisma を import しない `src/lib/` の関数にして Vitest でテストし（581 件）、Route Handler は薄く保った。関数を DB なしでテストできるため（[ADR-018](docs/adr/018-filter-on-client.md)）。
 - **画面の状態は URL だけに持つ：** タスク一覧の絞り込みや選択中のタスクは、URL だけに持ち、useState に写さない。同じ事実を1か所に置いて画面と URL のずれを防ぎ、URL の共有や「戻る」も使えるため（[ADR-019](docs/adr/019-url-as-single-source.md)）。
+- **自動チェック：** push のたびに GitHub Actions でテスト・lint・型チェックを自動で実行する（`.github/workflows/ci.yml`）。
 
 ## 技術
 

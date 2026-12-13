@@ -1,0 +1,38 @@
+# push と pull request のたびに、lint・書式・型チェック・テストを自動で実行する。
+# build（next build）は入れない。秘密の値（secrets）は使わない。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # src/generated/ はコミットしていないため、ここで生成する。
+      # generate は DB へ接続しないので、DATABASE_URL も .env も要らない
+      - run: npx prisma generate
+
+      - run: npm run lint
+
+      - run: npm run format:check
+
+      # next typegen で next-env.d.ts とルートの型（LayoutProps など）を作ってから tsc を実行する
+      - run: npm run typecheck
+
+      - run: npm test

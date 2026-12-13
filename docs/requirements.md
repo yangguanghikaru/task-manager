@@ -221,6 +221,7 @@ erDiagram
 | テスト         | Vitest                                                | 報告文の生成や今日の画面の振り分けなど、ロジックに限定して書く                                                                                                    |
 | コード品質     | ESLint + Prettier                                     | 書き方の揺れを機械的に防ぐ                                                                                                                                        |
 | ソース管理     | Git / GitHub                                          | 変更履歴を残し、就職活動で公開する                                                                                                                                |
+| CI             | GitHub Actions                                        | push と pull request のたびに、lint・書式・型チェック・テストを自動で実行する（build は含めない）                                                                 |
 | 開発支援       | VS Code + Claude Code                                 | 実装段階のみ有料プランを利用する                                                                                                                                  |
 
 1. **要件定義・設計：** 本書、ADR、画面とデータの設計を固める。無料プランのチャットで進める
