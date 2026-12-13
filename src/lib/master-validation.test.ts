@@ -21,7 +21,12 @@ describe("validateProjectInput", () => {
       body: { name: "A社" },
       expected: {
         ok: true,
-        data: { name: "A社", phase: "INITIAL_BUILD", plName: null },
+        data: {
+          name: "A社",
+          phase: "INITIAL_BUILD",
+          plName: null,
+          category: "WORK",
+        },
       },
     },
     {
@@ -30,7 +35,12 @@ describe("validateProjectInput", () => {
       body: { name: " A社 ", phase: "MAINTENANCE", plName: " サンプル1 " },
       expected: {
         ok: true,
-        data: { name: "A社", phase: "MAINTENANCE", plName: "サンプル1" },
+        data: {
+          name: "A社",
+          phase: "MAINTENANCE",
+          plName: "サンプル1",
+          category: "WORK",
+        },
       },
     },
     { no: 3, note: "name がない", body: {}, expected: NAME_REQUIRED },
@@ -62,7 +72,12 @@ describe("validateProjectInput", () => {
       body: { name: "A社", plName: "  " },
       expected: {
         ok: true,
-        data: { name: "A社", phase: "INITIAL_BUILD", plName: null },
+        data: {
+          name: "A社",
+          phase: "INITIAL_BUILD",
+          plName: null,
+          category: "WORK",
+        },
       },
     },
     {
@@ -71,7 +86,12 @@ describe("validateProjectInput", () => {
       body: { name: "A社", plName: null },
       expected: {
         ok: true,
-        data: { name: "A社", phase: "INITIAL_BUILD", plName: null },
+        data: {
+          name: "A社",
+          phase: "INITIAL_BUILD",
+          plName: null,
+          category: "WORK",
+        },
       },
     },
     {
@@ -100,6 +120,40 @@ describe("validateProjectInput", () => {
     expect(validateProjectInput(null)).toEqual(NOT_OBJECT);
     expect(validateProjectInput([])).toEqual(NOT_OBJECT);
     expect(validateProjectInput("A社")).toEqual(NOT_OBJECT);
+  });
+
+  describe("category（区分。ADR-027）", () => {
+    const CATEGORY_ERROR = {
+      ok: false,
+      error: "category は WORK / PERSONAL のどれかで指定してください",
+    };
+
+    it("P1: category がなければ業務", () => {
+      const result = validateProjectInput({ name: "サンプル案件B" });
+      expect(result.ok).toBe(true);
+      expect(result.ok && result.data.category).toBe("WORK");
+    });
+
+    it("P2: 個人を受け付ける", () => {
+      const result = validateProjectInput({
+        name: "大学",
+        category: "PERSONAL",
+      });
+      expect(result.ok).toBe(true);
+      expect(result.ok && result.data.category).toBe("PERSONAL");
+    });
+
+    it("P3: 知らない値は 400", () => {
+      expect(validateProjectInput({ name: "大学", category: "HOME" })).toEqual(
+        CATEGORY_ERROR,
+      );
+    });
+
+    it("P4: 文字列でない値も 400", () => {
+      expect(validateProjectInput({ name: "大学", category: 1 })).toEqual(
+        CATEGORY_ERROR,
+      );
+    });
   });
 });
 

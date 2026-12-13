@@ -1,4 +1,5 @@
 import type {
+  ProjectCategoryValue,
   ProjectPhaseValue,
   ProjectStatusValue,
 } from "@/lib/master-validation";
@@ -28,6 +29,11 @@ export const PROJECT_PHASE_LABELS: Record<ProjectPhaseValue, string> = {
   INITIAL_BUILD: "初期構築",
   MAINTENANCE: "保守",
   ENHANCEMENT: "機能追加",
+};
+
+export const PROJECT_CATEGORY_LABELS: Record<ProjectCategoryValue, string> = {
+  WORK: "業務",
+  PERSONAL: "個人",
 };
 
 export const PROJECT_STATUS_LABELS: Record<ProjectStatusValue, string> = {

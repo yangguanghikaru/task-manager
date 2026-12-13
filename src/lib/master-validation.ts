@@ -7,6 +7,10 @@ import { parseOptionalDate } from "@/lib/task-validation";
 const PROJECT_PHASES = ["INITIAL_BUILD", "MAINTENANCE", "ENHANCEMENT"] as const;
 export type ProjectPhaseValue = (typeof PROJECT_PHASES)[number];
 
+// ProjectCategory（schema.prisma）と同じ値（業務／個人。ADR-027）
+export const PROJECT_CATEGORIES = ["WORK", "PERSONAL"] as const;
+export type ProjectCategoryValue = (typeof PROJECT_CATEGORIES)[number];
+
 // ProjectStatus（schema.prisma）と同じ値
 const PROJECT_STATUSES = ["IN_PROGRESS", "FINISHED"] as const;
 export type ProjectStatusValue = (typeof PROJECT_STATUSES)[number];
@@ -15,6 +19,7 @@ export type ProjectInput = {
   name: string;
   phase: ProjectPhaseValue;
   plName: string | null;
+  category: ProjectCategoryValue;
 };
 export type PersonInput = { name: string };
 
@@ -24,9 +29,15 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string };
  * プロジェクトを追加するリクエストの中身を調べる。
  * 正しくないときは、最初に見つかった問題のエラー文を返す。
  * status は受け付けない（追加するプロジェクトは、いつも進行中）。
+ * category がなければ業務（WORK）。個人（PERSONAL）でも phase・plName は今までどおり受け取る（画面で隠す。ADR-027）
  */
 export function validateProjectInput(body: unknown): Result<ProjectInput> {
-  const base = validateNameAndKeys(body, ["name", "phase", "plName"]);
+  const base = validateNameAndKeys(body, [
+    "name",
+    "phase",
+    "plName",
+    "category",
+  ]);
   if (!base.ok) return base;
   const { name, fields } = base.data;
 
@@ -45,8 +56,21 @@ export function validateProjectInput(body: unknown): Result<ProjectInput> {
     return { ok: false, error: "plName は文字列で指定してください" };
   }
 
+  const categoryInput =
+    fields.category === undefined ? "WORK" : fields.category;
+  const category = PROJECT_CATEGORIES.find((c) => c === categoryInput);
+  if (category === undefined) {
+    return {
+      ok: false,
+      error: `category は ${PROJECT_CATEGORIES.join(" / ")} のどれかで指定してください`,
+    };
+  }
+
   // 空白だけの plName は、入力なし（null）として扱う
-  return { ok: true, data: { name, phase, plName: plName.trim() || null } };
+  return {
+    ok: true,
+    data: { name, phase, plName: plName.trim() || null, category },
+  };
 }
 
 /**
