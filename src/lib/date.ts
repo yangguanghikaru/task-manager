@@ -83,6 +83,19 @@ export function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * date の曜日を数で返す（0 = 日曜、1 = 月曜、…、6 = 土曜）。
+ *
+ * 前提：date は正しい日付の文字列（isValidDateString が true になるもの）。
+ * この関数では入力チェックをしない。
+ *
+ * getEndOfWeek と同じく、日付を UTC の0時として扱い getUTCDay() で求めるので、
+ * 実行環境のタイムゾーンに依存しない。
+ */
+export function getDayOfWeek(date: string): number {
+  return new Date(date + "T00:00:00Z").getUTCDay();
+}
+
 const WEEKDAYS_JA = "日月火水木金土";
 
 /**

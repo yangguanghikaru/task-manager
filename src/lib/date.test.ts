@@ -4,6 +4,7 @@ import {
   formatBackupFolderName,
   formatDateJa,
   formatDateTimeJa,
+  getDayOfWeek,
   getEndOfWeek,
   getTodayInTokyo,
   isValidDateString,
@@ -127,6 +128,18 @@ describe("addDays", () => {
     { date: "2026-11-29", days: 0, expected: "2026-11-29", note: "0日" },
   ])("$note（$date, $days）→ $expected", ({ date, days, expected }) => {
     expect(addDays(date, days)).toBe(expected);
+  });
+});
+
+describe("getDayOfWeek", () => {
+  it.each([
+    { no: "W1", date: "2026-12-20", expected: 0, note: "日曜は 0" },
+    { no: "W2", date: "2026-12-14", expected: 1, note: "月曜は 1" },
+    { no: "W3", date: "2026-12-16", expected: 3, note: "平日の途中（水）" },
+    { no: "W4", date: "2026-12-19", expected: 6, note: "土曜は 6" },
+    { no: "W5", date: "2028-02-29", expected: 2, note: "うるう日（火）" },
+  ])("$no: $note（$date）→ $expected", ({ date, expected }) => {
+    expect(getDayOfWeek(date)).toBe(expected);
   });
 });
 
