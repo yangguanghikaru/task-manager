@@ -1,3 +1,4 @@
+import { previousBusinessDayIfHoliday } from "@/lib/business-day";
 import { addDays, formatDateJa, getEndOfWeek } from "@/lib/date";
 
 // 確認日が空のとき、期日の何日前を「確認する日」にするか（ADR-016）。使いながら調整する
@@ -87,15 +88,22 @@ function confirmDateOf(task: TodayTaskInput): string | null {
  *
  * - 受け取ったオブジェクトを、コピーせずにそのまま箱に入れる
  * - 完了（FINISHED）のタスクは、どの箱にも入れない
- * - 担当者が自分のタスクは期日で、自分以外のタスクは確認する日で振り分ける
+ * - 担当者が自分のタスクは「実際の期日」で、自分以外のタスクは確認する日で振り分ける
+ *   - 実際の期日：期日が休み（土日・holidays の日）なら、その前の営業日。休みでなければ期日のまま
+ *   - 元の期日 < 今日 → 期限切れ
+ *   - 実際の期日 ≦ 今日 ≦ 元の期日 → 今日（休みの日に開いたときも、期限切れにしない）
+ *   - 今日 < 実際の期日 ≦ 今週の日曜 → 今週
+ *   - 箱の中の並び（期限切れ・今週）は、元の期日で並べる
  * - 日付は "YYYY-MM-DD" の文字列どうしで比べる（Date に変換しない）
  *
  * today は正しい日付の文字列（getTodayInTokyo の結果など）である前提。
+ * holidays を渡さなければ、土日だけを休みとして扱う。
  */
 export function classifyTodayTasks<T extends TodayTaskInput>(
   tasks: T[],
   meId: number,
   today: string,
+  holidays: ReadonlySet<string> = new Set(),
 ): TodayBuckets<T> {
   const endOfWeek = getEndOfWeek(today);
   const buckets: TodayBuckets<T> = {
@@ -110,18 +118,23 @@ export function classifyTodayTasks<T extends TodayTaskInput>(
     if (task.status === "FINISHED") continue;
 
     if (task.assigneeId === meId) {
-      // 自分の作業：期日で振り分ける
-      const due = task.dueDate;
-      if (due === null) {
+      // 自分の作業：実際の期日（休みなら前の営業日）で振り分ける
+      if (task.dueDate === null) {
         buckets.noDueDate.push(task);
-      } else if (due < today) {
+        continue;
+      }
+      const due = task.dueDate;
+      const actualDue = previousBusinessDayIfHoliday(due, holidays);
+      if (due < today) {
+        // 元の期日を過ぎた
         buckets.overdue.push(task);
-      } else if (due === today) {
+      } else if (actualDue <= today) {
+        // 実際の期日 ≦ 今日 ≦ 元の期日（休みの日に開いたときも、期限切れにしない）
         buckets.today.push(task);
-      } else if (due <= endOfWeek) {
+      } else if (actualDue <= endOfWeek) {
         buckets.thisWeek.push(task);
       }
-      // 期日が来週以降：どの箱にも入れない
+      // 実際の期日が来週以降：どの箱にも入れない
     } else {
       // 他人に振った依頼：確認する日で判定する
       const confirmDate = confirmDateOf(task);

@@ -182,6 +182,107 @@ describe("classifyTodayTasks", () => {
     expect(buckets.today).toEqual([dueToday]);
     expect(bucketsContaining(buckets, dueNextMonday)).toEqual([]);
   });
+
+  describe("自分のタスクは、期日が休みなら前の営業日（実際の期日）で振り分ける", () => {
+    const H: ReadonlySet<string> = new Set([
+      "2027-01-01",
+      "2027-01-11",
+      "2027-04-29",
+      "2027-05-03",
+      "2027-05-04",
+      "2027-05-05",
+    ]);
+    const EMPTY: ReadonlySet<string> = new Set();
+
+    it.each([
+      {
+        no: "T1",
+        note: "土曜の期日は金曜に「今日」",
+        today: "2026-12-18", // 金
+        dueDate: "2026-12-19",
+        holidays: EMPTY,
+        expected: ["today"],
+      },
+      {
+        no: "T2",
+        note: "日曜の期日も金曜に「今日」",
+        today: "2026-12-18",
+        dueDate: "2026-12-20",
+        holidays: EMPTY,
+        expected: ["today"],
+      },
+      {
+        no: "T3",
+        note: "前の日は「今週」",
+        today: "2026-12-17", // 木
+        dueDate: "2026-12-19",
+        holidays: EMPTY,
+        expected: ["thisWeek"],
+      },
+      {
+        no: "T4",
+        note: "過ぎたら「期限切れ」",
+        today: "2026-12-21", // 月
+        dueDate: "2026-12-19",
+        holidays: EMPTY,
+        expected: ["overdue"],
+      },
+      {
+        no: "T5",
+        note: "祝日の月曜の期日は、前の金曜に「今日」",
+        today: "2027-01-08", // 金
+        dueDate: "2027-01-11",
+        holidays: H,
+        expected: ["today"],
+      },
+      {
+        no: "T6",
+        note: "祝日のデータがなければ、これまでどおり",
+        today: "2027-01-08",
+        dueDate: "2027-01-11",
+        holidays: EMPTY,
+        expected: [],
+      },
+      // 実際の期日 ≦ 今日 ≦ 元の期日 のあいだは「今日」（休みの日に開いたとき）
+      {
+        no: "T8",
+        note: "日曜に開いて、その日曜が期日",
+        today: "2026-12-20", // 日
+        dueDate: "2026-12-20",
+        holidays: EMPTY,
+        expected: ["today"],
+      },
+      {
+        no: "T9",
+        note: "土曜に開いて、翌日の日曜が期日",
+        today: "2026-12-19", // 土
+        dueDate: "2026-12-20",
+        holidays: EMPTY,
+        expected: ["today"],
+      },
+      {
+        no: "T10",
+        note: "祝日の月曜に開いて、その日が期日",
+        today: "2027-01-11", // 月・祝
+        dueDate: "2027-01-11",
+        holidays: H,
+        expected: ["today"],
+      },
+    ])(
+      "$no: $note（今日 $today、期日 $dueDate）→ $expected",
+      ({ today, dueDate, holidays, expected }) => {
+        const input = task(1, ME, dueDate, null);
+        const buckets = classifyTodayTasks([input], ME, today, holidays);
+        expect(bucketsContaining(buckets, input)).toEqual(expected);
+      },
+    );
+
+    it("T7: 依頼の確認（他人のタスク）は変わらない（今日 2026-12-18、確認日 2026-12-19）", () => {
+      const input = task(1, OTHER, null, "2026-12-19");
+      const buckets = classifyTodayTasks([input], ME, "2026-12-18", EMPTY);
+      expect(bucketsContaining(buckets, input)).toEqual([]);
+    });
+  });
 });
 
 describe("getConfirmDate", () => {
