@@ -107,12 +107,16 @@ export function selectReportTasks(
 /**
  * 進捗報告の画面に、そのプロジェクトを出すかどうか（ADR-023）。
  * 進行中は、報告するタスクがなくても出す（画面で「報告することはありません」と「タスクを追加」を出すため）。
- * 終了したプロジェクトは、報告するタスクが1件以上あるときだけ出す
+ * 終了したプロジェクトは、報告するタスクが1件以上あるときだけ出す。
+ * 個人のプロジェクト（category が PERSONAL）は、進行中でも出さない（ADR-027）
  */
 export function isProjectInReport(
   status: "IN_PROGRESS" | "FINISHED",
   taskCount: number,
+  category: "WORK" | "PERSONAL",
 ): boolean {
+  // 個人のプロジェクト（大学の課題・家の用事など）は、会社への報告に出さない（ADR-027）
+  if (category === "PERSONAL") return false;
   return status === "IN_PROGRESS" || taskCount > 0;
 }
 

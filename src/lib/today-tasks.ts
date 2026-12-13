@@ -15,6 +15,8 @@ export type TodayTaskInput = {
   followUpDate: string | null; // 確認日 "YYYY-MM-DD"
   assigneeId: number; // 担当者（schema では必須）
   status: TodayTaskStatus;
+  // 期日が休みのとき、前の営業日へ前倒しするか。業務のプロジェクトのタスクは true、個人は false（ADR-027）
+  shiftOnHoliday: boolean;
 };
 
 // S1 の5つの箱
@@ -89,7 +91,8 @@ function confirmDateOf(task: TodayTaskInput): string | null {
  * - 受け取ったオブジェクトを、コピーせずにそのまま箱に入れる
  * - 完了（FINISHED）のタスクは、どの箱にも入れない
  * - 担当者が自分のタスクは「実際の期日」で、自分以外のタスクは確認する日で振り分ける
- *   - 実際の期日：期日が休み（土日・holidays の日）なら、その前の営業日。休みでなければ期日のまま
+ *   - 実際の期日：期日が休み（土日・holidays の日）なら、その前の営業日。休みでなければ期日のまま。
+ *     shiftOnHoliday が false のタスク（個人のプロジェクト。ADR-027）は、いつも期日のまま
  *   - 元の期日 < 今日 → 期限切れ
  *   - 実際の期日 ≦ 今日 ≦ 元の期日 → 今日（休みの日に開いたときも、期限切れにしない）
  *   - 今日 < 実際の期日 ≦ 今週の日曜 → 今週
@@ -124,7 +127,10 @@ export function classifyTodayTasks<T extends TodayTaskInput>(
         continue;
       }
       const due = task.dueDate;
-      const actualDue = previousBusinessDayIfHoliday(due, holidays);
+      // 個人のプロジェクトのタスクは前倒ししない（実際の期日 = 元の期日）
+      const actualDue = task.shiftOnHoliday
+        ? previousBusinessDayIfHoliday(due, holidays)
+        : due;
       if (due < today) {
         // 元の期日を過ぎた
         buckets.overdue.push(task);

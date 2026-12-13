@@ -21,9 +21,12 @@ type TaskFromApi = {
   followUpDate: string | null;
   assigneeId: number;
   status: TodayTaskStatus;
-  project: { name: string };
+  project: { name: string; category: "WORK" | "PERSONAL" };
   assignee: { name: string };
 };
+
+// 振り分けに渡すタスク。休みの日に前倒しするのは、業務のプロジェクトのタスクだけ（ADR-027）
+type TodayTask = TaskFromApi & { shiftOnHoliday: boolean };
 
 // GET /api/people が返す人のうち、S1 で使う項目
 type PersonFromApi = { id: number; isMe: boolean };
@@ -42,7 +45,7 @@ type HolidaysFromApi = { holidays: { date: string }[] };
 type LoadResult =
   | {
       ok: true;
-      tasks: TaskFromApi[];
+      tasks: TodayTask[];
       meId: number;
       projects: ProjectFromApi[];
       holidays: ReadonlySet<string>;
@@ -79,7 +82,10 @@ async function loadTodayData(): Promise<LoadResult> {
     // 「今日」は、データを取得するたびに、ブラウザで現在時刻から求める
     return {
       ok: true,
-      tasks,
+      tasks: tasks.map((task) => ({
+        ...task,
+        shiftOnHoliday: task.project.category === "WORK",
+      })),
       meId: me.id,
       projects,
       holidays: new Set(holidayDates ?? []),
@@ -119,7 +125,7 @@ export default function TodayPage() {
     return <p className="p-8 text-red-500">{result.error}</p>;
   }
 
-  const buckets: TodayBuckets<TaskFromApi> = classifyTodayTasks(
+  const buckets: TodayBuckets<TodayTask> = classifyTodayTasks(
     result.tasks,
     result.meId,
     result.today,
@@ -196,7 +202,7 @@ function Box({
   showDueDate = false,
 }: {
   title: string;
-  tasks: TaskFromApi[];
+  tasks: TodayTask[];
   today: string;
   holidays?: ReadonlySet<string>;
   showDueDate?: boolean;
@@ -217,11 +223,14 @@ function Box({
               {showDueDate && task.dueDate !== null && (
                 <span className="ml-2">
                   期日 {formatDateJa(task.dueDate, today)}
-                  <BusinessDayNote
-                    dueDate={task.dueDate}
-                    holidays={holidays}
-                    today={today}
-                  />
+                  {/* 個人のプロジェクトのタスクは前倒ししないので、注記も出さない */}
+                  {task.shiftOnHoliday && (
+                    <BusinessDayNote
+                      dueDate={task.dueDate}
+                      holidays={holidays}
+                      today={today}
+                    />
+                  )}
                 </span>
               )}
             </li>

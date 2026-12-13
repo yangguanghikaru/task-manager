@@ -34,6 +34,7 @@ function task(
     dueDate,
     followUpDate,
     status: finished ? "FINISHED" : "NOT_STARTED",
+    shiftOnHoliday: true, // 業務のプロジェクトのタスク（ADR-027）
   };
 }
 
@@ -282,6 +283,53 @@ describe("classifyTodayTasks", () => {
       const buckets = classifyTodayTasks([input], ME, "2026-12-18", EMPTY);
       expect(bucketsContaining(buckets, input)).toEqual([]);
     });
+
+    // 個人のプロジェクトのタスク（shiftOnHoliday: false）は前倒ししない（ADR-027）
+    it.each([
+      {
+        no: "K1",
+        note: "個人は土曜の期日を前倒ししない",
+        today: "2026-12-18", // 金
+        dueDate: "2026-12-19", // 土
+        shiftOnHoliday: false,
+        holidays: EMPTY,
+        expected: ["thisWeek"],
+      },
+      {
+        no: "K2",
+        note: "個人は日曜の当日が「今日」",
+        today: "2026-12-20", // 日
+        dueDate: "2026-12-20",
+        shiftOnHoliday: false,
+        holidays: EMPTY,
+        expected: ["today"],
+      },
+      {
+        no: "K3",
+        note: "個人は祝日も前倒ししない",
+        today: "2027-01-08", // 金
+        dueDate: "2027-01-11", // 月・祝
+        shiftOnHoliday: false,
+        holidays: H,
+        expected: [],
+      },
+      {
+        no: "K4",
+        note: "業務は今までどおり前倒し",
+        today: "2026-12-18",
+        dueDate: "2026-12-19",
+        shiftOnHoliday: true,
+        holidays: EMPTY,
+        expected: ["today"],
+      },
+    ])(
+      "$no: $note（今日 $today、期日 $dueDate）→ $expected",
+      ({ today, dueDate, shiftOnHoliday, holidays, expected }) => {
+        const input = { ...task(1, ME, dueDate, null), shiftOnHoliday };
+        const buckets = classifyTodayTasks([input], ME, today, holidays);
+        expect(bucketsContaining(buckets, input)).toEqual(expected);
+      },
+    );
   });
 });
 

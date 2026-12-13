@@ -21,6 +21,7 @@ export async function GET() {
       id: true,
       name: true,
       status: true,
+      category: true,
       lastReportedAt: true,
       tasks: {
         where: {
@@ -48,13 +49,14 @@ export async function GET() {
         id: project.id,
         name: project.name,
         status: project.status,
+        category: project.category,
         lastReportedAt: project.lastReportedAt,
         since,
         tasks: selectReportTasks(project.tasks, since),
       };
     })
     // どのプロジェクトを出すかの判定は、isProjectInReport に任せる
-    .filter((p) => isProjectInReport(p.status, p.tasks.length));
+    .filter((p) => isProjectInReport(p.status, p.tasks.length, p.category));
 
   // 日時（Date）は、Response.json で ISO の文字列になる
   return Response.json({ generatedAt: now.toISOString(), projects: reports });

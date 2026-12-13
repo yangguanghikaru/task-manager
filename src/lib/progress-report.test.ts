@@ -287,8 +287,51 @@ describe("isProjectInReport", () => {
     { id: "V3", status: "FINISHED", taskCount: 0, expected: false },
     { id: "V4", status: "FINISHED", taskCount: 1, expected: true },
   ] as const)("$id $status・$taskCount 件 → $expected", (c) => {
-    expect(isProjectInReport(c.status, c.taskCount)).toBe(c.expected);
+    expect(isProjectInReport(c.status, c.taskCount, "WORK")).toBe(c.expected);
   });
+
+  // 区分（ADR-027）。個人のプロジェクトは、進捗報告に出さない
+  it.each([
+    {
+      id: "R1",
+      note: "個人は進行中でも出さない",
+      status: "IN_PROGRESS",
+      taskCount: 0,
+      category: "PERSONAL",
+      expected: false,
+    },
+    {
+      id: "R2",
+      note: "個人は対象があっても出さない",
+      status: "IN_PROGRESS",
+      taskCount: 2,
+      category: "PERSONAL",
+      expected: false,
+    },
+    {
+      id: "R3",
+      note: "業務は今までどおり",
+      status: "IN_PROGRESS",
+      taskCount: 0,
+      category: "WORK",
+      expected: true,
+    },
+    {
+      id: "R4",
+      note: "業務の終了は対象があるときだけ（今までどおり）",
+      status: "FINISHED",
+      taskCount: 1,
+      category: "WORK",
+      expected: true,
+    },
+  ] as const)(
+    "$id: $note（$status・$taskCount 件・$category）→ $expected",
+    (c) => {
+      expect(isProjectInReport(c.status, c.taskCount, c.category)).toBe(
+        c.expected,
+      );
+    },
+  );
 });
 
 describe("validateMarkReportedInput", () => {
