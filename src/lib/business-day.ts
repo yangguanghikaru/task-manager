@@ -30,7 +30,7 @@ export function previousBusinessDayIfHoliday(
   return current;
 }
 
-export type Holiday = { date: string; name: string };
+export type HolidayRow = { date: string; name: string };
 
 /**
  * 内閣府の祝日 CSV の本文（Shift_JIS から文字列に直したもの）を読み、祝日の一覧を返す。
@@ -42,7 +42,7 @@ export type Holiday = { date: string; name: string };
  * CSV は 1955 年から載っているので、アプリの入力チェック（isValidDateString）の
  * 年の下限（2000 年）は使わず、形と実在する日かだけを確かめる。
  */
-export function parseHolidayCsv(text: string): Holiday[] {
+export function parseHolidayCsv(text: string): HolidayRow[] {
   const lines = text.split(/\r?\n/);
   if (lines[lines.length - 1] === "") lines.pop();
 

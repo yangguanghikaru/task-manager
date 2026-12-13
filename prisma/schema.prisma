@@ -107,6 +107,13 @@ model Attachment {
   createdAt DateTime @default(now())
 }
 
+/// 祝日（内閣府「国民の祝日」の CSV から取り込む。振替休日を含む。ADR-025）。取り込みのたびに全件を洗い替える
+model Holiday {
+  date       String   @id /// "YYYY-MM-DD"（ADR-015）
+  name       String /// 祝日の名前。振替休日は「休日」
+  importedAt DateTime /// 取り込んだ日時
+}
+
 enum TaskStatus {
   NOT_STARTED
   IN_PROGRESS

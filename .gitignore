@@ -50,3 +50,6 @@ next-env.d.ts
 
 # 添付ファイルの保存先（ADR-012・ADR-022）
 /uploads/
+
+# 祝日の取り込みのログ（scripts/import-holidays.bat）
+/logs/
