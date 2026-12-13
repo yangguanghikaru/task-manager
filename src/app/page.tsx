@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { previousBusinessDayIfHoliday } from "@/lib/business-day";
 import { formatDateJa, getTodayInTokyo } from "@/lib/date";
 import { MEETING_LOOKAHEAD_DAYS, selectUpcomingMeetings } from "@/lib/meetings";
 import {
@@ -35,12 +36,17 @@ type ProjectFromApi = {
   nextMeetingDate: string | null;
 };
 
+// GET /api/holidays が返す値のうち、S1 で使う項目（祝日の日付だけを使う）
+type HolidaysFromApi = { holidays: { date: string }[] };
+
 type LoadResult =
   | {
       ok: true;
       tasks: TaskFromApi[];
       meId: number;
       projects: ProjectFromApi[];
+      holidays: ReadonlySet<string>;
+      holidaysFailed: boolean; // 祝日だけ読めなかったとき true（空の集合で、土日だけで振り分ける）
       today: string;
     }
   | { ok: false; error: string };
@@ -51,10 +57,11 @@ type LoadResult =
 // TypeScript では確かめられない（API の返す項目を変えたら、ここの型も合わせて直す）
 async function loadTodayData(): Promise<LoadResult> {
   try {
-    const [tasksRes, peopleRes, projectsRes] = await Promise.all([
+    const [tasksRes, peopleRes, projectsRes, holidayDates] = await Promise.all([
       fetch("/api/tasks"),
       fetch("/api/people"),
       fetch("/api/projects?status=IN_PROGRESS"), // ミーティングの箱に使う
+      loadHolidayDates(),
     ]);
     if (!tasksRes.ok || !peopleRes.ok || !projectsRes.ok) {
       return { ok: false, error: "データの取得に失敗しました" };
@@ -75,11 +82,26 @@ async function loadTodayData(): Promise<LoadResult> {
       tasks,
       meId: me.id,
       projects,
+      holidays: new Set(holidayDates ?? []),
+      holidaysFailed: holidayDates === null,
       today: getTodayInTokyo(new Date()),
     };
   } catch {
     // サーバーにつながらないときなど。返事が JSON でないときも、ここに来る（LatestRecord と同じ）
     return { ok: false, error: "データの取得に失敗しました" };
+  }
+}
+
+// 祝日の日付を取得する。失敗したら（つながらない・200 以外・JSON でない）null を返し、例外は投げない。
+// 祝日が読めなくても、画面全体はエラーにせず、土日だけで振り分けるため
+async function loadHolidayDates(): Promise<string[] | null> {
+  try {
+    const res = await fetch("/api/holidays");
+    if (!res.ok) return null;
+    const data: HolidaysFromApi = await res.json();
+    return data.holidays.map((h) => h.date);
+  } catch {
+    return null;
   }
 }
 
@@ -101,6 +123,7 @@ export default function TodayPage() {
     result.tasks,
     result.meId,
     result.today,
+    result.holidays,
   );
   const meetings = selectUpcomingMeetings(
     result.projects,
@@ -112,6 +135,11 @@ export default function TodayPage() {
     <main className="p-8">
       <h1 className="mb-1 text-2xl font-bold">今日</h1>
       <p className="mb-6 text-sm">{formatDateJa(result.today, result.today)}</p>
+      {result.holidaysFailed && (
+        <p className="mb-4 text-red-500">
+          祝日を読み込めませんでした（土日だけで振り分けています）
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-8">
         <section>
@@ -121,18 +149,21 @@ export default function TodayPage() {
             title="期限切れ"
             tasks={buckets.overdue}
             today={result.today}
+            holidays={result.holidays}
             showDueDate
           />
           <Box
             title="今日"
             tasks={buckets.today}
             today={result.today}
+            holidays={result.holidays}
             showDueDate
           />
           <Box
             title="今週"
             tasks={buckets.thisWeek}
             today={result.today}
+            holidays={result.holidays}
             showDueDate
           />
           <Box
@@ -156,16 +187,18 @@ export default function TodayPage() {
   );
 }
 
-// 左「自分の作業」の箱
+// 左「自分の作業」の箱。期日を出す箱では、期日が休みなら、振り分けに使った前の営業日も出す（ADR-026）
 function Box({
   title,
   tasks,
   today,
+  holidays = new Set(),
   showDueDate = false,
 }: {
   title: string;
   tasks: TaskFromApi[];
   today: string;
+  holidays?: ReadonlySet<string>;
   showDueDate?: boolean;
 }) {
   return (
@@ -184,6 +217,11 @@ function Box({
               {showDueDate && task.dueDate !== null && (
                 <span className="ml-2">
                   期日 {formatDateJa(task.dueDate, today)}
+                  <BusinessDayNote
+                    dueDate={task.dueDate}
+                    holidays={holidays}
+                    today={today}
+                  />
                 </span>
               )}
             </li>
@@ -192,6 +230,21 @@ function Box({
       )}
     </div>
   );
+}
+
+// 期日が休みのときだけ「（前の営業日 12/18（金））」を出す。休みでなければ何も出さない
+function BusinessDayNote({
+  dueDate,
+  holidays,
+  today,
+}: {
+  dueDate: string;
+  holidays: ReadonlySet<string>;
+  today: string;
+}) {
+  const actual = previousBusinessDayIfHoliday(dueDate, holidays);
+  if (actual === dueDate) return null;
+  return <>（前の営業日 {formatDateJa(actual, today)}）</>;
 }
 
 // 右「依頼の確認」の箱

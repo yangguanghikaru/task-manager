@@ -9,6 +9,11 @@ import {
   type ProjectStatusValue,
 } from "@/lib/labels";
 import ReloadError, { RELOAD_ERROR } from "@/components/ReloadError";
+import { formatDateJa, formatDateTimeJa, getTodayInTokyo } from "@/lib/date";
+import {
+  HOLIDAY_IMPORT_STALE_DAYS,
+  isHolidayImportStale,
+} from "@/lib/holiday-import";
 import type { ProjectPhaseValue } from "@/lib/master-validation";
 import PersonForm from "./PersonForm";
 import ProjectForm from "./ProjectForm";
@@ -26,12 +31,19 @@ type ProjectRow = {
 
 type PersonRow = { id: number; name: string; isMe: boolean };
 
+// GET /api/holidays が返す値（祝日は日付の昇順）
+type HolidaysData = {
+  holidays: { date: string; name: string }[];
+  lastImportedAt: string | null;
+};
+
 type LoadResult =
   | {
       ok: true;
       projects: ProjectRow[];
       people: PersonRow[];
       tags: TagRowData[];
+      holidays: HolidaysData;
     }
   | { ok: false; error: string };
 
@@ -40,18 +52,20 @@ type LoadResult =
 // ここは型のチェックが効かない境目なので、API の返す項目を変えたら、ここの型も合わせて直す
 async function loadMasters(): Promise<LoadResult> {
   try {
-    const [projectsRes, peopleRes, tagsRes] = await Promise.all([
+    const [projectsRes, peopleRes, tagsRes, holidaysRes] = await Promise.all([
       fetch("/api/projects"),
       fetch("/api/people"),
       fetch("/api/tags"),
+      fetch("/api/holidays"),
     ]);
-    if (!projectsRes.ok || !peopleRes.ok || !tagsRes.ok) {
+    if (!projectsRes.ok || !peopleRes.ok || !tagsRes.ok || !holidaysRes.ok) {
       return { ok: false, error: "データの取得に失敗しました" };
     }
     const projects: ProjectRow[] = await projectsRes.json();
     const people: PersonRow[] = await peopleRes.json();
     const tags: TagRowData[] = await tagsRes.json();
-    return { ok: true, projects, people, tags };
+    const holidays: HolidaysData = await holidaysRes.json();
+    return { ok: true, projects, people, tags, holidays };
   } catch {
     // サーバーにつながらないときなど。返事が JSON でないときも、ここに来る（LatestRecord と同じ）
     return { ok: false, error: "データの取得に失敗しました" };
@@ -89,10 +103,11 @@ export default function SettingsView() {
   }
 
   // どのタブかは useState に写さず、描画のたびに URL から求める（ADR-019）。
-  // people・tags 以外の値は、エラーにせず「プロジェクト」にする
+  // people・tags・holidays 以外の値は、エラーにせず「プロジェクト」にする
   const tab = searchParams.get("tab");
   const isPeople = tab === "people";
   const isTags = tab === "tags";
+  const isHolidays = tab === "holidays";
 
   return (
     <main className="p-8">
@@ -103,13 +118,20 @@ export default function SettingsView() {
         <TabLink
           href="/settings"
           label="プロジェクト"
-          selected={!isPeople && !isTags}
+          selected={!isPeople && !isTags && !isHolidays}
         />
         <TabLink href="/settings?tab=people" label="人" selected={isPeople} />
         <TabLink href="/settings?tab=tags" label="技術タグ" selected={isTags} />
+        <TabLink
+          href="/settings?tab=holidays"
+          label="祝日"
+          selected={isHolidays}
+        />
       </nav>
 
-      {isTags ? (
+      {isHolidays ? (
+        <HolidayStatus data={result.holidays} />
+      ) : isTags ? (
         <>
           <TagTable tags={result.tags} onUpdated={reload} />
           <TagForm onAdded={reload} />
@@ -219,6 +241,54 @@ function TagTable({
         ))}
       </tbody>
     </table>
+  );
+}
+
+// 祝日の取り込みの状態（ADR-025）。祝日の一覧は出さない
+function HolidayStatus({ data }: { data: HolidaysData }) {
+  // 表示のたびに、ブラウザで現在時刻から求める（S1 の「今日」と同じ）
+  const now = new Date();
+  const today = getTodayInTokyo(now);
+  const { holidays, lastImportedAt } = data;
+
+  return (
+    <div className="text-sm">
+      {holidays.length === 0 || lastImportedAt === null ? (
+        <p className="mb-2 text-red-500">
+          まだ取り込まれていません。npm run import-holidays を実行してください
+        </p>
+      ) : (
+        <>
+          <dl className="mb-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            <dt>最後に取り込んだ日時</dt>
+            <dd>{formatDateTimeJa(lastImportedAt, today)}</dd>
+            <dt>件数</dt>
+            <dd>{holidays.length} 件</dd>
+            <dt>期間</dt>
+            {/* API が日付の昇順で返すので、最初と最後が期間になる */}
+            <dd>
+              {formatDateJa(holidays[0].date, today)}〜
+              {formatDateJa(holidays[holidays.length - 1].date, today)}
+            </dd>
+          </dl>
+          {isHolidayImportStale(
+            lastImportedAt,
+            now,
+            HOLIDAY_IMPORT_STALE_DAYS,
+          ) && (
+            <p className="mb-2 text-red-500">
+              {`最後の取り込みから${HOLIDAY_IMPORT_STALE_DAYS}日以上たっています。タスク スケジューラの実行結果と logs/import-holidays.log を確かめてください`}
+            </p>
+          )}
+        </>
+      )}
+      {/* JSX で文を行に分けると、行の間に空白が入るので、文字列として1つに書く */}
+      <p>
+        {
+          "取り込みは npm run import-holidays（タスク スケジューラで月1回、scripts/import-holidays.bat）"
+        }
+      </p>
+    </div>
   );
 }
 
