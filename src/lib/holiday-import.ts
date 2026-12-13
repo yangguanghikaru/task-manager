@@ -26,3 +26,25 @@ export function buildHolidayRows(
   }
   return rows;
 }
+
+// 最後の取り込みから何日たったら「止まっている」とみなすか。月1回の実行に余裕を見た値
+export const HOLIDAY_IMPORT_STALE_DAYS = 40;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * 祝日の取り込みが止まっていないかを返す（S6 の「祝日」タブで使う）。
+ * - lastImportedAt が null（一度も取り込んでいない）なら true
+ * - lastImportedAt から days 日（24時間 × days）以上たっていれば true
+ *
+ * lastImportedAt は API が返す ISO 形式の日時（例："2026-12-13T03:15:33.070Z"）。
+ * ミリ秒どうしで比べるので、実行環境のタイムゾーンに依存しない。
+ */
+export function isHolidayImportStale(
+  lastImportedAt: string | null,
+  now: Date,
+  days: number,
+): boolean {
+  if (lastImportedAt === null) return true;
+  return now.getTime() - new Date(lastImportedAt).getTime() >= days * DAY_MS;
+}

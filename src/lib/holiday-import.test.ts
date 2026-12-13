@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildHolidayRows } from "@/lib/holiday-import";
+import { buildHolidayRows, isHolidayImportStale } from "@/lib/holiday-import";
 
 const HEADER = "見出しA,見出しB";
 const MIN = "2000-01-01";
@@ -35,4 +35,35 @@ describe("buildHolidayRows", () => {
       buildHolidayRows(csv("2027/1/1,元日", "2027/1/1,元日"), MIN),
     ).toThrow();
   });
+});
+
+describe("isHolidayImportStale", () => {
+  const NOW = new Date("2026-12-13T03:00:00Z");
+
+  it.each([
+    { no: "S1", note: "取り込みがない", lastImportedAt: null, expected: true },
+    {
+      no: "S2",
+      note: "今日取り込んだ",
+      lastImportedAt: "2026-12-13T02:00:00.000Z",
+      expected: false,
+    },
+    {
+      no: "S3",
+      note: "40日ちょうどたった",
+      lastImportedAt: "2026-11-03T03:00:00.000Z",
+      expected: true,
+    },
+    {
+      no: "S4",
+      note: "40日にあと1分足りない",
+      lastImportedAt: "2026-11-03T03:01:00.000Z",
+      expected: false,
+    },
+  ])(
+    "$no: $note（$lastImportedAt）→ $expected",
+    ({ lastImportedAt, expected }) => {
+      expect(isHolidayImportStale(lastImportedAt, NOW, 40)).toBe(expected);
+    },
+  );
 });
