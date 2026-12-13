@@ -6,11 +6,14 @@ import { useEffect, useState } from "react";
 import Markdown from "@/components/Markdown";
 import { formatDateJa, getTodayInTokyo } from "@/lib/date";
 import {
+  PROJECT_CATEGORY_LABELS,
   PROJECT_PHASE_LABELS,
   PROJECT_STATUS_LABELS,
+  projectMemoLabel,
   TASK_STATUS_LABELS,
 } from "@/lib/labels";
 import type {
+  ProjectCategoryValue,
   ProjectPhaseValue,
   ProjectStatusValue,
 } from "@/lib/master-validation";
@@ -27,6 +30,7 @@ export type ProjectDetail = {
   status: ProjectStatusValue;
   memo: string;
   nextMeetingDate: string | null;
+  category: ProjectCategoryValue;
 };
 
 // GET /api/tasks が返す項目のうち、この画面で使うもの
@@ -122,8 +126,11 @@ export default function ProjectView() {
   return (
     <main className="max-w-3xl p-8">
       <h1 className="mb-2 text-2xl font-bold">{project.name}</h1>
+      {/* 個人のプロジェクトは、フェーズと PL 名を使わない（ADR-027） */}
       <p className="mb-6 text-gray-500">
-        {PROJECT_PHASE_LABELS[project.phase]}・PL {project.plName ?? "—"}・
+        {project.category === "PERSONAL"
+          ? `${PROJECT_CATEGORY_LABELS.PERSONAL}・`
+          : `${PROJECT_PHASE_LABELS[project.phase]}・PL ${project.plName ?? "—"}・`}
         {PROJECT_STATUS_LABELS[project.status]}
       </p>
 
@@ -141,7 +148,9 @@ export default function ProjectView() {
               ? "—"
               : formatDateJa(project.nextMeetingDate, today)}
           </p>
-          <h2 className="mb-2 text-lg font-bold">顧客メモ</h2>
+          <h2 className="mb-2 text-lg font-bold">
+            {projectMemoLabel(project.category)}
+          </h2>
           <div className="mb-4">
             {project.memo === "" ? (
               <p>—</p>

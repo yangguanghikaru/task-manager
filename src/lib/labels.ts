@@ -36,6 +36,11 @@ export const PROJECT_CATEGORY_LABELS: Record<ProjectCategoryValue, string> = {
   PERSONAL: "個人",
 };
 
+// プロジェクトのメモの見出し。個人のプロジェクトは顧客ではないので「メモ」と呼ぶ（ADR-027）。S7 の表示と編集フォームで使う
+export function projectMemoLabel(category: ProjectCategoryValue): string {
+  return category === "PERSONAL" ? "メモ" : "顧客メモ";
+}
+
 export const PROJECT_STATUS_LABELS: Record<ProjectStatusValue, string> = {
   IN_PROGRESS: "進行中",
   FINISHED: "終了",

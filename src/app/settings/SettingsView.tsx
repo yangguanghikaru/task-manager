@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  PROJECT_CATEGORY_LABELS,
   PROJECT_PHASE_LABELS,
   PROJECT_STATUS_LABELS,
   type ProjectStatusValue,
@@ -14,7 +15,10 @@ import {
   HOLIDAY_IMPORT_STALE_DAYS,
   isHolidayImportStale,
 } from "@/lib/holiday-import";
-import type { ProjectPhaseValue } from "@/lib/master-validation";
+import type {
+  ProjectCategoryValue,
+  ProjectPhaseValue,
+} from "@/lib/master-validation";
 import PersonForm from "./PersonForm";
 import ProjectForm from "./ProjectForm";
 import ProjectStatusButton from "./ProjectStatusButton";
@@ -27,6 +31,7 @@ type ProjectRow = {
   phase: ProjectPhaseValue;
   plName: string | null;
   status: ProjectStatusValue;
+  category: ProjectCategoryValue;
 };
 
 type PersonRow = { id: number; name: string; isMe: boolean };
@@ -183,6 +188,7 @@ function ProjectTable({
       <thead>
         <tr className="border-b">
           <th className="py-2">名前</th>
+          <th className="py-2">区分</th>
           <th className="py-2">フェーズ</th>
           <th className="py-2">PL 名</th>
           <th className="py-2">ステータス</th>
@@ -201,8 +207,14 @@ function ProjectTable({
                 {p.name}
               </Link>
             </td>
-            <td className="py-2">{PROJECT_PHASE_LABELS[p.phase]}</td>
-            <td className="py-2">{p.plName ?? "—"}</td>
+            <td className="py-2">{PROJECT_CATEGORY_LABELS[p.category]}</td>
+            {/* 個人のプロジェクトは、フェーズと PL 名を使わない（ADR-027） */}
+            <td className="py-2">
+              {p.category === "PERSONAL" ? "—" : PROJECT_PHASE_LABELS[p.phase]}
+            </td>
+            <td className="py-2">
+              {p.category === "PERSONAL" ? "—" : (p.plName ?? "—")}
+            </td>
             <td className="py-2">{PROJECT_STATUS_LABELS[p.status]}</td>
             <td className="py-2">
               <ProjectStatusButton

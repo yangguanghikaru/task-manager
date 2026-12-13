@@ -3,12 +3,13 @@
 import { useRef, useState, type FormEvent } from "react";
 import { sendRequest } from "@/lib/request";
 import { MIN_DATE } from "@/lib/date";
+import { projectMemoLabel } from "@/lib/labels";
 import type { ProjectDetail } from "./ProjectView";
 
 const SAVE_ERROR = "保存に失敗しました";
 
 /**
- * S7 の顧客メモと次回ミーティング日の編集フォーム（S7 だけで使う）。
+ * S7 の顧客メモ（個人のプロジェクトでは「メモ」）と次回ミーティング日の編集フォーム（S7 だけで使う）。
  * 変えていないときは保存を押せない。2回押しは ref で止める（S2 の TaskForm と同じ）。
  * 失敗したら、API のエラー文を赤字で出し、入力はそのまま残す
  */
@@ -77,7 +78,9 @@ export default function ProjectMemoEditor({
         />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="font-bold">顧客メモ（Markdown）</span>
+        <span className="font-bold">
+          {projectMemoLabel(project.category)}（Markdown）
+        </span>
         <textarea
           value={memo}
           onChange={(e) => setMemo(e.target.value)}
