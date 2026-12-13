@@ -121,6 +121,8 @@ erDiagram
     String plName "任意"
     ProjectStatus status
     DateTime lastReportedAt "任意"
+    String memo "顧客メモ"
+    String nextMeetingDate "任意。YYYY-MM-DD"
     DateTime createdAt
     DateTime updatedAt
   }
@@ -181,7 +183,7 @@ erDiagram
 
 - この図は、今のスキーマ（prisma/schema.prisma）と同じである。モデルはすべて実装した（Project・Person・Task は M1、Record は M3、Attachment は M4、Tag は M5 で追加した。Holiday は 2026-12-13 に追加した。ほかのテーブルとはつながらない）。
 - 「任意」と書いた項目は省略できる（null を許す）。それ以外は必須。UK は重複を許さない項目。
-- 日付だけの項目（requestedDate・dueDate・followUpDate）は "YYYY-MM-DD" 形式の文字列で持つ（ADR-015）。
+- 日付だけの項目（requestedDate・dueDate・followUpDate・nextMeetingDate・Holiday の date）は "YYYY-MM-DD" 形式の文字列で持つ（ADR-015）。
 - ProjectPhase・ProjectStatus・TaskStatus・TaskKind は選択肢（enum）。値は `prisma/schema.prisma` を参照。
 
 ## 6. 非機能要件
@@ -269,6 +271,7 @@ APIはリソース単位のREST形式とする。
 | PATCH / DELETE       | `/api/records/[id]`                            | 対応記録の更新・削除                                                                                                       |
 | POST                 | `/api/records/[id]/attachments`                | 添付のアップロード                                                                                                         |
 | GET                  | `/api/attachments/[id]`                        | 添付ファイルの取得                                                                                                         |
+| GET                  | `/api/holidays`                                | 取り込んだ祝日（日付の昇順）と、最後に取り込んだ日時。S1 の振り分けと S6 の祝日のタブで使う（F17。ADR-025）                |
 | GET                  | `/api/search?q=`                               | 全文検索                                                                                                                   |
 | GET                  | `/api/report`                                  | 進捗報告の対象のタスク（完了・未報告と、前回の報告のあとに対応記録を書いた未完了）をプロジェクトごとに取得（ADR-023）      |
 | POST                 | `/api/report/mark-reported`                    | 指定したタスクを報告済みにし、プロジェクトの最後に報告した日時を更新する                                                   |
