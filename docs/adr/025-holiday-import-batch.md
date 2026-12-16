@@ -1,6 +1,6 @@
 # ADR-025: 祝日は内閣府の CSV を定期バッチで取り込み、DB に全件の洗い替えで保存する
 
-- ステータス：下書き（作者の確認待ち）
+- ステータス：採用
 - 日付：2026-12-13
 
 ## 背景
@@ -38,5 +38,5 @@
 - Holiday（`date` が主キーの "YYYY-MM-DD"、`name`、`importedAt`）を足した（マイグレーション `add_holiday`。要件定義書の5章と ER 図も直した）
 - 判定の関数は src/lib/business-day.ts（`parseHolidayCsv`）と src/lib/holiday-import.ts（`buildHolidayRows`）。Prisma を import せず、テストする
 - ログは logs/import-holidays.log に追記する（`/logs/` は .gitignore に入れた）
-- 今日の画面で祝日を使うには、祝日を返す API（GET /api/holidays など）と、`classifyTodayTasks` に祝日を渡す変更が要る。次の作業で作る
+- 祝日を返す API として GET /api/holidays を作った（src/app/api/holidays/route.ts）。今日の画面（src/app/page.tsx）は、これを読んで `classifyTodayTasks` に祝日を渡す。祝日を読めなかったときは、土日だけで振り分け、画面にそのことを出す
 - タスク スケジューラが動かない月があっても、CSV は全件の一覧なので、次に動いたときに追いつく

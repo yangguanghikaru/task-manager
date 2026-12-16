@@ -1,6 +1,6 @@
 # ADR-027: 会社以外のタスクは、プロジェクトに区分（業務／個人）を足して扱う
 
-- ステータス：下書き（作者の確認待ち）
+- ステータス：採用
 - 日付：2026-12-13
 
 ## 背景
@@ -36,5 +36,5 @@
 - `validateProjectInput` が `category` を受け付ける（なければ業務。WORK・PERSONAL 以外は 400）。表示名は `PROJECT_CATEGORY_LABELS`
 - GET /api/report は category を読み、個人のプロジェクトを出さない。POST /api/report/mark-reported は変えていない
 - S1 は、業務のプロジェクトのタスクだけを前倒しし、「（前の営業日 …）」の注記も業務だけに出す
-- S6 の追加フォーム・一覧と S7 で、区分を選び、個人ならフェーズと PL 名を隠すのは、次の作業
+- S6 の追加フォームで区分を選べる。個人を選ぶと、フェーズと PL 名の欄を隠し、送らない（src/app/settings/ProjectForm.tsx・project-form.ts）。S6 の一覧は区分の列を出し、個人ならフェーズと PL 名を「—」にする（src/app/settings/SettingsView.tsx）。S7 は、個人なら「個人」と出し、フェーズと PL 名を出さない（src/app/projects/[id]/ProjectView.tsx）
 - 業務データでの利用を上長に確認するとき（要件定義書の9章）、私用のデータが同じ DB に入ることも伝える
