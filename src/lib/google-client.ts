@@ -124,25 +124,16 @@ function eventsUrl(calendarId: string, eventId?: string): string {
 export type ListEventsResult =
   { ok: true; items: unknown[] } | { ok: false; status: number };
 
-/**
- * カレンダーの予定を一覧する（消した予定は含めない）。nextPageToken があれば続きも読む。
- * taskId を渡すと、extendedProperties.private.taskId がその値の予定だけに絞る
- */
-export async function listEvents(
+// 予定の一覧を、nextPageToken がなくなるまで読む（listEvents と listPrimaryEvents で共通）
+async function listAllPages(
   accessToken: string,
   calendarId: string,
-  taskId?: string,
+  params: Record<string, string>,
 ): Promise<ListEventsResult> {
   const items: unknown[] = [];
   let pageToken: string | null = null;
   do {
-    const query = new URLSearchParams({
-      maxResults: EVENTS_PAGE_SIZE,
-      showDeleted: "false",
-    });
-    if (taskId !== undefined) {
-      query.set("privateExtendedProperty", `taskId=${taskId}`);
-    }
+    const query = new URLSearchParams(params);
     if (pageToken !== null) query.set("pageToken", pageToken);
 
     const response = await request(`${eventsUrl(calendarId)}?${query}`, {
@@ -157,6 +148,46 @@ export async function listEvents(
       typeof json?.nextPageToken === "string" ? json.nextPageToken : null;
   } while (pageToken !== null);
   return { ok: true, items };
+}
+
+/**
+ * カレンダーの予定を一覧する（消した予定は含めない）。nextPageToken があれば続きも読む。
+ * taskId を渡すと、extendedProperties.private.taskId がその値の予定だけに絞る
+ */
+export function listEvents(
+  accessToken: string,
+  calendarId: string,
+  taskId?: string,
+): Promise<ListEventsResult> {
+  const params: Record<string, string> = {
+    maxResults: EVENTS_PAGE_SIZE,
+    showDeleted: "false",
+  };
+  if (taskId !== undefined) {
+    params.privateExtendedProperty = `taskId=${taskId}`;
+  }
+  return listAllPages(accessToken, calendarId, params);
+}
+
+/**
+ * メインのカレンダー（primary）の、timeMin〜timeMax の予定を一覧する（S1 で出す。ADR-028）。
+ * 繰り返しの予定は1回ずつに展開し（singleEvents）、開始の順に並べる。時刻は日本時間で返させる
+ */
+export function listPrimaryEvents(
+  accessToken: string,
+  range: { timeMin: string; timeMax: string },
+): Promise<ListEventsResult> {
+  return listAllPages(accessToken, "primary", {
+    timeMin: range.timeMin,
+    timeMax: range.timeMax,
+    singleEvents: "true",
+    orderBy: "startTime",
+    timeZone: "Asia/Tokyo",
+    maxResults: EVENTS_PAGE_SIZE,
+    // 必要な項目だけを受け取る（説明や参加者などは受け取らない）
+    fields:
+      "items(id,status,eventType,summary,start,end,htmlLink),nextPageToken",
+  });
 }
 
 /** 予定を作る */

@@ -15,18 +15,14 @@ import {
   deleteEvent,
   insertEvent,
   listEvents,
-  refreshAccessToken,
   updateEvent,
 } from "@/lib/google-client";
-import { readGoogleConfig } from "@/lib/google-account";
-import { isInvalidGrant, parseTokenResponse } from "@/lib/google-oauth";
+import { openGoogleSession } from "@/lib/google-session";
 
 // GoogleAccount は1行だけ持つ（id は常に 1）
 const ACCOUNT_ID = 1;
 
 export const SYNC_NOT_CONNECTED = "Google と連携していません";
-const SYNC_INVALID_GRANT =
-  "Google との連携が切れました。設定から再連携してください";
 
 function syncFailedMessage(status: number): string {
   return status === 0
@@ -84,44 +80,24 @@ type Session =
   | { kind: "ready"; accessToken: string; calendarId: string };
 
 /**
- * 同期を始める準備。連携していて（refreshToken と calendarId があり、切れていない）、
- * アクセストークンを取り直せたら ready。invalid_grant なら、切れた日時を記録して failed
+ * 同期を始める準備（google-session.ts の openGoogleSession を使う）。
+ * invalid_grant の記録は openGoogleSession が行う。アクセストークンを取れなかったときは、
+ * 同期の失敗として lastSyncError に書く（読み取りでは書かないので、ここで行う）
  */
 async function openSession(): Promise<Session> {
-  const config = readGoogleConfig();
-  const account = await prisma.googleAccount.findUnique({
-    where: { id: ACCOUNT_ID },
-    select: { refreshToken: true, calendarId: true, invalidAt: true },
-  });
-  if (
-    config === null ||
-    account === null ||
-    account.refreshToken === null ||
-    account.calendarId === null ||
-    account.invalidAt !== null
-  ) {
-    return { kind: "not_connected" };
+  const session = await openGoogleSession();
+  switch (session.kind) {
+    case "not_connected":
+    case "ready":
+      return session;
+    case "invalid":
+      return { kind: "failed", error: session.error };
+    case "token_failed": {
+      const error = syncFailedMessage(session.status);
+      await recordError(error);
+      return { kind: "failed", error };
+    }
   }
-
-  const response = await refreshAccessToken(config, account.refreshToken);
-  if (isInvalidGrant(response.json)) {
-    await prisma.googleAccount.update({
-      where: { id: ACCOUNT_ID },
-      data: { invalidAt: new Date(), lastSyncError: SYNC_INVALID_GRANT },
-    });
-    return { kind: "failed", error: SYNC_INVALID_GRANT };
-  }
-  const token = parseTokenResponse(response.json);
-  if (response.status !== 200 || !token.ok) {
-    const error = syncFailedMessage(response.status);
-    await recordError(error);
-    return { kind: "failed", error };
-  }
-  return {
-    kind: "ready",
-    accessToken: token.accessToken,
-    calendarId: account.calendarId,
-  };
 }
 
 // 予定を一覧して、同期に要る形にする。id のない項目は捨てる
