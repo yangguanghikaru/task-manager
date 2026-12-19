@@ -1,10 +1,11 @@
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { parseIdParam } from "@/lib/id";
 import { Prisma } from "@/generated/prisma/client";
 import { removeAttachmentFiles } from "@/lib/attachment-storage";
 import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
+import { syncTaskSafely } from "@/lib/google-calendar-writer";
 import {
   checkTaskUpdate,
   resolveCompletedAt,
@@ -172,6 +173,8 @@ export async function PATCH(
     include: TASK_DETAIL_INCLUDE,
   });
 
+  // 応答を返したあとで、このタスクを Google カレンダーへ同期する（ADR-028。失敗しても更新は成功のまま）
+  after(() => syncTaskSafely(id));
   return Response.json(task);
 }
 
@@ -206,5 +209,8 @@ export async function DELETE(
 
   // DB から消したあとで、ファイルを消す。消せなかったときは、ログに出すだけ（ADR-022）
   await removeAttachmentFiles(paths);
+
+  // 応答を返したあとで、このタスクの予定を Google カレンダーから消す（ADR-028。失敗しても削除は成功のまま）
+  after(() => syncTaskSafely(id));
   return new Response(null, { status: 204 });
 }

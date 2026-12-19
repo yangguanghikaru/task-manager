@@ -1,7 +1,8 @@
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { TaskStatus } from "@/generated/prisma/client";
 import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
+import { syncTaskSafely } from "@/lib/google-calendar-writer";
 import {
   checkFixOf,
   isFollowUpDateAllowed,
@@ -185,5 +186,7 @@ export async function POST(request: Request) {
     include: { project: true, assignee: true, requester: true },
   });
 
+  // 応答を返したあとで、このタスクを Google カレンダーへ同期する（ADR-028。失敗しても登録は成功のまま）
+  after(() => syncTaskSafely(task.id));
   return Response.json(task, { status: 201 });
 }

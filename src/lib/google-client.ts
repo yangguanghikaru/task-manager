@@ -110,3 +110,102 @@ export function getCalendar(
 export function revokeToken(token: string): Promise<GoogleResponse> {
   return postForm(REVOKE_ENDPOINT, { token });
 }
+
+// 予定の一覧の1回で読む最大の件数（Google の上限）
+const EVENTS_PAGE_SIZE = "2500";
+
+function eventsUrl(calendarId: string, eventId?: string): string {
+  const base = `${CALENDARS_ENDPOINT}/${encodeURIComponent(calendarId)}/events`;
+  return eventId === undefined
+    ? base
+    : `${base}/${encodeURIComponent(eventId)}`;
+}
+
+export type ListEventsResult =
+  { ok: true; items: unknown[] } | { ok: false; status: number };
+
+/**
+ * カレンダーの予定を一覧する（消した予定は含めない）。nextPageToken があれば続きも読む。
+ * taskId を渡すと、extendedProperties.private.taskId がその値の予定だけに絞る
+ */
+export async function listEvents(
+  accessToken: string,
+  calendarId: string,
+  taskId?: string,
+): Promise<ListEventsResult> {
+  const items: unknown[] = [];
+  let pageToken: string | null = null;
+  do {
+    const query = new URLSearchParams({
+      maxResults: EVENTS_PAGE_SIZE,
+      showDeleted: "false",
+    });
+    if (taskId !== undefined) {
+      query.set("privateExtendedProperty", `taskId=${taskId}`);
+    }
+    if (pageToken !== null) query.set("pageToken", pageToken);
+
+    const response = await request(`${eventsUrl(calendarId)}?${query}`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (response.status !== 200) return { ok: false, status: response.status };
+
+    const json = response.json as { items?: unknown; nextPageToken?: unknown };
+    if (Array.isArray(json?.items)) items.push(...json.items);
+    pageToken =
+      typeof json?.nextPageToken === "string" ? json.nextPageToken : null;
+  } while (pageToken !== null);
+  return { ok: true, items };
+}
+
+/** 予定を作る */
+export function insertEvent(
+  accessToken: string,
+  calendarId: string,
+  body: unknown,
+): Promise<GoogleResponse> {
+  return request(eventsUrl(calendarId), {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+/** 予定を直す（PUT で全体を置き換える。patch は quota を3回分使うため使わない） */
+export function updateEvent(
+  accessToken: string,
+  calendarId: string,
+  eventId: string,
+  body: unknown,
+): Promise<GoogleResponse> {
+  return request(eventsUrl(calendarId, eventId), {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+/**
+ * 予定を消す。404・410 は「もう消えている」ので、成功（status 204）として返す
+ */
+export async function deleteEvent(
+  accessToken: string,
+  calendarId: string,
+  eventId: string,
+): Promise<GoogleResponse> {
+  const response = await request(eventsUrl(calendarId, eventId), {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (response.status === 404 || response.status === 410) {
+    return { status: 204, json: null };
+  }
+  return response;
+}
