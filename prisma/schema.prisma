@@ -121,6 +121,19 @@ model Holiday {
   importedAt DateTime /// 取り込んだ日時
 }
 
+/// Google カレンダーとの連携（ADR-028）。1行だけ持つ（id は常に 1）。
+/// 連携を解除しても専用カレンダーの ID と同期の記録は残すので、ほかの項目は null を許す。アクセストークンは保存しない
+model GoogleAccount {
+  id            Int       @id /// 常に 1
+  refreshToken  String? /// リフレッシュトークン。解除したら null
+  scope         String? /// 許可されたスコープ（半角空白区切り）
+  connectedAt   DateTime? /// 連携した日時
+  invalidAt     DateTime? /// リフレッシュトークンが切れた（invalid_grant）と分かった日時。連携し直したら null
+  calendarId    String? /// 専用カレンダー「task-manager」の ID。解除しても残す
+  lastSyncAt    DateTime? /// 最後に同期が成功した日時
+  lastSyncError String? /// 最後の同期の失敗の文。成功したら null にする
+}
+
 enum TaskStatus {
   NOT_STARTED
   IN_PROGRESS
