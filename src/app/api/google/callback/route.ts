@@ -1,0 +1,64 @@
+import { connection, NextResponse, type NextRequest } from "next/server";
+import { isValidState } from "@/lib/google-oauth";
+import {
+  connectGoogleAccount,
+  GOOGLE_CONFIG_MISSING,
+  readGoogleConfig,
+} from "@/lib/google-account";
+import { STATE_COOKIE, STATE_COOKIE_OPTIONS } from "../state-cookie";
+
+// Google の同意画面から戻ってくる先（ADR-028）。結果は /settings?google=… で伝える。
+// 失敗の理由は URL に入れず、サーバーの console に種類だけ出す（コードやトークンは出さない）
+export async function GET(request: NextRequest) {
+  // リクエストのたびに実行する（ADR-017）
+  await connection();
+
+  const config = readGoogleConfig();
+  if (config === null) {
+    return Response.json({ error: GOOGLE_CONFIG_MISSING }, { status: 500 });
+  }
+
+  const params = request.nextUrl.searchParams;
+  const result = await handleCallback(
+    config,
+    params,
+    request.cookies.get(STATE_COOKIE)?.value,
+  );
+
+  // どの場合も、最後に state の cookie を消す
+  const response = NextResponse.redirect(
+    new URL(`/settings?google=${result}`, request.url),
+  );
+  response.cookies.set(STATE_COOKIE, "", {
+    ...STATE_COOKIE_OPTIONS,
+    maxAge: 0,
+  });
+  return response;
+}
+
+async function handleCallback(
+  config: NonNullable<ReturnType<typeof readGoogleConfig>>,
+  params: URLSearchParams,
+  cookieState: string | undefined,
+): Promise<"connected" | "denied" | "error"> {
+  // 同意の画面で拒否したとき
+  if (params.get("error") !== null) return "denied";
+
+  if (!isValidState(cookieState, params.get("state"))) {
+    console.warn("[google/callback] 連携に失敗：state_mismatch");
+    return "error";
+  }
+
+  const code = params.get("code");
+  if (code === null || code === "") {
+    console.warn("[google/callback] 連携に失敗：missing_code");
+    return "error";
+  }
+
+  const failure = await connectGoogleAccount(config, code);
+  if (failure !== null) {
+    console.warn(`[google/callback] 連携に失敗：${failure}`);
+    return "error";
+  }
+  return "connected";
+}
