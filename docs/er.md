@@ -78,9 +78,19 @@ erDiagram
     String name
     DateTime importedAt
   }
+  GoogleAccount {
+    Int id PK "常に 1"
+    String refreshToken "任意"
+    String scope "任意"
+    DateTime connectedAt "任意"
+    DateTime invalidAt "任意"
+    String calendarId "任意"
+    DateTime lastSyncAt "任意"
+    String lastSyncError "任意"
+  }
 ```
 
-- この図は、今のスキーマ（prisma/schema.prisma）と同じである。モデルはすべて実装した（Project・Person・Task は M1、Record は M3、Attachment は M4、Tag は M5 で追加した）。Project の memo・nextMeetingDate は、S7 のために 2026-12-12 に追加した。Project の category（業務／個人）は 2026-12-13 に追加した（ADR-027）。Holiday は 2026-12-13 に追加した（ADR-025）。ほかのテーブルとはつながらない。
+- この図は、今のスキーマ（prisma/schema.prisma）と同じである。モデルはすべて実装した（Project・Person・Task は M1、Record は M3、Attachment は M4、Tag は M5 で追加した）。Project の memo・nextMeetingDate は、S7 のために 2026-12-12 に追加した。Project の category（業務／個人）は 2026-12-13 に追加した（ADR-027）。Holiday は 2026-12-13 に追加した（ADR-025）。ほかのテーブルとはつながらない。GoogleAccount は 2026-12-19 に追加した（ADR-028）。ほかのテーブルとはつながらない。
 - 「任意」と書いた項目は省略できる（null を許す）。それ以外は必須。UK は重複を許さない項目。
 - Project の memo（顧客メモ）は、空文字が初期値。連絡先などの個人情報を含むので、業務データを入れるのは上長に確認したあと。
 - 日付だけの項目（requestedDate・dueDate・followUpDate・nextMeetingDate・Holiday の date）は "YYYY-MM-DD" 形式の文字列で持つ（ADR-015）。
