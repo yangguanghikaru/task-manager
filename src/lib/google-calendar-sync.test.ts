@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildEventBody,
+  createSerialRunner,
   isSyncTarget,
   planFullSync,
   planTaskSync,
@@ -8,6 +9,7 @@ import {
   type SyncedEvent,
   type SyncPlan,
   type TaskForSync,
+  toSyncedEvent,
 } from "@/lib/google-calendar-sync";
 
 // 共通のタスク（違う所だけ上書きする）
@@ -245,5 +247,84 @@ describe("planFullSync", () => {
     expect(
       plan.create.map((body) => body.extendedProperties.private.taskId),
     ).toEqual(["46", "50"]);
+  });
+});
+
+describe("toSyncedEvent", () => {
+  it("X1: アプリが作った予定", () => {
+    expect(
+      toSyncedEvent({
+        id: "ev1",
+        summary: "ESを書く（就活）",
+        start: { date: "2026-12-27" },
+        end: { date: "2026-12-28" },
+        extendedProperties: { private: { taskId: "46" } },
+      }),
+    ).toEqual({
+      eventId: "ev1",
+      taskId: "46",
+      summary: "ESを書く（就活）",
+      startDate: "2026-12-27",
+      endDate: "2026-12-28",
+    });
+  });
+
+  it("X2: 隠し項目がない", () => {
+    expect(
+      toSyncedEvent({
+        id: "evX",
+        summary: "手で足した予定",
+        start: { date: "2026-12-27" },
+        end: { date: "2026-12-28" },
+      })?.taskId,
+    ).toBeNull();
+  });
+
+  it("X3: 時刻つきの予定", () => {
+    const event = toSyncedEvent({
+      id: "ev2",
+      summary: "会議",
+      start: { dateTime: "2026-12-27T10:00:00+09:00" },
+      end: { dateTime: "2026-12-27T11:00:00+09:00" },
+      extendedProperties: { private: { taskId: "47" } },
+    });
+    expect(event?.startDate).toBeNull();
+    expect(event?.endDate).toBeNull();
+    expect(event?.taskId).toBe("47");
+  });
+
+  it("X4: id がない", () => {
+    expect(toSyncedEvent({ summary: "x" })).toBeNull();
+  });
+});
+
+describe("createSerialRunner", () => {
+  const sleep = (ms: number) =>
+    new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+  it("R1: 1本ずつ流れる", async () => {
+    const run = createSerialRunner();
+    const log: string[] = [];
+    const a = run(async () => {
+      log.push("A 始まり");
+      await sleep(20);
+      log.push("A 終わり");
+    });
+    const b = run(async () => {
+      log.push("B 始まり");
+      log.push("B 終わり");
+    });
+    await Promise.all([a, b]);
+    expect(log).toEqual(["A 始まり", "A 終わり", "B 始まり", "B 終わり"]);
+  });
+
+  it("R2: 失敗しても次が流れる", async () => {
+    const run = createSerialRunner();
+    const a = run(async () => {
+      throw new Error("A の失敗");
+    });
+    const b = run(async () => "B の結果");
+    await expect(a).rejects.toThrow("A の失敗");
+    await expect(b).resolves.toBe("B の結果");
   });
 });

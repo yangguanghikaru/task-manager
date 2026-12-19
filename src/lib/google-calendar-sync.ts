@@ -157,3 +157,48 @@ export function planFullSync(
   }
   return plan;
 }
+
+// JSON を読んだ値から、オブジェクトの項目を取り出す。オブジェクトでなければ undefined
+function field(value: unknown, key: string): unknown {
+  if (typeof value !== "object" || value === null) return undefined;
+  return (value as Record<string, unknown>)[key];
+}
+
+function stringOrNull(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+/**
+ * events.list の1件（JSON を読んだ値）を、同期に要る形にする。
+ * id が文字列でなければ null（呼ぶ側で捨てる）。終日でない予定は startDate・endDate が null
+ */
+export function toSyncedEvent(item: unknown): SyncedEvent | null {
+  const eventId = field(item, "id");
+  if (typeof eventId !== "string") return null;
+  return {
+    eventId,
+    taskId: stringOrNull(
+      field(field(field(item, "extendedProperties"), "private"), "taskId"),
+    ),
+    summary: stringOrNull(field(item, "summary")) ?? "",
+    startDate: stringOrNull(field(field(item, "start"), "date")),
+    endDate: stringOrNull(field(field(item, "end"), "date")),
+  };
+}
+
+/**
+ * 渡した処理を1本ずつ流す関数を返す（同期が同時に走らないようにする。ADR-028）。
+ * 前に渡した処理が終わってから（成功でも失敗でも）次を始め、その処理の結果を返す
+ */
+export function createSerialRunner(): <T>(fn: () => Promise<T>) => Promise<T> {
+  // 最後に渡した処理の終わり。失敗しても次を止めないよう、結果は捨てて成功の形にしておく
+  let tail: Promise<void> = Promise.resolve();
+  return <T>(fn: () => Promise<T>): Promise<T> => {
+    const result = tail.then(fn);
+    tail = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  };
+}
