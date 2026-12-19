@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { previousBusinessDayIfHoliday } from "@/lib/business-day";
 import { formatDateJa, getTodayInTokyo } from "@/lib/date";
+import {
+  groupCalendarItems,
+  type CalendarItem,
+} from "@/lib/google-calendar-read";
 import { MEETING_LOOKAHEAD_DAYS, selectUpcomingMeetings } from "@/lib/meetings";
 import {
   classifyTodayTasks,
@@ -111,11 +115,60 @@ async function loadHolidayDates(): Promise<string[] | null> {
   }
 }
 
+// 予定（Google カレンダー）の箱の状態。connected が false なら箱を出さない（hidden）
+type CalendarState =
+  | { kind: "loading" }
+  | { kind: "hidden" }
+  | { kind: "ok"; events: CalendarItem[] }
+  | { kind: "error"; error: string };
+
+const CALENDAR_ERROR = "Google カレンダーの予定を読み込めませんでした";
+
+// GET /api/google/events を読む（ADR-028）。タスクの読み込みとは別に行い、失敗しても例外は投げない。
+// 注意：res.json() の結果に型をつけるのは、この関数の中だけにする（loadTodayData と同じ）
+async function loadCalendar(): Promise<CalendarState> {
+  try {
+    const res = await fetch("/api/google/events");
+    if (!res.ok) {
+      const body: { error?: string } = await res.json();
+      return { kind: "error", error: body.error ?? CALENDAR_ERROR };
+    }
+    const data: { connected: boolean; events: CalendarItem[] } =
+      await res.json();
+    return data.connected
+      ? { kind: "ok", events: data.events }
+      : { kind: "hidden" };
+  } catch {
+    // サーバーにつながらないとき・返事が JSON でないとき
+    return { kind: "error", error: CALENDAR_ERROR };
+  }
+}
+
+// GET /api/google/status を読み、ページの上に出す赤字の文を返す。出すものがない・読めないときは null。
+// 連携が切れていればその文、そうでなければ最後の同期（書き込み）の失敗の文
+async function loadGoogleAlert(): Promise<string | null> {
+  try {
+    const res = await fetch("/api/google/status");
+    if (!res.ok) return null;
+    const status: { invalidAt: string | null; lastSyncError: string | null } =
+      await res.json();
+    if (status.invalidAt !== null) return "Google との連携が切れました。";
+    return status.lastSyncError;
+  } catch {
+    return null;
+  }
+}
+
 export default function TodayPage() {
   const [result, setResult] = useState<LoadResult | null>(null);
+  // Google カレンダーの読み込みは、タスクの読み込みと別に持つ（Google が遅くても、タスクの表示を待たせない）
+  const [calendar, setCalendar] = useState<CalendarState>({ kind: "loading" });
+  const [googleAlert, setGoogleAlert] = useState<string | null>(null);
 
   useEffect(() => {
     loadTodayData().then(setResult);
+    loadCalendar().then(setCalendar);
+    loadGoogleAlert().then(setGoogleAlert);
   }, []);
 
   if (result === null) {
@@ -144,6 +197,14 @@ export default function TodayPage() {
       {result.holidaysFailed && (
         <p className="mb-4 text-red-500">
           祝日を読み込めませんでした（土日だけで振り分けています）
+        </p>
+      )}
+      {googleAlert !== null && (
+        <p className="mb-4 text-red-500">
+          {googleAlert}
+          <Link href="/settings?tab=google" className="ml-2 underline">
+            設定を開く
+          </Link>
         </p>
       )}
 
@@ -186,6 +247,7 @@ export default function TodayPage() {
             tasks={buckets.toConfirm}
             today={result.today}
           />
+          <CalendarBox state={calendar} today={result.today} />
           <MeetingBox projects={meetings} today={result.today} />
         </section>
       </div>
@@ -337,6 +399,61 @@ function MeetingBox({
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  );
+}
+
+// 右の「予定（Google カレンダー）」の箱（ADR-028）。メインのカレンダーの今日〜7日先の予定を、日付ごとに出す
+function CalendarBox({
+  state,
+  today,
+}: {
+  state: CalendarState;
+  today: string;
+}) {
+  if (state.kind === "hidden") return null;
+
+  return (
+    <div className="mb-4 rounded border p-3">
+      <h3 className="mb-2 font-bold">予定（Google カレンダー）</h3>
+      {state.kind === "loading" ? (
+        <p className="text-sm">読み込み中…</p>
+      ) : state.kind === "error" ? (
+        <p className="text-sm text-red-500">{state.error}</p>
+      ) : state.events.length === 0 ? (
+        <p className="text-sm">なし</p>
+      ) : (
+        groupCalendarItems(state.events, today).map((group) => (
+          <div key={group.date} className="mb-2">
+            <h4 className="text-sm font-medium">
+              {formatDateJa(group.date, today)}
+            </h4>
+            <ul>
+              {group.items.map((item) => (
+                <li key={item.id} className="border-t py-1 text-sm">
+                  <span className="mr-2">
+                    {item.allDay
+                      ? "終日"
+                      : `${item.startTime}〜${item.endTime ?? ""}`}
+                  </span>
+                  {item.link !== null ? (
+                    <a
+                      href={item.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 underline"
+                    >
+                      {item.title}
+                    </a>
+                  ) : (
+                    item.title
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
       )}
     </div>
   );
