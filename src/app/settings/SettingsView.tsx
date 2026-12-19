@@ -20,6 +20,8 @@ import type {
   ProjectPhaseValue,
 } from "@/lib/master-validation";
 import PersonForm from "./PersonForm";
+import GoogleTab from "./GoogleTab";
+import { googleCallbackMessage } from "./google-tab";
 import ProjectForm from "./ProjectForm";
 import ProjectStatusButton from "./ProjectStatusButton";
 import TagForm from "./TagForm";
@@ -108,22 +110,30 @@ export default function SettingsView() {
   }
 
   // どのタブかは useState に写さず、描画のたびに URL から求める（ADR-019）。
-  // people・tags・holidays 以外の値は、エラーにせず「プロジェクト」にする
+  // people・tags・holidays・google 以外の値は、エラーにせず「プロジェクト」にする
   const tab = searchParams.get("tab");
   const isPeople = tab === "people";
   const isTags = tab === "tags";
   const isHolidays = tab === "holidays";
+  const isGoogle = tab === "google";
+  // Google との連携から戻ってきたときの文（/settings?tab=google&google=…。ADR-028）
+  const callbackMessage = googleCallbackMessage(searchParams.get("google"));
 
   return (
     <main className="p-8">
       <h1 className="mb-4 text-2xl font-bold">設定</h1>
       <ReloadError message={reloadError} />
+      {callbackMessage && (
+        <p className={`mb-4 ${CALLBACK_TONE_CLASS[callbackMessage.tone]}`}>
+          {callbackMessage.text}
+        </p>
+      )}
 
       <nav aria-label="設定の種類" className="mb-4 flex gap-6">
         <TabLink
           href="/settings"
           label="プロジェクト"
-          selected={!isPeople && !isTags && !isHolidays}
+          selected={!isPeople && !isTags && !isHolidays && !isGoogle}
         />
         <TabLink href="/settings?tab=people" label="人" selected={isPeople} />
         <TabLink href="/settings?tab=tags" label="技術タグ" selected={isTags} />
@@ -132,9 +142,16 @@ export default function SettingsView() {
           label="祝日"
           selected={isHolidays}
         />
+        <TabLink
+          href="/settings?tab=google"
+          label="Google カレンダー"
+          selected={isGoogle}
+        />
       </nav>
 
-      {isHolidays ? (
+      {isGoogle ? (
+        <GoogleTab />
+      ) : isHolidays ? (
         <HolidayStatus data={result.holidays} />
       ) : isTags ? (
         <>
@@ -155,6 +172,13 @@ export default function SettingsView() {
     </main>
   );
 }
+
+// 連携から戻ってきたときの文の色（成功は緑、キャンセルは灰色、失敗は赤）
+const CALLBACK_TONE_CLASS = {
+  success: "text-green-600",
+  info: "text-gray-500",
+  error: "text-red-500",
+} as const;
 
 function TabLink({
   href,
