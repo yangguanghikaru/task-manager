@@ -280,7 +280,12 @@ function Box({
         <ul>
           {tasks.map((task) => (
             <li key={task.id} className="border-t py-1 text-sm">
-              <span className="font-medium">{task.title}</span>
+              <Link
+                href={`/tasks/${task.id}`}
+                className="font-medium text-blue-600 underline"
+              >
+                {task.title}
+              </Link>
               <span className="ml-2">{task.project.name}</span>
               {showDueDate && task.dueDate !== null && (
                 <span className="ml-2">
@@ -343,7 +348,12 @@ function ConfirmBox({
               <li key={task.id} className="border-t py-1 text-sm">
                 {/* 1行目：タイトル・プロジェクト・担当者・確認日 */}
                 <div>
-                  <span className="font-medium">{task.title}</span>
+                  <Link
+                    href={`/tasks/${task.id}`}
+                    className="font-medium text-blue-600 underline"
+                  >
+                    {task.title}
+                  </Link>
                   <span className="ml-2">{task.project.name}</span>
                   <span className="ml-2">{task.assignee.name}</span>
                   {confirm !== null && (
