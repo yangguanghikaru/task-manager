@@ -145,13 +145,66 @@ async function applyPlan(
   return { ok: true };
 }
 
+export type SyncAllResult =
+  | { ok: true; created: number; updated: number; deleted: number }
+  | { ok: false; reason: "not_connected" | "failed"; error: string };
+
 /**
- * 1件のタスクを同期する（保存・削除のあと）。連携していなければ何もしない（エラーも書かない）
+ * 全件の合わせ直しの中身。DB を正として、専用カレンダーの全予定と比べ、結果を記録する。
+ * 準備（openSession）と runSerially は、呼ぶ側（syncTask・syncAll）で行う
+ */
+async function syncAllEvents(
+  accessToken: string,
+  calendarId: string,
+): Promise<SyncAllResult> {
+  const tasks = await prisma.task.findMany({ select: TASK_FOR_SYNC_SELECT });
+  const listed = await readEvents(accessToken, calendarId);
+  if (!listed.ok) {
+    const error = syncFailedMessage(listed.status);
+    await recordError(error);
+    return { ok: false, reason: "failed", error };
+  }
+
+  const plan = planFullSync(tasks.map(toTaskForSync), listed.events);
+  const applied = await applyPlan(accessToken, calendarId, plan);
+  if (!applied.ok) {
+    const error = syncFailedMessage(applied.status);
+    await recordError(error);
+    return { ok: false, reason: "failed", error };
+  }
+  await recordSuccess();
+  return {
+    ok: true,
+    created: plan.create.length,
+    updated: plan.update.length,
+    deleted: plan.delete.length,
+  };
+}
+
+// 前の同期の失敗が残っているか（lastSyncError が null でないか）
+async function hasSyncError(): Promise<boolean> {
+  const account = await prisma.googleAccount.findUnique({
+    where: { id: ACCOUNT_ID },
+    select: { lastSyncError: true },
+  });
+  return account !== null && account.lastSyncError !== null;
+}
+
+/**
+ * 1件のタスクを同期する（保存・削除のあと）。連携していなければ何もしない（エラーも書かない）。
+ * 前の失敗が残っているときは、1件ではなく全件を合わせ直す。1件だけ成功して失敗の文を消すと、
+ * 前に失敗したタスクが Google に反映されていないことが分からなくなるため
  */
 export function syncTask(taskId: number): Promise<void> {
   return runSerially(async () => {
     const session = await openSession();
     if (session.kind !== "ready") return;
+
+    if (await hasSyncError()) {
+      // syncAll は呼ばない（runSerially が入れ子になり、互いに待って終わらなくなる）
+      await syncAllEvents(session.accessToken, session.calendarId);
+      return;
+    }
 
     // なければ null（削除した）
     const task = await prisma.task.findUnique({
@@ -207,12 +260,8 @@ export async function syncTaskSafely(taskId: number): Promise<void> {
   }
 }
 
-export type SyncAllResult =
-  | { ok: true; created: number; updated: number; deleted: number }
-  | { ok: false; reason: "not_connected" | "failed"; error: string };
-
 /**
- * 全件を合わせ直す（S6 の「今すぐ同期」）。DB を正として、専用カレンダーの全予定と比べる
+ * 全件を合わせ直す（S6 の「今すぐ同期」）
  */
 export function syncAll(): Promise<SyncAllResult> {
   return runSerially(async (): Promise<SyncAllResult> => {
@@ -223,32 +272,6 @@ export function syncAll(): Promise<SyncAllResult> {
     if (session.kind === "failed") {
       return { ok: false, reason: "failed", error: session.error };
     }
-
-    const tasks = await prisma.task.findMany({ select: TASK_FOR_SYNC_SELECT });
-    const listed = await readEvents(session.accessToken, session.calendarId);
-    if (!listed.ok) {
-      const error = syncFailedMessage(listed.status);
-      await recordError(error);
-      return { ok: false, reason: "failed", error };
-    }
-
-    const plan = planFullSync(tasks.map(toTaskForSync), listed.events);
-    const applied = await applyPlan(
-      session.accessToken,
-      session.calendarId,
-      plan,
-    );
-    if (!applied.ok) {
-      const error = syncFailedMessage(applied.status);
-      await recordError(error);
-      return { ok: false, reason: "failed", error };
-    }
-    await recordSuccess();
-    return {
-      ok: true,
-      created: plan.create.length,
-      updated: plan.update.length,
-      deleted: plan.delete.length,
-    };
+    return syncAllEvents(session.accessToken, session.calendarId);
   });
 }
