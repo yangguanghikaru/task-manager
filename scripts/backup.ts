@@ -1,4 +1,5 @@
-// DB（dev.db）と添付のフォルダ（uploads/）を、BACKUP_DIR の下の日時のフォルダに複製する（ADR-012。週1回、手動）。
+// DB（dev.db）と添付のフォルダ（uploads/）と作業メモ（docs/dev-log/。あるときだけ）を、
+// BACKUP_DIR の下の日時のフォルダに複製する（ADR-012。週1回、手動）。
 // 使い方：.env に BACKUP_DIR を書いて、リポジトリの直下で npm run backup。古いバックアップは手で消す
 import "dotenv/config";
 import { cp, mkdir, readdir, stat } from "node:fs/promises";
@@ -6,6 +7,23 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { formatBackupFolderName } from "../src/lib/date";
 import { formatFileSize } from "../src/lib/file-size";
+
+// フォルダごと複製する。元のフォルダがなければ、何も作らずに false を返す
+async function copyFolder(from: string, to: string): Promise<boolean> {
+  try {
+    await cp(from, to, { recursive: true });
+    return true;
+  } catch (e) {
+    if (e instanceof Error && "code" in e && e.code === "ENOENT") return false;
+    throw e;
+  }
+}
+
+// フォルダの中のファイルの数（下のフォルダも含む）
+async function countFiles(dir: string): Promise<number> {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  return entries.filter((entry) => entry.isFile()).length;
+}
 
 async function main(): Promise<number> {
   const backupDir = process.env.BACKUP_DIR;
@@ -20,6 +38,7 @@ async function main(): Promise<number> {
   const dbUrl = process.env.DATABASE_URL ?? "file:./dev.db";
   const dbPath = path.resolve(dbUrl.replace(/^file:/, ""));
   const uploadsDir = path.resolve("uploads");
+  const devLogDir = path.resolve("docs/dev-log");
 
   // 日本時間の日時のフォルダ。同じ分に2回実行したときは、上書きしないように失敗させる（recursive にしない）
   const target = path.join(
@@ -50,23 +69,24 @@ async function main(): Promise<number> {
 
   // uploads/ はフォルダごと複製する。なければ、空のフォルダを作るだけ
   const uploadsBackupPath = path.join(target, "uploads");
-  try {
-    await cp(uploadsDir, uploadsBackupPath, { recursive: true });
-  } catch (e) {
-    if (!(e instanceof Error && "code" in e && e.code === "ENOENT")) throw e;
+  if (!(await copyFolder(uploadsDir, uploadsBackupPath))) {
     await mkdir(uploadsBackupPath);
   }
 
+  // 作業メモは Git に入れていないので、ここで複製する。なければ（クローンしただけのときなど）、何も作らない
+  const devLogBackupPath = path.join(target, "dev-log");
+  const hasDevLog = await copyFolder(devLogDir, devLogBackupPath);
+
   const dbSize = (await stat(dbBackupPath)).size;
-  const fileCount = (
-    await readdir(uploadsBackupPath, { recursive: true, withFileTypes: true })
-  ).filter((entry) => entry.isFile()).length;
+  const uploadsCount = await countFiles(uploadsBackupPath);
+  const devLogCount = hasDevLog ? await countFiles(devLogBackupPath) : 0;
 
   console.log(`複製先：${target}`);
   console.log(
     `DB：${path.basename(dbPath)}（${formatFileSize(dbSize)}、${dbSize} バイト）`,
   );
-  console.log(`uploads/：${fileCount} ファイル`);
+  console.log(`uploads/：${uploadsCount} ファイル`);
+  console.log(`作業メモ：${devLogCount} ファイル`);
   return 0;
 }
 
