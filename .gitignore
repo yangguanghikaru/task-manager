@@ -53,3 +53,12 @@ next-env.d.ts
 
 # 祝日の取り込みのログ（scripts/import-holidays.bat）
 /logs/
+
+# 作業メモ。作者の手元だけに残す（npm run backup で複製する）
+/docs/dev-log/
+
+# 手元の AI ツール用の、Prisma の説明書。アプリの動作には要らない
+/.agents/
+/.windsurf/
+/.claude/skills/
+/skills-lock.json
