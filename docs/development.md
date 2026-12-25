@@ -1,0 +1,72 @@
+# 開発と運用の手順
+
+セットアップの基本は [README](../README.md) にある。ここには、任意の設定と、使い続けるための手順を書く。
+
+## Google カレンダー連携（任意）
+
+個人のプロジェクトのタスクを Google カレンダーに書き、メインのカレンダーの予定を今日の画面に出す（[ADR-028](adr/028-google-calendar-sync.md)）。使わなければ、設定しなくても動く。
+
+1. Google Cloud でプロジェクトを作り、Google Calendar API を有効にする
+2. OAuth 同意画面を作る。公開状態は「テスト」にし、テストユーザーに自分の Google アカウントを足す
+3. 種類が「ウェブ アプリケーション」の OAuth クライアントを作り、承認済みのリダイレクト URI に `http://localhost:3000/api/google/callback` を登録する
+4. リポジトリの直下に `.env.local` を作り、`GOOGLE_CLIENT_ID`・`GOOGLE_CLIENT_SECRET`・`GOOGLE_REDIRECT_URI` の3つを書く（名前は `.env.example` にある）。`.env.local` は `.gitignore` で Git に入らない。クライアントの JSON をダウンロードしたときは、リポジトリの外に置く
+5. 開発サーバーを起動し直し、設定の「Google カレンダー」タブ（`/settings?tab=google`）の「Google と連携」から連携する。2つの権限の両方にチェックを入れる
+6. 連携の前からあるタスクを送るときは、同じタブの「今すぐ同期」を押す
+
+公開状態が「テスト」の間は、約7日で連携が切れる。切れたら、同じタブの「再連携」から連携し直す。
+
+## 開発環境の注意
+
+- **テスト：** Windows では、`npm test` をドライブ文字が大文字のパス（`C:\…`）から実行する。小文字の `c:\…`（VS Code のターミナルでなることがある）や、Git Bash の `/c/…` からだと、Vitest がテストの前に失敗する。
+- **Prisma Studio：** `npx prisma studio` だけでは起動しない（Prisma 7.10.1 が `.env` の `file:./dev.db` の形に対応していないため）。DB の場所を、`/` 区切りの絶対パスで渡す。Windows では、ドライブ文字を除いて書く形で起動を確かめた。
+
+      npx prisma studio --url "file:///<リポジトリまでのパス>/dev.db"
+
+- **開発サーバー：** 変えたファイルを取り込まず、古いコードのまま動くことがある。そのときは `npm run dev` を起動し直す。
+- **別の DB で動かす：** `DATABASE_URL` を環境変数で指定する。`.env` の値より優先される。`*.db` は `.gitignore` で除外されている。
+
+      # PowerShell（開発サーバーを止めてから、同じターミナルで続けて実行する）
+      $env:DATABASE_URL = "file:./demo.db"
+      npx prisma migrate deploy   # DB がなければ作り、テーブルを作る
+      npx prisma db seed          # サンプルのデータを入れる
+      npm run dev
+
+      # PowerShell で dev.db に戻す（開発サーバーを止めてから）
+      Remove-Item Env:DATABASE_URL
+      npm run dev
+
+      # Mac・Linux
+      DATABASE_URL=file:./demo.db npm run dev
+
+## バックアップ
+
+DB（`dev.db`）、添付のフォルダ（`uploads/`）、作業メモ（`docs/dev-log/`。あるときだけ）を、別の場所へ複製する（ADR-012）。週1回、手動で行う。
+
+1. `.env` に `BACKUP_DIR` を書く。複製先の親フォルダで、リポジトリの外の場所にする（例は `.env.example`）
+2. リポジトリの直下で実行する
+
+       npm run backup
+
+`<BACKUP_DIR>/<日本時間の YYYYMMDD-HHmm>/` に、`dev.db`・`uploads/`・`dev-log/` が複製される。古いバックアップは消さないので、手で消す。
+
+Google カレンダー連携を使うときは、`dev.db` の複製に連携のリフレッシュトークンが入るので、バックアップ先は共有しない。
+
+戻すときは、開発サーバーを止めてから、複製した `dev.db` と `uploads/` を、リポジトリの直下に戻す。
+
+## 祝日の取り込み
+
+内閣府「国民の祝日」の CSV を取りに行き、DB の祝日（Holiday）を全件の洗い替えで保存する（[ADR-025](adr/025-holiday-import-batch.md)）。期日が祝日のタスクを、前の営業日から今日の画面に出すために使う（[ADR-026](adr/026-due-on-holiday-shows-from-previous-business-day.md)）。
+
+手で実行するときは、リポジトリの直下で実行する。
+
+    npm run import-holidays
+
+成功すると「祝日を n 件取り込みました（YYYY-MM-DD〜YYYY-MM-DD）」と出る。失敗したときは理由を出して終了コード 1 で終わり、DB は変わらない。
+
+月1回、Windows のタスク スケジューラから `scripts/import-holidays.bat` を起動する。出力は `logs/import-holidays.log` に日時つきで追記される。登録の手順：
+
+1. タスク スケジューラで「基本タスクの作成」を選ぶ
+2. トリガーは「毎月」にする（日にちと時刻は、PC を使っている時間にする）
+3. 操作は「プログラムの開始」にして、`scripts/import-holidays.bat` を、リポジトリの場所からのフルパスで指定する
+
+翌年の祝日は、内閣府が前年の2月に CSV へ載せる（2028 年の分は 2027 年2月）。月1回取り込むので、載った月のうちに DB に入る。
