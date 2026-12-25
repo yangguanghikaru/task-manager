@@ -107,6 +107,11 @@ export default function TaskForm({
     // state（submitting）は、同じ tick の2回目の呼び出しではまだ false のまま（再描画の前なので）で間に合わないので、ref で止める
     if (submittingRef.current) return;
     setError("");
+    // 選ばないまま送ると projectId が 0 になり、API の文（id の形の誤り）では何を直すか分かりにくいので、先に止める
+    if (projectId === "") {
+      setError("プロジェクトを選んでください");
+      return;
+    }
 
     const payload: Record<string, unknown> = {
       title,
