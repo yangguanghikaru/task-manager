@@ -15,9 +15,9 @@
     "import-holidays": "tsx scripts/import-holidays.ts"
   },
   "dependencies": {
-    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@libsql/client": "^0.17.4",
+    "@prisma/adapter-libsql": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "better-sqlite3": "^12.11.1",
     "dotenv": "^18.0.10",
     "next": "16.4.6",
     "react": "19.3.0",
@@ -28,7 +28,6 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@tailwindcss/typography": "^0.5.20",
-    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^20.19.43",
     "@types/react": "^19",
     "@types/react-dom": "^19",

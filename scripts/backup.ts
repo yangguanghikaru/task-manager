@@ -4,8 +4,9 @@
 import "dotenv/config";
 import { cp, mkdir, readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import Database from "better-sqlite3";
+import { createClient } from "@libsql/client";
 import { formatBackupFolderName } from "../src/lib/date";
+import { DB_BUSY_TIMEOUT_MS, resolveDbConfig } from "../src/lib/db-config";
 import { formatFileSize } from "../src/lib/file-size";
 
 // フォルダごと複製する。元のフォルダがなければ、何も作らずに false を返す
@@ -25,6 +26,16 @@ async function countFiles(dir: string): Promise<number> {
   return entries.filter((entry) => entry.isFile()).length;
 }
 
+// ファイルがあるか。フォルダーは、ないのと同じに扱う
+async function isFile(target: string): Promise<boolean> {
+  try {
+    return (await stat(target)).isFile();
+  } catch (e) {
+    if (e instanceof Error && "code" in e && e.code === "ENOENT") return false;
+    throw e;
+  }
+}
+
 async function main(): Promise<number> {
   const backupDir = process.env.BACKUP_DIR;
   if (backupDir === undefined || backupDir.trim() === "") {
@@ -34,9 +45,21 @@ async function main(): Promise<number> {
     return 1;
   }
 
+  // 複製できるのは、手元のファイルの DB だけ。鍵の有無より先に確かめる
+  const rawUrl = process.env.DATABASE_URL;
+  if (rawUrl && !rawUrl.startsWith("file:")) {
+    console.error("公開版のバックアップには対応していません");
+    return 1;
+  }
+
   // DB の場所は src/lib/prisma.ts と同じ読み方。"file:" を外して、リポジトリの直下からのパスにする
-  const dbUrl = process.env.DATABASE_URL ?? "file:./dev.db";
-  const dbPath = path.resolve(dbUrl.replace(/^file:/, ""));
+  const { url } = resolveDbConfig(process.env);
+  const dbPath = path.resolve(url.replace(/^file:/, ""));
+  // libsql は、ないファイルを開くと空の DB を作ってしまうので、つなぐ前に確かめる
+  if (!(await isFile(dbPath))) {
+    console.error(`DB のファイルがありません：${dbPath}`);
+    return 1;
+  }
   const uploadsDir = path.resolve("uploads");
   const devLogDir = path.resolve("docs/dev-log");
 
@@ -58,11 +81,11 @@ async function main(): Promise<number> {
     throw e;
   }
 
-  // DB は、ファイルのコピーではなく backup() で作る。開発サーバーが動いている間も、正しい中身で複製できる
+  // DB は、ファイルのコピーではなく VACUUM INTO で作る。開発サーバーが動いている間も、正しい中身で複製できる
   const dbBackupPath = path.join(target, path.basename(dbPath));
-  const db = new Database(dbPath, { readonly: true, fileMustExist: true });
+  const db = createClient({ url, timeout: DB_BUSY_TIMEOUT_MS });
   try {
-    await db.backup(dbBackupPath);
+    await db.execute("VACUUM INTO ?", [dbBackupPath]);
   } finally {
     db.close();
   }

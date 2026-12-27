@@ -1,11 +1,13 @@
 import "dotenv/config";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
 import { addDays, getTodayInTokyo } from "../src/lib/date";
+import { DB_BUSY_TIMEOUT_MS, resolveDbConfig } from "../src/lib/db-config";
 import { keywordsToText } from "../src/lib/master-validation";
 
-const adapter = new PrismaBetterSqlite3({
-  url: process.env.DATABASE_URL ?? "file:./dev.db",
+const adapter = new PrismaLibSql({
+  ...resolveDbConfig(process.env),
+  timeout: DB_BUSY_TIMEOUT_MS,
 });
 const prisma = new PrismaClient({ adapter });
 

@@ -1,9 +1,10 @@
 // 内閣府「国民の祝日」の CSV を取りに行き、Holiday を全件の洗い替えで保存する（ADR-025）。
 // 使い方：リポジトリの直下で npm run import-holidays。タスク スケジューラからは scripts/import-holidays.bat を月1回起動する
 import "dotenv/config";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { MIN_DATE } from "../src/lib/date";
+import { DB_BUSY_TIMEOUT_MS, resolveDbConfig } from "../src/lib/db-config";
 import { buildHolidayRows } from "../src/lib/holiday-import";
 
 const CSV_URL = "https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv";
@@ -27,8 +28,9 @@ async function main(): Promise<number> {
 
   // 4. 1つのトランザクションで、全部消してから全部入れる（どちらかが失敗すれば、元のまま）
   // DB の場所と Client の作り方は src/lib/prisma.ts と同じ
-  const adapter = new PrismaBetterSqlite3({
-    url: process.env.DATABASE_URL ?? "file:./dev.db",
+  const adapter = new PrismaLibSql({
+    ...resolveDbConfig(process.env),
+    timeout: DB_BUSY_TIMEOUT_MS,
   });
   const prisma = new PrismaClient({ adapter });
   try {
