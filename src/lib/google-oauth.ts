@@ -7,7 +7,8 @@ export const GOOGLE_CALENDAR_SCOPES = [
   "https://www.googleapis.com/auth/calendar.events.owned.readonly",
 ] as const;
 
-const AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
+// アプリのログイン（auth-google.ts）でも使う
+export const AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 
 /**
  * Google の同意画面へ移る URL を作る。
@@ -56,8 +57,8 @@ export type TokenResult =
     }
   | { ok: false; error: string };
 
-// JSON を読んだ値から、文字列の項目を取り出す。なければ null
-function stringField(json: unknown, key: string): string | null {
+// JSON を読んだ値から、文字列の項目を取り出す。なければ null（アプリのログインでも使う）
+export function stringField(json: unknown, key: string): string | null {
   if (typeof json !== "object" || json === null) return null;
   const value = (json as Record<string, unknown>)[key];
   return typeof value === "string" ? value : null;
