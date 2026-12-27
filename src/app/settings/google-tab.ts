@@ -24,16 +24,6 @@ export function googleStatusKind(
   return "not_connected";
 }
 
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-
-/**
- * 連携した日時（ISO 形式）に7日を足した日時を、ISO 形式で返す。
- * Google の公開状態が「テスト」のあいだは、同意から7日でリフレッシュトークンが切れるので、その目安として出す
- */
-export function estimateGoogleExpiry(connectedAt: string): string {
-  return new Date(Date.parse(connectedAt) + SEVEN_DAYS_MS).toISOString();
-}
-
 export type GoogleCallbackMessage = {
   tone: "success" | "info" | "error";
   text: string;

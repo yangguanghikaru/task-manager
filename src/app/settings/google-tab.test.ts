@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  estimateGoogleExpiry,
-  googleCallbackMessage,
-  googleStatusKind,
-} from "./google-tab";
+import { googleCallbackMessage, googleStatusKind } from "./google-tab";
 
 describe("googleStatusKind", () => {
   it.each([
@@ -27,20 +23,6 @@ describe("googleStatusKind", () => {
     },
   ])("$no: $note", ({ input, expected }) => {
     expect(googleStatusKind(input)).toBe(expected);
-  });
-});
-
-describe("estimateGoogleExpiry", () => {
-  it("D1: 7日後", () => {
-    expect(estimateGoogleExpiry("2026-12-19T02:09:17.921Z")).toBe(
-      "2026-12-26T02:09:17.921Z",
-    );
-  });
-
-  it("D2: 月をまたぐ", () => {
-    expect(estimateGoogleExpiry("2026-12-28T15:00:00.000Z")).toBe(
-      "2027-01-04T15:00:00.000Z",
-    );
   });
 });
 

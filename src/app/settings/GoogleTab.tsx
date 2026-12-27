@@ -3,11 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatDateTimeJa, getTodayInTokyo } from "@/lib/date";
 import { sendRequest } from "@/lib/request";
-import {
-  estimateGoogleExpiry,
-  googleStatusKind,
-  type GoogleStatusData,
-} from "./google-tab";
+import { googleStatusKind, type GoogleStatusData } from "./google-tab";
 
 type StatusResult =
   { ok: true; status: GoogleStatusData } | { ok: false; error: string };
@@ -178,12 +174,7 @@ function StatusPanel({
 
       {kind === "connected" && (
         <>
-          <p>{`連携しています（${fmt(status.connectedAt)}）`}</p>
-          {status.connectedAt !== null && (
-            <p className="mb-2 text-gray-500">
-              {`テストの設定のため、連携から7日で切れます（目安：${fmt(estimateGoogleExpiry(status.connectedAt))} ごろ）`}
-            </p>
-          )}
+          <p className="mb-2">{`連携しています（${fmt(status.connectedAt)}）`}</p>
           <div className="flex gap-2">
             <button
               type="button"
