@@ -38,7 +38,9 @@
 - クライアント ID・シークレットとリダイレクト URI は `.env.local`（`GOOGLE_CLIENT_ID`・`GOOGLE_CLIENT_SECRET`・`GOOGLE_REDIRECT_URI`）に置き、リポジトリに入れない。`.env.example` には名前だけを書く
 - リダイレクト URI は `http://localhost:3000/api/google/callback`
 - 設定画面（S6）に「Google と連携」ボタンを置き、OAuth 2.0 の認可コードフローで連携する。CSRF 対策として、`state` を httpOnly の cookie に入れて、戻ってきたときに照合する。PKCE は今は入れない（TODO）
-- Google 側の公開状態は「テスト」にする。7日でリフレッシュトークンが切れたら、S6 に「再連携」を出す。連携ができてから、「本番」に切り替えられるかを作者が試す
+- Google 側のプロジェクトは「個人モード」で作る（作った本人の Google アカウントだけが使える。審査は不要）。取り消しなどでリフレッシュトークンが切れたら、S6 に「再連携」を出す
+  - 2026-12-27 に変更：はじめは公開状態を「テスト」にしていた。それでは、7日でリフレッシュトークンが切れ、そのたびに再連携が要るため。「本番」への切り替えは、「アプリを公開」が「[ブランディング] ページで構成を完了する必要があります」と出て押せなかった。既存の「外部」のプロジェクトは個人モードに変えられないので、新しいプロジェクトを作り、クライアントを差し替えて連携し直した。7日を過ぎても切れないことは、2027-01-03 以降に確かめる
+  - 注意：書き込みの権限は、アプリが作ったカレンダーだけ（`calendar.app.created`）。そのため、クライアントを替えて連携したら、専用カレンダーが新しく作られた
 - アクセストークンを取り直す準備（連携しているかの確認と、invalid_grant のときに切れた日時を記録すること）は、`src/lib/google-session.ts` の `openGoogleSession()` 1つにまとめ、書き込みと読み取りの両方で使う
 - ADR-004 は直さず、この ADR から参照する
 
@@ -81,7 +83,7 @@
 - 保存のたびに同期すれば、スマホの内容が古くならず、ボタンを押し忘れることもない。合わせるのは変わった1件だけなので、Google の API を呼ぶ回数も少ない
 - 対応を `extendedProperties.private` でつければ、予定の ID は Google が決めるので、消した予定と同じ ID で作り直す問題が起きない。DB の列も増えない。`privateExtendedProperty` で1件だけ探せる（https://developers.google.com/workspace/calendar/api/v3/reference/events/list ）
 - `after()` は Route Handler で使え、`next start` でも動く（node_modules/next/dist/docs/01-app/03-api-reference/04-functions/after.md、01-app/02-guides/self-hosting.md）。応答が失敗しても実行されるので、失敗は自分で受け止めて記録する
-- 公開状態を「テスト」にする理由と、7日で切れる件の出典は、https://support.google.com/cloud/answer/15549945 と https://developers.google.com/identity/protocols/oauth2 の「Refresh token expiration」
+- 個人モードにすれば、使うのは作者1人なので足り、審査も、「テスト」のときの7日の期限もない。個人モードと、「テスト」で7日で切れる件の出典は、https://support.google.com/cloud/answer/15549945 と https://developers.google.com/identity/protocols/oauth2 の「Refresh token expiration」
 
 ## 影響
 
@@ -90,4 +92,4 @@
 - 個人のタスクのタイトル・プロジェクト名・期日が、Google のサーバーに入る
 - dev.db にリフレッシュトークンが入る。`npm run backup` は dev.db を `BACKUP_DIR` の下へ複製するので、トークンもバックアップの先に入る
 - `.env.local` は、`NODE_ENV` が `test` のとき読まれない（node_modules/next/dist/docs/01-app/02-guides/environment-variables.md）。Vitest で試す関数は、クライアント ID などを引数で受け取る形にした（`src/lib/google-oauth.ts` の `buildAuthUrl` など。`process.env` を読むのは `readGoogleConfig` だけ）
-- 要件定義書の 4章（F19）、5章（`GoogleAccount`）と ER 図、6章（利用環境・セキュリティ・バックアップ）、7章（スマホ対応）、8章（画面と API の表）、9章（公開状態がテストの件）、10章と、docs/screens.md の S1・S6、README に反映した（2026-12-19）
+- 要件定義書の 4章（F19）、5章（`GoogleAccount`）と ER 図、6章（利用環境・セキュリティ・バックアップ）、7章（スマホ対応）、8章（画面と API の表）、9章（連携の期限の件）、10章と、docs/screens.md の S1・S6、README に反映した（2026-12-19）。個人モードへの変更は、要件定義書の 9章、docs/screens.md の S6、docs/development.md、docs/design-notes.md に反映した（2026-12-27）

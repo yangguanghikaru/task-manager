@@ -6,14 +6,14 @@
 
 個人のプロジェクトのタスクを Google カレンダーに書き、メインのカレンダーの予定を今日の画面に出す（[ADR-028](adr/028-google-calendar-sync.md)）。使わなければ、設定しなくても動く。
 
-1. Google Cloud でプロジェクトを作り、Google Calendar API を有効にする
-2. OAuth 同意画面を作る。公開状態は「テスト」にし、テストユーザーに自分の Google アカウントを足す
-3. 種類が「ウェブ アプリケーション」の OAuth クライアントを作り、承認済みのリダイレクト URI に `http://localhost:3000/api/google/callback` を登録する
+1. 連携に使う自分の Google アカウントで、[個人モードの作成画面](https://console.cloud.google.com/auth/overview/personal) を開く。個人モードは、作った本人のアカウントだけが使える設定で、審査は要らない（[Google のヘルプ](https://support.google.com/cloud/answer/15549945)）。既存の「外部」のプロジェクトからは変えられないので、新しく作る
+2. プロジェクトと OAuth クライアントを一度に作る。クライアントの種類は「ウェブ アプリケーション」にし、承認済みのリダイレクト URI に `http://localhost:3000/api/google/callback` を登録する
+3. 作ったプロジェクトで、Google Calendar API を有効にする
 4. リポジトリの直下に `.env.local` を作り、`GOOGLE_CLIENT_ID`・`GOOGLE_CLIENT_SECRET`・`GOOGLE_REDIRECT_URI` の3つを書く（名前は `.env.example` にある）。`.env.local` は `.gitignore` で Git に入らない。クライアントの JSON をダウンロードしたときは、リポジトリの外に置く
 5. 開発サーバーを起動し直し、設定の「Google カレンダー」タブ（`/settings?tab=google`）の「Google と連携」から連携する。2つの権限の両方にチェックを入れる
 6. 連携の前からあるタスクを送るときは、同じタブの「今すぐ同期」を押す
 
-公開状態が「テスト」の間は、約7日で連携が切れる。切れたら、同じタブの「再連携」から連携し直す。
+連携が切れたら、同じタブの「再連携」から連携し直す。
 
 ## 開発環境の注意
 
