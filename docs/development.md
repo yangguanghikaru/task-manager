@@ -54,6 +54,16 @@
 
 スキーマを変えたときは、ローカルで `npx prisma migrate dev` を実行してマイグレーションを作り、そのあとで `npm run migrate-cloud` を実行する。
 
+## 添付の保存先
+
+添付ファイルの置き場所は、環境変数で決まる（`src/lib/attachment-store-config.ts`、[ADR-029](adr/029-publish-on-vercel.md)）。
+
+- `BLOB_STORE_ID` か `BLOB_READ_WRITE_TOKEN` がある：Vercel Blob の非公開のストア。どちらも、Vercel でストアをつなぐと自動で入る
+- どちらもなく、Vercel の上で動いている：エラーにする（関数の手元に書いたファイルは消えるため）
+- それ以外（自分の PC）：`uploads/`
+
+ローカルの `.env` には、この2つを書かない。`npm run backup` が複製するのは `uploads/` だけで、Vercel Blob の添付には対応していない。
+
 ## バックアップ
 
 DB（`dev.db`）、添付のフォルダ（`uploads/`）、作業メモ（`docs/dev-log/`。あるときだけ）を、別の場所へ複製する（ADR-012）。週1回、手動で行う。
