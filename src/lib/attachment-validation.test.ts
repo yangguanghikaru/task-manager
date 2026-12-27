@@ -134,18 +134,18 @@ describe("validateAttachments", () => {
     },
     {
       no: "V5",
-      note: "ちょうど10MB はよい",
+      note: "ちょうど4MB はよい",
       files: [{ name: "max.pdf", bytes: pdfOfSize(MAX_ATTACHMENT_SIZE) }],
       expected: {
         ok: true,
-        files: [{ name: "max.pdf", size: 10 * 1024 * 1024, ...PDF_TYPE }],
+        files: [{ name: "max.pdf", size: 4 * 1024 * 1024, ...PDF_TYPE }],
       },
     },
     {
       no: "V6",
-      note: "10MB を1バイト超える",
+      note: "4MB を1バイト超える",
       files: [{ name: "big.pdf", bytes: pdfOfSize(MAX_ATTACHMENT_SIZE + 1) }],
-      expected: { ok: false, errors: ["big.pdf：1ファイル10MBまでです"] },
+      expected: { ok: false, errors: ["big.pdf：1ファイル4MBまでです"] },
     },
     {
       no: "V7",

@@ -1,8 +1,15 @@
 // 添付ファイルのチェックのうち、中身のバイトだけで判定できるもの（Prisma と node:fs を import しない）。
 // 記録が存在するか、ファイルを書けるかは、DB やファイルを見ないと分からないので、ここでは扱わない
 
-export const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024; // 1ファイルの上限（ADR-012）
+// 1ファイルの上限。Vercel の関数が1回に受け取れる本文が 4.5MB までなので、それに収まる大きさにする（ADR-029）
+export const MAX_ATTACHMENT_SIZE = 4 * 1024 * 1024;
 export const MAX_ATTACHMENT_COUNT = 10; // 1回に添付できる数（ADR-022）
+
+// 画面（送る前）と API の両方で同じ判定をするので、判定とエラー文をここにまとめる
+export const TOO_MANY_ATTACHMENTS_ERROR = `一度に添付できるのは${MAX_ATTACHMENT_COUNT}ファイルまでです`;
+export const isAttachmentTooLarge = (size: number) =>
+  size > MAX_ATTACHMENT_SIZE;
+export const tooLargeError = (name: string) => `${name}：1ファイル4MBまでです`;
 
 export type AttachmentType = { mimeType: string; extension: string };
 
@@ -95,7 +102,7 @@ export function validateAttachments(
   if (files.length > MAX_ATTACHMENT_COUNT) {
     return {
       ok: false,
-      errors: [`一度に添付できるのは${MAX_ATTACHMENT_COUNT}ファイルまでです`],
+      errors: [TOO_MANY_ATTACHMENTS_ERROR],
     };
   }
 
@@ -106,8 +113,8 @@ export function validateAttachments(
       errors.push(`${name}：空のファイルは添付できません`);
       continue;
     }
-    if (bytes.length > MAX_ATTACHMENT_SIZE) {
-      errors.push(`${name}：1ファイル10MBまでです`);
+    if (isAttachmentTooLarge(bytes.length)) {
+      errors.push(tooLargeError(name));
       continue;
     }
     const type = detectAttachmentType(bytes);
