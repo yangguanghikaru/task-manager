@@ -1,3 +1,4 @@
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { parseIdParam } from "@/lib/id";
@@ -15,7 +16,10 @@ const RECORD_NOT_FOUND = { error: "指定された対応記録が存在しませ
 
 // 対応記録への添付（multipart/form-data の files に、1〜10 ファイル）。
 // 全部を確かめてから保存し、1つでもだめなら何も保存しない（ADR-022）
-export async function POST(request: Request, { params }: Params) {
+export const POST = withAuth(async function POST(
+  request: Request,
+  { params }: Params,
+) {
   const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
@@ -105,4 +109,4 @@ export async function POST(request: Request, { params }: Params) {
     }
     throw e;
   }
-}
+});

@@ -1,3 +1,4 @@
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import {
   hasSameTagName,
@@ -16,7 +17,10 @@ const DUPLICATE_NAME_ERROR = "同じ名前のタグがすでにあります";
 // 技術タグの名前・キーワードの変更（削除は作らない）。
 // タグがないことは、update の例外（P2025）で判定する（records/[id] と同じ）。
 // ただし名前を変えるときは、同じ名前かを調べるために全部のタグを読むので、そこでも判定する
-export async function PATCH(request: Request, { params }: Params) {
+export const PATCH = withAuth(async function PATCH(
+  request: Request,
+  { params }: Params,
+) {
   const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(
@@ -74,4 +78,4 @@ export async function PATCH(request: Request, { params }: Params) {
     }
     throw e;
   }
-}
+});

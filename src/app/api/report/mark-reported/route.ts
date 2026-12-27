@@ -1,3 +1,4 @@
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import {
   nextLastReportedAt,
@@ -5,7 +6,7 @@ import {
 } from "@/lib/progress-report";
 
 // 進捗報告を写したあとに呼ぶ（ADR-023）。報告したタスクを報告済みにし、プロジェクトの「最後に報告した日時」を進める
-export async function POST(request: Request) {
+export const POST = withAuth(async function POST(request: Request) {
   let body: unknown;
   try {
     body = await request.json();
@@ -58,4 +59,4 @@ export async function POST(request: Request) {
   }
   // lastReportedAt（Date）は、Response.json で ISO の文字列になる
   return Response.json(result);
-}
+});

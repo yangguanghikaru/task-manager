@@ -1,4 +1,5 @@
 import { connection, NextResponse, type NextRequest } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { isValidState } from "@/lib/google-oauth";
 import {
   connectGoogleAccount,
@@ -9,7 +10,7 @@ import { STATE_COOKIE, STATE_COOKIE_OPTIONS } from "../state-cookie";
 
 // Google の同意画面から戻ってくる先（ADR-028）。結果は /settings?tab=google&google=… で伝える（S6 の Google カレンダーのタブが開く）。
 // 失敗の理由は URL に入れず、サーバーの console に種類だけ出す（コードやトークンは出さない）
-export async function GET(request: NextRequest) {
+export const GET = withAuth(async function GET(request: NextRequest) {
   // リクエストのたびに実行する（ADR-017）
   await connection();
 
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
     maxAge: 0,
   });
   return response;
-}
+});
 
 async function handleCallback(
   config: NonNullable<ReturnType<typeof readGoogleConfig>>,

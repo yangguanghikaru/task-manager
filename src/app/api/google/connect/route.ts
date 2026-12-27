@@ -1,4 +1,5 @@
 import { connection, NextResponse } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { buildAuthUrl } from "@/lib/google-oauth";
 import { GOOGLE_CONFIG_MISSING, readGoogleConfig } from "@/lib/google-account";
 import {
@@ -8,7 +9,7 @@ import {
 } from "../state-cookie";
 
 // Google の同意画面へ移る（ADR-028）。state を作って httpOnly の cookie に入れ、callback で照合する
-export async function GET() {
+export const GET = withAuth(async function GET() {
   // リクエストのたびに実行する（ADR-017）
   await connection();
 
@@ -30,4 +31,4 @@ export async function GET() {
     maxAge: STATE_MAX_AGE,
   });
   return response;
-}
+});

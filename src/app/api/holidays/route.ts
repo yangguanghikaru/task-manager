@@ -1,8 +1,9 @@
 import { connection } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 
 // 取り込んだ祝日（ADR-025）と、最後に取り込んだ日時を返す。S1 の振り分けと、S6 の「祝日」タブで使う
-export async function GET() {
+export const GET = withAuth(async function GET() {
   // リクエストのたびに実行する（build 時に結果を作って保存させない。ADR-017）
   await connection();
 
@@ -19,4 +20,4 @@ export async function GET() {
     holidays,
     lastImportedAt: latest._max.importedAt,
   });
-}
+});

@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import {
   isProjectInReport,
@@ -7,7 +8,7 @@ import {
 } from "@/lib/progress-report";
 
 // 進捗報告（S5）のデータ（ADR-023）。プロジェクトごとに、報告の対象のタスクを返す。DB には書き込まない
-export async function GET() {
+export const GET = withAuth(async function GET() {
   // リクエストのたびに実行する（ADR-017）
   await connection();
 
@@ -60,4 +61,4 @@ export async function GET() {
 
   // 日時（Date）は、Response.json で ISO の文字列になる
   return Response.json({ generatedAt: now.toISOString(), projects: reports });
-}
+});

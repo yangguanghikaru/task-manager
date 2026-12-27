@@ -1,9 +1,10 @@
 import { connection } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { validatePersonInput } from "@/lib/master-validation";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
 
-export async function GET() {
+export const GET = withAuth(async function GET() {
   // リクエストのたびに実行する（build 時に結果を作って保存させない）。
   // この GET は request を使わないので、これがないと、build 時の事前描画（prerender）で
   // 結果が固定されることがある。DB につなぐ部品の動きには頼らず、ここで明示する（ADR-017）
@@ -14,9 +15,9 @@ export async function GET() {
   });
 
   return Response.json(people);
-}
+});
 
-export async function POST(request: Request) {
+export const POST = withAuth(async function POST(request: Request) {
   let body: unknown;
   try {
     body = await request.json();
@@ -44,4 +45,4 @@ export async function POST(request: Request) {
     }
     throw e;
   }
-}
+});

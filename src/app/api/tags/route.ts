@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import {
   hasSameTagName,
@@ -12,7 +13,7 @@ import { isPrismaErrorCode } from "@/lib/prisma-errors";
 
 const DUPLICATE_NAME_ERROR = "同じ名前のタグがすでにあります";
 
-export async function GET() {
+export const GET = withAuth(async function GET() {
   // リクエストのたびに実行する（ADR-017）
   await connection();
 
@@ -22,9 +23,9 @@ export async function GET() {
   return Response.json(
     tags.map((tag) => ({ ...tag, keywords: keywordsFromText(tag.keywords) })),
   );
-}
+});
 
-export async function POST(request: Request) {
+export const POST = withAuth(async function POST(request: Request) {
   let body: unknown;
   try {
     body = await request.json();
@@ -61,4 +62,4 @@ export async function POST(request: Request) {
     }
     throw e;
   }
-}
+});

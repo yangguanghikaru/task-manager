@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { selectRelatedTasks } from "@/lib/related-tasks";
 import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
@@ -6,7 +7,7 @@ import { parseIdParam } from "@/lib/id";
 
 // 「同じ技術タグのタスク」（S3）。そのタスクと1つ以上同じタグを持つほかのタスクを、最大5件返す。
 // 完了したタスクと、終了したプロジェクトのタスクも含める。選び方と並べ方は selectRelatedTasks に任せる
-export async function GET(
+export const GET = withAuth(async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -53,4 +54,4 @@ export async function GET(
   });
 
   return Response.json(selectRelatedTasks(task, candidates));
-}
+});

@@ -1,3 +1,4 @@
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { parseIdParam } from "@/lib/id";
@@ -14,7 +15,10 @@ const RECORD_NOT_FOUND = { error: "指定された対応記録が存在しませ
 // 探してから更新・削除するまでの間に、記録が消されることがあるため
 
 // 対応記録の本文の編集（taskId と createdAt は変えない）
-export async function PATCH(request: Request, { params }: Params) {
+export const PATCH = withAuth(async function PATCH(
+  request: Request,
+  { params }: Params,
+) {
   const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
@@ -46,10 +50,13 @@ export async function PATCH(request: Request, { params }: Params) {
     }
     throw e;
   }
-}
+});
 
 // 対応記録の削除。添付も一緒に消える（DB は Cascade、ファイルはこのあとで消す）
-export async function DELETE(_request: Request, { params }: Params) {
+export const DELETE = withAuth(async function DELETE(
+  _request: Request,
+  { params }: Params,
+) {
   const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
@@ -73,4 +80,4 @@ export async function DELETE(_request: Request, { params }: Params) {
   // DB から消したあとで、ファイルを消す。消せなかったときは、ログに出すだけ（ADR-022）
   await removeAttachmentFiles(paths);
   return new Response(null, { status: 204 });
-}
+});

@@ -1,4 +1,5 @@
 import { after, connection } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { parseIdParam } from "@/lib/id";
@@ -34,7 +35,7 @@ const INVALID_ID = { error: "id は正の整数で指定してください" };
 const TASK_NOT_FOUND = { error: "指定されたタスクが存在しません" };
 
 // タスクを1件取得する（完了したタスクも返す）
-export async function GET(
+export const GET = withAuth(async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -55,10 +56,10 @@ export async function GET(
   }
 
   return Response.json(task);
-}
+});
 
 // タスクの更新。送った項目だけ変える（省略した項目は変えない）
-export async function PATCH(
+export const PATCH = withAuth(async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -176,11 +177,11 @@ export async function PATCH(
   // 応答を返したあとで、このタスクを Google カレンダーへ同期する（ADR-028。失敗しても更新は成功のまま）
   after(() => syncTaskSafely(id));
   return Response.json(task);
-}
+});
 
 // タスクの削除。対応記録とその添付は一緒に消え、このタスクを修正元にしていたタスクは修正元が空になる
 // （どれもスキーマの onDelete で決まる。Cascade・SetNull）。添付のファイルは、このあとで消す
-export async function DELETE(
+export const DELETE = withAuth(async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -213,4 +214,4 @@ export async function DELETE(
   // 応答を返したあとで、このタスクの予定を Google カレンダーから消す（ADR-028。失敗しても削除は成功のまま）
   after(() => syncTaskSafely(id));
   return new Response(null, { status: 204 });
-}
+});

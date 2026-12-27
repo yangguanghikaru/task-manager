@@ -1,3 +1,4 @@
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
 import { validateTagIdInput } from "@/lib/task-tags";
@@ -7,7 +8,10 @@ type Params = { params: Promise<{ id: string }> };
 
 // タスクに技術タグを1つ付ける（ADR-024）。もう付いていても 200（同じ結果）。
 // 成功したら、そのタスクのタグの一覧（{ id, name }[]、id の順）を返す
-export async function POST(request: Request, { params }: Params) {
+export const POST = withAuth(async function POST(
+  request: Request,
+  { params }: Params,
+) {
   const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(
@@ -59,4 +63,4 @@ export async function POST(request: Request, { params }: Params) {
     select: { tags: TASK_TAGS_SELECT },
   });
   return Response.json(updated.tags);
-}
+});

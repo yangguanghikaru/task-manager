@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { getTodayInTokyo } from "@/lib/date";
 import { listPrimaryEvents } from "@/lib/google-client";
 import {
@@ -13,7 +14,7 @@ const READ_FAILED = "Google カレンダーの予定を読み込めませんで�
 // メインのカレンダーの、今日〜7日先の予定を返す（ADR-028。S1 で使う）。予定は DB に保存しない。
 // 読み取りの失敗は lastSyncError に書かない（連携切れの記録だけは openGoogleSession が行う）。
 // トークンや Google の応答の本文は、返さず、console にも出さない
-export async function GET() {
+export const GET = withAuth(async function GET() {
   // リクエストのたびに実行する（ADR-017）
   await connection();
 
@@ -40,4 +41,4 @@ export async function GET() {
     .map(toCalendarItem)
     .filter((e): e is CalendarItem => e !== null);
   return Response.json({ connected: true, events });
-}
+});

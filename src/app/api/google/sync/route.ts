@@ -1,9 +1,10 @@
+import { withAuth } from "@/lib/api-auth";
 import { GOOGLE_CONFIG_MISSING, readGoogleConfig } from "@/lib/google-account";
 import { syncAll } from "@/lib/google-calendar-writer";
 
 // 全件を合わせ直す（ADR-028。S6 の「今すぐ同期」）。
 // 連携していなければ 409、Google との同期に失敗したら 502（error は lastSyncError と同じ文）
-export async function POST() {
+export const POST = withAuth(async function POST() {
   if (readGoogleConfig() === null) {
     return Response.json({ error: GOOGLE_CONFIG_MISSING }, { status: 500 });
   }
@@ -20,4 +21,4 @@ export async function POST() {
     updated: result.updated,
     deleted: result.deleted,
   });
-}
+});

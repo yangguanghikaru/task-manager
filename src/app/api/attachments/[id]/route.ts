@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { parseIdParam } from "@/lib/id";
@@ -14,7 +15,10 @@ const INVALID_ID = { error: "id は正の整数で指定してください" };
 const ATTACHMENT_NOT_FOUND = { error: "指定された添付が存在しません" };
 
 // 添付ファイルの中身を返す（ブラウザで開く。保存もできる）
-export async function GET(_request: Request, { params }: Params) {
+export const GET = withAuth(async function GET(
+  _request: Request,
+  { params }: Params,
+) {
   // リクエストのたびに実行する（ADR-017）
   await connection();
 
@@ -57,11 +61,14 @@ export async function GET(_request: Request, { params }: Params) {
       "Cache-Control": "private, no-store",
     },
   });
-}
+});
 
 // 添付を1件消す。DB から消したあとで、ファイルを消す（ADR-022）。
 // ファイルを消せなかったときは、ログに出すだけで 204 を返す（残ったファイルは、あとで片づける）
-export async function DELETE(_request: Request, { params }: Params) {
+export const DELETE = withAuth(async function DELETE(
+  _request: Request,
+  { params }: Params,
+) {
   const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
@@ -83,4 +90,4 @@ export async function DELETE(_request: Request, { params }: Params) {
 
   await removeAttachmentFiles([attachment.path]);
   return new Response(null, { status: 204 });
-}
+});

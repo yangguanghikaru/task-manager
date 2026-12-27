@@ -1,4 +1,5 @@
 import { after, connection } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { TaskStatus } from "@/generated/prisma/client";
 import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
@@ -11,7 +12,7 @@ import {
   validateTaskCreateInput,
 } from "@/lib/task-validation";
 
-export async function GET(request: Request) {
+export const GET = withAuth(async function GET(request: Request) {
   // リクエストのたびに実行する（build 時に結果を作って保存させない）。
   // この GET は request の URL を読むので、これがなくても今は事前描画（prerender）されないが、
   // その処理に頼らずに保証するため、明示する（ADR-017）
@@ -43,9 +44,9 @@ export async function GET(request: Request) {
   });
 
   return Response.json(tasks);
-}
+});
 
-export async function POST(request: Request) {
+export const POST = withAuth(async function POST(request: Request) {
   let body: unknown;
   try {
     body = await request.json();
@@ -189,4 +190,4 @@ export async function POST(request: Request) {
   // 応答を返したあとで、このタスクを Google カレンダーへ同期する（ADR-028。失敗しても登録は成功のまま）
   after(() => syncTaskSafely(task.id));
   return Response.json(task, { status: 201 });
-}
+});

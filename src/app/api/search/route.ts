@@ -1,10 +1,11 @@
 import { connection } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { buildSearchResults, parseSearchQuery } from "@/lib/search";
 import { TASK_TAGS_SELECT } from "@/lib/task-tags-select";
 
 // 検索（F10、S4）。タイトルと対応記録の本文を部分一致で探す（ADR-009）。DB には書き込まない
-export async function GET(request: Request) {
+export const GET = withAuth(async function GET(request: Request) {
   // リクエストのたびに実行する（ADR-017）
   await connection();
 
@@ -38,4 +39,4 @@ export async function GET(request: Request) {
   });
 
   return Response.json(buildSearchResults(candidates, terms));
-}
+});

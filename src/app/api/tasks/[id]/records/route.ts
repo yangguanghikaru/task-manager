@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/prisma-errors";
 import { parseIdParam } from "@/lib/id";
@@ -11,7 +12,10 @@ const INVALID_ID = { error: "id は正の整数で指定してください" };
 const TASK_NOT_FOUND = { error: "指定されたタスクが存在しません" };
 
 // タスクの対応記録の一覧（新しい順）
-export async function GET(_request: Request, { params }: Params) {
+export const GET = withAuth(async function GET(
+  _request: Request,
+  { params }: Params,
+) {
   // リクエストのたびに実行する（ADR-017）
   await connection();
 
@@ -34,10 +38,13 @@ export async function GET(_request: Request, { params }: Params) {
     include: RECORD_INCLUDE,
   });
   return Response.json(records);
-}
+});
 
 // 対応記録の追加（完了したタスクにも追加できる）
-export async function POST(request: Request, { params }: Params) {
+export const POST = withAuth(async function POST(
+  request: Request,
+  { params }: Params,
+) {
   const id = parseIdParam((await params).id);
   if (id === null) {
     return Response.json(INVALID_ID, { status: 400 });
@@ -77,4 +84,4 @@ export async function POST(request: Request, { params }: Params) {
     }
     throw e;
   }
-}
+});

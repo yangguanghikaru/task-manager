@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { validateProjectPatch } from "@/lib/master-validation";
 import { parseIdParam } from "@/lib/id";
@@ -7,7 +8,7 @@ const ID_ERROR = "id は正の整数で指定してください";
 const NOT_FOUND_ERROR = "指定されたプロジェクトが存在しません";
 
 // プロジェクトを1件取得する（S7）。返すのはプロジェクトの全部の項目
-export async function GET(
+export const GET = withAuth(async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -24,10 +25,10 @@ export async function GET(
     return Response.json({ error: NOT_FOUND_ERROR }, { status: 404 });
   }
   return Response.json(project);
-}
+});
 
 // プロジェクトの更新（状態・顧客メモ・次回ミーティング日。名前・フェーズ・PL は変えない）
-export async function PATCH(
+export const PATCH = withAuth(async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -75,4 +76,4 @@ export async function PATCH(
   });
 
   return Response.json(project);
-}
+});
