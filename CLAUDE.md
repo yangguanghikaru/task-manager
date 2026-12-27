@@ -33,6 +33,7 @@ Next.js 16（App Router）+ TypeScript / Route Handler / SQLite / Prisma **7系*
 - 入力チェックは API で行う（SQLite は enum の値や外部キーを DB 側で十分に守らないため）。
 - `route.ts` は薄く保ち、判定や計算のロジックは `src/lib/` に関数として切り出して、テストできるようにする。
 - 新しい GET の Route Handler には、先頭で `await connection()` を書く（ADR-017）。
+- `route.ts` の GET・POST などは、`export const GET = withAuth(async function GET(…) { … })` の形で包む（ログインの確認。ADR-029。包み忘れはテストで落ちる）。
 - 複数の画面で使う部品は `src/components/` に置く。1つの画面だけで使う部品は、その画面のフォルダー（例：`src/app/tasks/`）に置く。
 
 ## 進め方

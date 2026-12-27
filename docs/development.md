@@ -64,6 +64,23 @@
 
 ローカルの `.env` には、この2つを書かない。`npm run backup` が複製するのは `uploads/` だけで、Vercel Blob の添付には対応していない。
 
+## 公開版のログイン
+
+公開版は、作者の Google アカウント1つだけで開ける（[ADR-029](adr/029-publish-on-vercel.md)、下書き）。設定は環境変数で行う。自分の PC では、`AUTH_` の2つを書かなければ、ログインなしで動く。
+
+1. `AUTH_SECRET`（cookie の署名の鍵。32文字以上）を作り、公開版の環境変数に入れる
+
+       node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+
+2. Google の OAuth クライアントに、戻り先「公開版のオリジン＋`/api/auth/callback`」を足す。カレンダー連携の戻り先（`GOOGLE_REDIRECT_URI`）も残す
+3. `AUTH_GOOGLE_SUB`（許可する Google アカウントの番号）を調べる。空のまま公開版で一度ログインすると、「このアカウントでは使えません」と出て、サーバーのログに `[auth] 許可していないアカウント：sub=…` が残る。その番号を入れる
+
+環境変数を変えたら、デプロイし直す。設定が足りないときは、画面も API も 500 になり、開かない（理由はサーバーのログに出る）。
+
+ログインは30日続く。全部のログインを無効にしたいときは、`AUTH_SECRET` を新しい値に変える。
+
+ログインしていない人は、入口（`src/proxy.ts`）と、API の1つずつ（`src/lib/api-auth.ts` の `withAuth`）の2か所で止める。新しい `route.ts` を作るときは、GET・POST などを `withAuth` で包む。忘れると、テスト（`src/lib/api-auth-coverage.test.ts`）が落ちる。
+
 ## バックアップ
 
 DB（`dev.db`）、添付のフォルダ（`uploads/`）、作業メモ（`docs/dev-log/`。あるときだけ）を、別の場所へ複製する（ADR-012）。週1回、手動で行う。
