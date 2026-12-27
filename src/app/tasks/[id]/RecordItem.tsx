@@ -138,7 +138,10 @@ export default function RecordItem({
 
       {draft === null ? (
         // 修正の型で書かなかった見出しは、表示だけ隠す（保存した本文は変えない）
-        <Markdown>{hideEmptyTemplateSections(record.body, kind)}</Markdown>
+        // スマホでは、幅の広い表などがあっても画面全体を動かさず、本文の中だけを横に動かす
+        <div className="overflow-x-auto md:overflow-visible">
+          <Markdown>{hideEmptyTemplateSections(record.body, kind)}</Markdown>
+        </div>
       ) : (
         <div>
           <RecordBodyEditor

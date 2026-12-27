@@ -116,10 +116,10 @@ export default function TasksView() {
   }, [includeFinished]);
 
   if (result === null) {
-    return <p className="p-8">読み込み中…</p>;
+    return <p className="p-4 md:p-8">読み込み中…</p>;
   }
   if (!result.ok) {
-    return <p className="p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
   }
 
   const { tasks, projects, people, tags, today } = result;
@@ -236,13 +236,18 @@ export default function TasksView() {
   }
 
   return (
-    <main className="p-8">
+    <main className="p-4 md:p-8 wrap-break-word md:wrap-normal">
       <h1 className="mb-4 text-2xl font-bold">タスク一覧</h1>
       <ReloadError message={reloadError} />
 
-      <div className="grid grid-cols-[12rem_1fr_16rem] gap-8">
-        <nav aria-label="プロジェクト">
-          <ul>
+      {/* スマホ（幅 768px 未満）では縦に並べる。順番は、プロジェクト →（登録フォーム）→ 一覧。
+          プロジェクトの一覧は横に1行で並べ、この中だけを横に動かせるようにする */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[12rem_1fr_16rem] md:gap-8">
+        <nav
+          aria-label="プロジェクト"
+          className="overflow-x-auto md:overflow-visible"
+        >
+          <ul className="flex gap-4 whitespace-nowrap md:block md:whitespace-normal">
             <ProjectLink
               href={projectHref(null)}
               label={`すべて（${counts.total}）`}
@@ -260,7 +265,8 @@ export default function TasksView() {
           </ul>
         </nav>
 
-        <section>
+        {/* order-last：スマホで、登録フォームを一覧より上に出すため */}
+        <section className="order-last md:order-none">
           {notFound && (
             <p className="mb-2 text-red-500">
               指定されたプロジェクトは見つかりません。すべてのタスクを表示しています。
@@ -284,15 +290,22 @@ export default function TasksView() {
           ) : rows.length === 0 ? (
             <p>タスクはありません</p>
           ) : (
-            <TaskTable
-              tasks={rows}
-              today={today}
-              showProject={projectId === null}
-              selectedId={selectedTask?.id ?? null}
-              onSelect={(id) =>
-                replaceQuery({ selected: String(id), new: null })
-              }
-            />
+            <>
+              <TaskCards
+                tasks={rows}
+                today={today}
+                showProject={projectId === null}
+              />
+              <TaskTable
+                tasks={rows}
+                today={today}
+                showProject={projectId === null}
+                selectedId={selectedTask?.id ?? null}
+                onSelect={(id) =>
+                  replaceQuery({ selected: String(id), new: null })
+                }
+              />
+            </>
           )}
         </section>
 
@@ -305,7 +318,8 @@ export default function TasksView() {
             onCancel={() => replaceQuery({ new: null })}
           />
         ) : (
-          <div>
+          // スマホでは出さない（一覧から S3 へ直接移るため）
+          <div className="hidden md:block">
             {selectedIsHidden && (
               <p className="mb-2 text-sm text-gray-500">
                 今の絞り込みでは、一覧に表示されていません
@@ -357,7 +371,40 @@ function ProjectLink({
   );
 }
 
-// 中央：タスク一覧
+// 中央：スマホ（幅 768px 未満）で、表の代わりに出すリスト。1件全体が S3 へのリンク
+function TaskCards({
+  tasks,
+  today,
+  showProject,
+}: {
+  tasks: TaskRow[];
+  today: string;
+  showProject: boolean;
+}) {
+  return (
+    <ul className="border-t md:hidden">
+      {tasks.map((task) => (
+        <li key={task.id} className="border-b">
+          <Link href={`/tasks/${task.id}`} className="block py-3">
+            <span className="block">{task.title}</span>
+            <span className="mt-1 flex flex-wrap gap-x-3 text-sm text-gray-500">
+              {showProject && <span>{task.project.name}</span>}
+              <span>{task.assignee.name}</span>
+              {!task.assignee.isMe && (
+                <span className="text-orange-600">依頼中</span>
+              )}
+              {task.dueDate !== null && (
+                <span>期日 {formatDateJa(task.dueDate, today)}</span>
+              )}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// 中央：タスク一覧の表（スマホでは隠し、TaskCards を出す）
 function TaskTable({
   tasks,
   today,
@@ -372,7 +419,7 @@ function TaskTable({
   onSelect: (id: number) => void;
 }) {
   return (
-    <table className="w-full text-left">
+    <table className="hidden w-full text-left md:table">
       <thead>
         <tr className="border-b">
           <th className="py-2">タイトル</th>

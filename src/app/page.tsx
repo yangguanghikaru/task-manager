@@ -172,10 +172,10 @@ export default function TodayPage() {
   }, []);
 
   if (result === null) {
-    return <p className="p-8">読み込み中…</p>;
+    return <p className="p-4 md:p-8">読み込み中…</p>;
   }
   if (!result.ok) {
-    return <p className="p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
   }
 
   const buckets: TodayBuckets<TodayTask> = classifyTodayTasks(
@@ -191,7 +191,7 @@ export default function TodayPage() {
   );
 
   return (
-    <main className="p-8">
+    <main className="p-4 md:p-8 wrap-break-word md:wrap-normal">
       <h1 className="mb-1 text-2xl font-bold">今日</h1>
       <p className="mb-6 text-sm">{formatDateJa(result.today, result.today)}</p>
       {result.holidaysFailed && (
@@ -208,7 +208,8 @@ export default function TodayPage() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-8">
+      {/* スマホ（幅 768px 未満）では1列にし、「自分の作業」→「依頼の確認」の順に並べる */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-8">
         <section>
           <h2 className="mb-3 text-lg font-bold">自分の作業</h2>
           {/* 日付の表示には、振り分けと同じ「今日」（result.today）を使う */}

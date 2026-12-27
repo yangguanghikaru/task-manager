@@ -5,7 +5,7 @@ import ProjectView from "./ProjectView";
 // cacheComponents の下では <Suspense> で囲む（S3 の /tasks/[id] と同じ）
 export default function ProjectPage() {
   return (
-    <Suspense fallback={<p className="p-8">読み込み中…</p>}>
+    <Suspense fallback={<p className="p-4 md:p-8">読み込み中…</p>}>
       <ProjectView />
     </Suspense>
   );

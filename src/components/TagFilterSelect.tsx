@@ -21,7 +21,7 @@ export default function TagFilterSelect({
     <label className="flex min-w-0 flex-col gap-1 text-sm">
       技術タグ
       <select
-        className="rounded border bg-white px-2 py-1 text-black"
+        className="rounded border bg-white px-2 py-1 text-base text-black md:text-sm"
         value={value === "NONE" ? "none" : String(value ?? "")}
         onChange={(e) => onChange(e.target.value || null)}
       >

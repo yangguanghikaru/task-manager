@@ -102,11 +102,11 @@ export default function ProjectView() {
   }, [id]);
 
   if (loaded === null || loaded.id !== id) {
-    return <p className="p-8">読み込み中…</p>;
+    return <p className="p-4 md:p-8">読み込み中…</p>;
   }
   const { result } = loaded;
   if (!result.ok) {
-    return <p className="p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
   }
 
   const { project, tasks, today } = result;
@@ -124,7 +124,7 @@ export default function ProjectView() {
   }
 
   return (
-    <main className="max-w-3xl p-8">
+    <main className="max-w-3xl p-4 md:p-8">
       <h1 className="mb-2 text-2xl font-bold">{project.name}</h1>
       {/* 個人のプロジェクトは、フェーズと PL 名を使わない（ADR-027） */}
       <p className="mb-6 text-gray-500">

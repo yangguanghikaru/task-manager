@@ -44,10 +44,10 @@ export default function ReportView() {
   }, []);
 
   if (result === null) {
-    return <p className="p-8">読み込み中…</p>;
+    return <p className="p-4 md:p-8">読み込み中…</p>;
   }
   if (!result.ok) {
-    return <p className="p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
   }
 
   // 報告済みにしたあとに、取り直す。返事が来るまで result を変えないので、今の表示は出たままになる
@@ -65,7 +65,7 @@ export default function ReportView() {
   }
 
   return (
-    <main className="p-8">
+    <main className="p-4 md:p-8">
       <h1 className="mb-4 text-2xl font-bold">進捗報告</h1>
       <ReloadError message={reloadError} />
       {result.projects.length === 0 ? (

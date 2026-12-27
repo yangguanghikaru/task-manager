@@ -54,7 +54,10 @@ export default function RelatedTasks({ taskId }: { taskId: number }) {
         <ul>
           {/* API が返す順（同じタグの数が多い順 → 新しい順）のまま並べる */}
           {result.tasks.map((task) => (
-            <li key={task.id} className="flex gap-2 border-t py-1">
+            <li
+              key={task.id}
+              className="flex flex-col border-t py-1 md:flex-row md:gap-2"
+            >
               <TaskLink task={task} />
               <span className="shrink-0 text-gray-500">
                 {task.projectName}・{TASK_STATUS_LABELS[task.status]}・

@@ -22,7 +22,8 @@ type Props = {
   onChange: (key: FilterKey, value: string | null) => void; // null は初期値（URL から外す）
 };
 
-// 一覧の上の絞り込みの欄。選択肢の value は URL の値と同じで、初期値だけ "" にする
+// 一覧の上の絞り込みの欄。選択肢の value は URL の値と同じで、初期値だけ "" にする。
+// 選択欄をスマホで text-base（16px）にするのは、iPhone の Safari が、16px より小さい欄を押すと画面を拡大するため
 export default function TaskFilterBar({
   filters,
   people,
@@ -33,7 +34,7 @@ export default function TaskFilterBar({
   const others = people.filter((p) => !p.isMe);
 
   return (
-    <div className="mb-4 grid grid-cols-5 gap-2">
+    <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-5">
       <FilterSelect
         label="ステータス"
         value={filters.status === "UNFINISHED" ? "" : filters.status}
@@ -115,7 +116,7 @@ function FilterSelect({
     <label className="flex min-w-0 flex-col gap-1 text-sm">
       {label}
       <select
-        className="rounded border bg-white px-2 py-1 text-black"
+        className="rounded border bg-white px-2 py-1 text-base text-black md:text-sm"
         value={value}
         onChange={(e) => onChange(e.target.value || null)}
       >

@@ -84,11 +84,11 @@ export default function TaskDetailView() {
   }, [id]);
 
   if (loaded === null || loaded.id !== id) {
-    return <p className="p-8">読み込み中…</p>;
+    return <p className="p-4 md:p-8">読み込み中…</p>;
   }
   const { result } = loaded;
   if (!result.ok) {
-    return <p className="p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
   }
 
   const { task, records, allTags, today } = result;
@@ -219,7 +219,7 @@ export default function TaskDetailView() {
   }
 
   return (
-    <main className="p-8">
+    <main className="p-4 md:p-8 wrap-break-word md:wrap-normal">
       <h1 className="mb-4 text-2xl font-bold">{task.title}</h1>
 
       {editingId === task.id ? (

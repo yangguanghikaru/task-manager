@@ -5,7 +5,7 @@ import TaskDetailView from "./TaskDetailView";
 // cacheComponents の下では <Suspense> で囲む（囲まないと build が失敗する。Next.js の docs の use-params.md）
 export default function TaskDetailPage() {
   return (
-    <Suspense fallback={<p className="p-8">読み込み中…</p>}>
+    <Suspense fallback={<p className="p-4 md:p-8">読み込み中…</p>}>
       <TaskDetailView />
     </Suspense>
   );

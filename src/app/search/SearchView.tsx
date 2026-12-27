@@ -77,18 +77,18 @@ export default function SearchView() {
 
   if (!hasTerms) {
     return (
-      <main className="p-8">
+      <main className="p-4 md:p-8">
         <h1 className="mb-2 text-2xl font-bold">検索結果</h1>
         <p className="text-gray-500">検索語を入力してください</p>
       </main>
     );
   }
   if (loaded === null || loaded.q !== q) {
-    return <p className="p-8">読み込み中…</p>;
+    return <p className="p-4 md:p-8">読み込み中…</p>;
   }
   const { result } = loaded;
   if (!result.ok) {
-    return <p className="p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
   }
 
   // タグの絞り込みは画面の側で行う（S2 と同じ関数。取り直さない）。不正な値・ないタグは「すべて」
@@ -106,7 +106,7 @@ export default function SearchView() {
   }
 
   return (
-    <main className="p-8">
+    <main className="p-4 md:p-8">
       <h1 className="mb-2 text-2xl font-bold">検索結果</h1>
       <div className="mb-2 w-60">
         <TagFilterSelect value={tag} tags={result.tags} onChange={replaceTag} />

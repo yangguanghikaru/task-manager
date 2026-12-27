@@ -119,7 +119,7 @@ export default function TaskTags({
         <div className="flex items-center gap-2">
           <select
             aria-label="追加するタグ"
-            className="rounded border bg-white px-2 py-1 text-black"
+            className="min-w-0 rounded border bg-white px-2 py-1 text-black"
             value={selected.id}
             onChange={(e) => setSelectedId(Number(e.target.value))}
             disabled={submitting}
@@ -134,7 +134,7 @@ export default function TaskTags({
             type="button"
             onClick={() => send("POST", selected.id)}
             disabled={submitting}
-            className="rounded border px-4 py-1 disabled:opacity-50"
+            className="shrink-0 rounded border px-4 py-1 disabled:opacity-50"
           >
             追加
           </button>

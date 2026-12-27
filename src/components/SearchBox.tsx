@@ -9,6 +9,7 @@ import { parseSearchQuery, searchBoxValue } from "@/lib/search";
 // 画面を移る（ページを読み直さない）。検索語がない（空・空白だけ）ときは、送らずに止める
 // S4 を開いているときは、今の q を入力欄に入れておく。値は URL から求め、state には写さない（ADR-019）。
 // defaultValue は最初の描画でしか効かないので、値を key にして、q が変わったら入力欄を作り直す
+// スマホで text-base（16px）にするのは、iPhone の Safari が、16px より小さい入力欄を押すと画面を拡大するため
 // useSearchParams と usePathname を使うので、Header で <Suspense> に囲む（fallback の入力欄と見た目をそろえる）
 export default function SearchBox() {
   const value = searchBoxValue(usePathname(), useSearchParams().get("q"));
@@ -29,7 +30,7 @@ export default function SearchBox() {
         defaultValue={value}
         placeholder="検索"
         aria-label="検索"
-        className="rounded border px-2 py-1 text-sm"
+        className="w-full rounded border px-2 py-1 text-base md:w-auto md:text-sm"
       />
     </Form>
   );

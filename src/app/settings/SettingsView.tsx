@@ -90,10 +90,10 @@ export default function SettingsView() {
   }, []);
 
   if (result === null) {
-    return <p className="p-8">読み込み中…</p>;
+    return <p className="p-4 md:p-8">読み込み中…</p>;
   }
   if (!result.ok) {
-    return <p className="p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
   }
 
   // 追加やステータスの変更のあとに、一覧を取り直す。返事が来るまで result を変えないので、今の一覧は出たままになる。
@@ -120,7 +120,7 @@ export default function SettingsView() {
   const callbackMessage = googleCallbackMessage(searchParams.get("google"));
 
   return (
-    <main className="p-8">
+    <main className="p-4 md:p-8">
       <h1 className="mb-4 text-2xl font-bold">設定</h1>
       <ReloadError message={reloadError} />
       {callbackMessage && (
