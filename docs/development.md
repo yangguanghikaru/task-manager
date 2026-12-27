@@ -23,6 +23,7 @@
       npx prisma studio --url "file:///<リポジトリまでのパス>/dev.db"
 
 - **開発サーバー：** 変えたファイルを取り込まず、古いコードのまま動くことがある。そのときは `npm run dev` を起動し直す。
+- **DB につなぐ部品：** libsql（`@prisma/adapter-libsql`）を使う。公開版の Turso と同じ部品を、ローカルの SQLite のファイルにも使う（[ADR-029](adr/029-publish-on-vercel.md)）。接続先は `DATABASE_URL` で決まり、ないと「DATABASE_URL がありません」のエラーで止まる。`DATABASE_AUTH_TOKEN` は Turso の鍵で、ローカルのファイルでは要らない。
 - **別の DB で動かす：** `DATABASE_URL` を環境変数で指定する。`.env` の値より優先される。`*.db` は `.gitignore` で除外されている。
 
       # PowerShell（開発サーバーを止めてから、同じターミナルで続けて実行する）
@@ -46,6 +47,8 @@ DB（`dev.db`）、添付のフォルダ（`uploads/`）、作業メモ（`docs/
 2. リポジトリの直下で実行する
 
        npm run backup
+
+DB は SQLite の `VACUUM INTO`（今の中身を、別のファイルに書き出す命令）で複製するので、開発サーバーを動かしたままでよい。複製できるのはローカルのファイルの DB だけで、公開版の DB には対応していない。
 
 `<BACKUP_DIR>/<日本時間の YYYYMMDD-HHmm>/` に、`dev.db`・`uploads/`・`dev-log/` が複製される。古いバックアップは消さないので、手で消す。
 

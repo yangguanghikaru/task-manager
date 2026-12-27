@@ -15,7 +15,7 @@ ORM に Prisma を使うことは ADR-007 で決定済み。M0 でセットア�
 
 ## 決定
 
-Prisma 7 系（prisma@7、@prisma/client@7、@prisma/adapter-better-sqlite3@7）に固定する。
+Prisma 7 系（prisma@7、@prisma/client@7、@prisma/adapter-better-sqlite3@7。2026-12-27 から `@prisma/adapter-libsql@7`（ADR-029））に固定する。
 
 ## 理由
 
