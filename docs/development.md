@@ -39,6 +39,21 @@
       # Mac・Linux
       DATABASE_URL=file:./demo.db npm run dev
 
+## 公開版の DB
+
+公開版の DB は Turso に置く（[ADR-029](adr/029-publish-on-vercel.md)、下書き）。表は、`prisma/migrations/` の SQL を `npm run migrate-cloud` で流して作る。`npx prisma migrate deploy` は `libsql://` の URL を受け付けないので、使えない。
+
+1. リポジトリの直下に `.env.turso` を作り、次の2つを書く。`.gitignore` で Git に入らない。鍵が入るので、共有しない
+   - `DATABASE_URL`：Turso の DB の URL。`libsql://` で始まるもの
+   - `DATABASE_AUTH_TOKEN`：Turso の鍵
+2. リポジトリの直下で実行する
+
+       npm run migrate-cloud
+
+まだ流していないマイグレーションだけを、古い順に流す。どれを流したかは、公開版の DB の表 `_cloud_migrations` に残る。失敗したら、マイグレーションの名前と理由を出して終了コード 1 で終わる。失敗したマイグレーションは全部なかったことになるので、直してから、もう一度実行すればよい。
+
+スキーマを変えたときは、ローカルで `npx prisma migrate dev` を実行してマイグレーションを作り、そのあとで `npm run migrate-cloud` を実行する。
+
 ## バックアップ
 
 DB（`dev.db`）、添付のフォルダ（`uploads/`）、作業メモ（`docs/dev-log/`。あるときだけ）を、別の場所へ複製する（ADR-012）。週1回、手動で行う。
