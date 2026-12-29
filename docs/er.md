@@ -87,6 +87,8 @@ erDiagram
     String calendarId "任意"
     DateTime lastSyncAt "任意"
     String lastSyncError "任意"
+    String syncLockOwner "任意"
+    DateTime syncLockUntil "任意"
   }
 ```
 

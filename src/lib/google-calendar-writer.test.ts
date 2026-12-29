@@ -32,7 +32,7 @@ vi.mock("@/lib/google-session", () => ({
   openGoogleSession: mocks.openGoogleSession,
 }));
 
-import { syncTask } from "@/lib/google-calendar-writer";
+import { syncAll, syncTask } from "@/lib/google-calendar-writer";
 
 const TOKEN = "dummy-token";
 const CALENDAR_ID = "dummy-calendar";
@@ -63,7 +63,14 @@ beforeEach(() => {
   vi.resetAllMocks();
   account = { lastSyncAt: OLD_SYNC_AT, lastSyncError: null };
   mocks.findAccount.mockImplementation(async () => ({ ...account }));
-  mocks.updateAccount.mockImplementation(async ({ data }) => {
+  mocks.updateAccount.mockImplementation(async ({ where, data }) => {
+    // 失敗の文を条件にした書き換えは、今の文が同じときだけ行う
+    if (
+      where.lastSyncError !== undefined &&
+      where.lastSyncError !== account.lastSyncError
+    ) {
+      return { count: 0 };
+    }
     Object.assign(account, data);
     return { count: 1 };
   });
@@ -79,6 +86,33 @@ beforeEach(() => {
     calendarId: CALENDAR_ID,
   });
 });
+
+// ほかの処理がロックを持ったままにする（ロックを取る書き換えだけが0件になる）
+function holdLockByOther() {
+  mocks.updateAccount.mockImplementation(async ({ data }) => {
+    if (typeof data.syncLockOwner === "string") return { count: 0 };
+    Object.assign(account, data);
+    return { count: 1 };
+  });
+}
+
+// 本当には待たず、時刻だけを進める
+function fakeClock() {
+  let now = new Date("2026-12-29T00:00:00Z");
+  return {
+    now: () => now,
+    sleep: async (ms: number) => {
+      now = new Date(now.getTime() + ms);
+    },
+  };
+}
+
+function expectGoogleNotCalled() {
+  expect(mocks.listEvents).not.toHaveBeenCalled();
+  expect(mocks.insertEvent).not.toHaveBeenCalled();
+  expect(mocks.updateEvent).not.toHaveBeenCalled();
+  expect(mocks.deleteEvent).not.toHaveBeenCalled();
+}
 
 describe("syncTask", () => {
   it("W1 前の失敗がなければ、そのタスクだけを同期して成功を記録する", async () => {
@@ -135,5 +169,48 @@ describe("syncTask", () => {
     expect(mocks.updateEvent).not.toHaveBeenCalled();
     expect(mocks.deleteEvent).not.toHaveBeenCalled();
     expect(mocks.updateAccount).not.toHaveBeenCalled();
+  });
+
+  it("W6 ロックが取れなければ、Google を呼ばず、lastSyncError に書く", async () => {
+    holdLockByOther();
+
+    await syncTask(TASK_A.id, fakeClock());
+
+    expectGoogleNotCalled();
+    expect(account.lastSyncError).toBe(
+      "ほかの同期が終わらず、Google カレンダーに反映できませんでした",
+    );
+    expect(account.lastSyncAt).toEqual(OLD_SYNC_AT);
+  });
+
+  it("W8 同期している間に、ほかの処理が書いた失敗は残す", async () => {
+    const otherError = "Google カレンダーへの同期に失敗しました（status 503）";
+    account.lastSyncError = OLD_ERROR;
+    mocks.insertEvent.mockImplementation(async () => {
+      account.lastSyncError = otherError;
+      return { status: 200, json: {} };
+    });
+
+    await syncTask(TASK_A.id);
+
+    expect(account.lastSyncAt).not.toEqual(OLD_SYNC_AT);
+    expect(account.lastSyncError).toBe(otherError);
+  });
+});
+
+describe("syncAll", () => {
+  it("W7 ロックが取れなければ、Google を呼ばず、失敗を返す。lastSyncError は変えない", async () => {
+    account.lastSyncError = OLD_ERROR;
+    holdLockByOther();
+
+    const result = await syncAll(fakeClock());
+
+    expect(result).toEqual({
+      ok: false,
+      reason: "failed",
+      error: "ほかの同期が動いています。少し待ってから、もう一度試してください",
+    });
+    expectGoogleNotCalled();
+    expect(account.lastSyncError).toBe(OLD_ERROR);
   });
 });

@@ -18,11 +18,21 @@ import {
   updateEvent,
 } from "@/lib/google-client";
 import { openGoogleSession } from "@/lib/google-session";
+import { withSyncLock, type SyncClock } from "@/lib/google-sync-lock";
 
 // GoogleAccount は1行だけ持つ（id は常に 1）
 const ACCOUNT_ID = 1;
 
 export const SYNC_NOT_CONNECTED = "Google と連携していません";
+
+// ロックを待つ時間。「今すぐ同期」は画面の前で待っているので、短くする
+const TASK_LOCK_WAIT_MS = 60_000;
+const ALL_LOCK_WAIT_MS = 20_000;
+
+const TASK_LOCK_FAILED =
+  "ほかの同期が終わらず、Google カレンダーに反映できませんでした";
+const ALL_LOCK_FAILED =
+  "ほかの同期が動いています。少し待ってから、もう一度試してください";
 
 function syncFailedMessage(status: number): string {
   return status === 0
@@ -30,7 +40,8 @@ function syncFailedMessage(status: number): string {
     : `Google カレンダーへの同期に失敗しました（status ${status}）`;
 }
 
-// 同期を1本ずつ流す（モジュールに1つだけ持つ。同時に走ると予定が重なるおそれがあるため）
+// 同期を1本ずつ流す（モジュールに1つだけ持つ。同時に走ると予定が重なるおそれがあるため）。
+// 同じサーバーの中の順番待ちは、ここで済む。ほかのサーバーとの重なりは、DB のロック（withSyncLock）で防ぐ
 const runSerially = createSerialRunner();
 
 // タスクを、同期に要る形で読むときの select
@@ -60,10 +71,16 @@ function toTaskForSync(task: {
 }
 
 // 同期の結果を記録する。行がなければ何もしない（updateMany は、行がなくても例外にならない）
-async function recordSuccess(): Promise<void> {
+async function recordSuccess(startError: string | null): Promise<void> {
   await prisma.googleAccount.updateMany({
     where: { id: ACCOUNT_ID },
-    data: { lastSyncAt: new Date(), lastSyncError: null },
+    data: { lastSyncAt: new Date() },
+  });
+  if (startError === null) return;
+  // 消すのは、同期を始めたときに残っていた失敗だけ。同期している間に、ほかの処理が書いた失敗は残す
+  await prisma.googleAccount.updateMany({
+    where: { id: ACCOUNT_ID, lastSyncError: startError },
+    data: { lastSyncError: null },
   });
 }
 
@@ -151,11 +168,13 @@ export type SyncAllResult =
 
 /**
  * 全件の合わせ直しの中身。DB を正として、専用カレンダーの全予定と比べ、結果を記録する。
- * 準備（openSession）と runSerially は、呼ぶ側（syncTask・syncAll）で行う
+ * 準備（openSession）・runSerially・ロックは、呼ぶ側（syncTask・syncAll）で行う。
+ * startError は、ロックを取ったあとに読んだ lastSyncError
  */
 async function syncAllEvents(
   accessToken: string,
   calendarId: string,
+  startError: string | null,
 ): Promise<SyncAllResult> {
   const tasks = await prisma.task.findMany({ select: TASK_FOR_SYNC_SELECT });
   const listed = await readEvents(accessToken, calendarId);
@@ -172,7 +191,7 @@ async function syncAllEvents(
     await recordError(error);
     return { ok: false, reason: "failed", error };
   }
-  await recordSuccess();
+  await recordSuccess(startError);
   return {
     ok: true,
     created: plan.create.length,
@@ -181,62 +200,70 @@ async function syncAllEvents(
   };
 }
 
-// 前の同期の失敗が残っているか（lastSyncError が null でないか）
-async function hasSyncError(): Promise<boolean> {
+// 前の同期の失敗の文。残っていなければ null
+async function readSyncError(): Promise<string | null> {
   const account = await prisma.googleAccount.findUnique({
     where: { id: ACCOUNT_ID },
     select: { lastSyncError: true },
   });
-  return account !== null && account.lastSyncError !== null;
+  return account?.lastSyncError ?? null;
 }
 
 /**
  * 1件のタスクを同期する（保存・削除のあと）。連携していなければ何もしない（エラーも書かない）。
  * 前の失敗が残っているときは、1件ではなく全件を合わせ直す。1件だけ成功して失敗の文を消すと、
- * 前に失敗したタスクが Google に反映されていないことが分からなくなるため
+ * 前に失敗したタスクが Google に反映されていないことが分からなくなるため。
+ * 待ってもロックが取れなければ、失敗として書く（次の同期で、全件を合わせ直す）
  */
-export function syncTask(taskId: number): Promise<void> {
+export function syncTask(taskId: number, clock?: SyncClock): Promise<void> {
   return runSerially(async () => {
     const session = await openSession();
     if (session.kind !== "ready") return;
 
-    if (await hasSyncError()) {
-      // syncAll は呼ばない（runSerially が入れ子になり、互いに待って終わらなくなる）
-      await syncAllEvents(session.accessToken, session.calendarId);
-      return;
-    }
-
-    // なければ null（削除した）
-    const task = await prisma.task.findUnique({
-      where: { id: taskId },
-      select: TASK_FOR_SYNC_SELECT,
-    });
-    const listed = await readEvents(
-      session.accessToken,
-      session.calendarId,
-      taskId,
+    const result = await withSyncLock(
+      TASK_LOCK_WAIT_MS,
+      () => syncTaskEvents(session.accessToken, session.calendarId, taskId),
+      clock,
     );
-    if (!listed.ok) {
-      await recordError(syncFailedMessage(listed.status));
-      return;
-    }
-
-    const plan = planTaskSync(
-      taskId,
-      task === null ? null : toTaskForSync(task),
-      listed.events,
-    );
-    const applied = await applyPlan(
-      session.accessToken,
-      session.calendarId,
-      plan,
-    );
-    if (!applied.ok) {
-      await recordError(syncFailedMessage(applied.status));
-      return;
-    }
-    await recordSuccess();
+    if (!result.locked) await recordError(TASK_LOCK_FAILED);
   });
+}
+
+// 1件の同期の中身。準備（openSession）・runSerially・ロックは、syncTask で行う
+async function syncTaskEvents(
+  accessToken: string,
+  calendarId: string,
+  taskId: number,
+): Promise<void> {
+  const startError = await readSyncError();
+  if (startError !== null) {
+    // syncAll は呼ばない（runSerially が入れ子になり、互いに待って終わらなくなる）
+    await syncAllEvents(accessToken, calendarId, startError);
+    return;
+  }
+
+  // なければ null（削除した）
+  const task = await prisma.task.findUnique({
+    where: { id: taskId },
+    select: TASK_FOR_SYNC_SELECT,
+  });
+  const listed = await readEvents(accessToken, calendarId, taskId);
+  if (!listed.ok) {
+    await recordError(syncFailedMessage(listed.status));
+    return;
+  }
+
+  const plan = planTaskSync(
+    taskId,
+    task === null ? null : toTaskForSync(task),
+    listed.events,
+  );
+  const applied = await applyPlan(accessToken, calendarId, plan);
+  if (!applied.ok) {
+    await recordError(syncFailedMessage(applied.status));
+    return;
+  }
+  await recordSuccess(startError);
 }
 
 /**
@@ -261,9 +288,10 @@ export async function syncTaskSafely(taskId: number): Promise<void> {
 }
 
 /**
- * 全件を合わせ直す（S6 の「今すぐ同期」）
+ * 全件を合わせ直す（S6 の「今すぐ同期」）。
+ * 待ってもロックが取れなければ、失敗を返すだけで、lastSyncError には書かない（押した人に、その場で伝わるため）
  */
-export function syncAll(): Promise<SyncAllResult> {
+export function syncAll(clock?: SyncClock): Promise<SyncAllResult> {
   return runSerially(async (): Promise<SyncAllResult> => {
     const session = await openSession();
     if (session.kind === "not_connected") {
@@ -272,6 +300,18 @@ export function syncAll(): Promise<SyncAllResult> {
     if (session.kind === "failed") {
       return { ok: false, reason: "failed", error: session.error };
     }
-    return syncAllEvents(session.accessToken, session.calendarId);
+    const result = await withSyncLock(
+      ALL_LOCK_WAIT_MS,
+      async () =>
+        syncAllEvents(
+          session.accessToken,
+          session.calendarId,
+          await readSyncError(),
+        ),
+      clock,
+    );
+    return result.locked
+      ? result.value
+      : { ok: false, reason: "failed", error: ALL_LOCK_FAILED };
   });
 }

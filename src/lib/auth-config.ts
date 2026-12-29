@@ -29,7 +29,8 @@ export function resolveAuthConfig(
   return { secret, allowedSub, origin: readOrigin(env.GOOGLE_REDIRECT_URI) };
 }
 
-function readOrigin(redirectUri: string | undefined): string {
+/** GOOGLE_REDIRECT_URI から、アプリのオリジンを取り出す。URL の形でなければ例外にする */
+export function readOrigin(redirectUri: string | undefined): string {
   if (!redirectUri) throw new Error("GOOGLE_REDIRECT_URI がありません");
   // new URL の例外には、渡した値が入るので、先に確かめる
   if (!/^https?:\/\//.test(redirectUri) || !URL.canParse(redirectUri)) {

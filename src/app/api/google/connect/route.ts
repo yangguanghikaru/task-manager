@@ -1,11 +1,12 @@
 import { connection, NextResponse } from "next/server";
 import { withAuth } from "@/lib/api-auth";
+import { readOrigin } from "@/lib/auth-config";
 import { buildAuthUrl } from "@/lib/google-oauth";
 import { GOOGLE_CONFIG_MISSING, readGoogleConfig } from "@/lib/google-account";
 import {
   STATE_COOKIE,
-  STATE_COOKIE_OPTIONS,
   STATE_MAX_AGE,
+  stateCookieOptions,
 } from "../state-cookie";
 
 // Google の同意画面へ移る（ADR-028）。state を作って httpOnly の cookie に入れ、callback で照合する
@@ -26,9 +27,10 @@ export const GET = withAuth(async function GET() {
       state,
     }),
   );
-  response.cookies.set(STATE_COOKIE, state, {
-    ...STATE_COOKIE_OPTIONS,
-    maxAge: STATE_MAX_AGE,
-  });
+  response.cookies.set(
+    STATE_COOKIE,
+    state,
+    stateCookieOptions(readOrigin(config.redirectUri), STATE_MAX_AGE),
+  );
   return response;
 });
