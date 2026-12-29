@@ -121,8 +121,8 @@ export default function ProjectReportCard({
         </div>
       ) : (
         <>
-          {/* 報告文のプレビュー。編集はできない（改行と字下げはそのまま出す） */}
-          <pre className="mb-3 rounded bg-gray-50 p-3 font-sans text-sm whitespace-pre-wrap text-black">
+          {/* 報告文のプレビュー。編集はできない（改行と字下げはそのまま出す。長い URL は途中でも折り返す） */}
+          <pre className="mb-3 rounded bg-gray-50 p-3 font-sans text-sm wrap-anywhere whitespace-pre-wrap text-black">
             {report}
           </pre>
           <button

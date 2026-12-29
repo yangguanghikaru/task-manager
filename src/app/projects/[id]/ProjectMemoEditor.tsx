@@ -85,7 +85,7 @@ export default function ProjectMemoEditor({
           value={memo}
           onChange={(e) => setMemo(e.target.value)}
           rows={10}
-          className="rounded border bg-white px-2 py-1 font-mono text-sm text-black"
+          className="rounded border bg-white px-2 py-1 font-mono text-base text-black md:text-sm"
         />
       </label>
       <div className="flex gap-3">
