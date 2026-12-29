@@ -62,7 +62,7 @@
 - どちらもなく、Vercel の上で動いている：エラーにする（関数の手元に書いたファイルは消えるため）
 - それ以外（自分の PC）：`uploads/`
 
-ローカルの `.env` には、この2つを書かない。`npm run backup` が複製するのは `uploads/` だけで、Vercel Blob の添付には対応していない。
+ローカルの `.env` には、この2つを書かない。`npm run backup` が複製するのは `uploads/` だけなので、Vercel Blob の添付は `npm run backup-cloud` で複製する（「公開版のバックアップ」を参照）。
 
 ## 公開版のログイン
 
@@ -90,7 +90,7 @@ DB（`dev.db`）、添付のフォルダ（`uploads/`）、作業メモ（`docs/
 
        npm run backup
 
-DB は SQLite の `VACUUM INTO`（今の中身を、別のファイルに書き出す命令）で複製するので、開発サーバーを動かしたままでよい。複製できるのはローカルのファイルの DB だけで、公開版の DB には対応していない。
+DB は SQLite の `VACUUM INTO`（今の中身を、別のファイルに書き出す命令）で複製するので、開発サーバーを動かしたままでよい。複製できるのはローカルのファイルの DB だけなので、公開版は次の「公開版のバックアップ」の手順で複製する。
 
 `<BACKUP_DIR>/<日本時間の YYYYMMDD-HHmm>/` に、`dev.db`・`uploads/`・`dev-log/` が複製される。古いバックアップは消さないので、手で消す。
 
@@ -98,17 +98,51 @@ Google カレンダー連携を使うときは、`dev.db` の複製に連携の�
 
 戻すときは、開発サーバーを止めてから、複製した `dev.db` と `uploads/` を、リポジトリの直下に戻す。
 
+## 公開版のバックアップ
+
+公開版の DB（Turso）と添付（Vercel Blob）を、PC に複製する（[ADR-029](adr/029-publish-on-vercel.md)、下書き）。公開版からは読むだけで、書かない。
+
+1. `.env` に `BACKUP_DIR` を書く（上の「バックアップ」と同じ）
+2. リポジトリの直下の `.env.turso` に、次の3つを書く。`.gitignore` で Git に入らない。鍵が入るので、共有しない
+
+       DATABASE_URL=""            # Turso の DB の URL。libsql:// で始まるもの
+       DATABASE_AUTH_TOKEN=""     # Turso の鍵
+       BLOB_READ_WRITE_TOKEN=""   # Vercel Blob の鍵。添付が0件の間は、なくてもよい
+
+3. リポジトリの直下で実行する
+
+       npm run backup-cloud
+
+`<BACKUP_DIR>/cloud-<日本時間の YYYYMMDD-HHmm>/` に、`cloud.db` と `uploads/` ができる。画面に出るのは、複製先、表ごとの行の数、添付の件数だけ。古いバックアップは消さないので、手で消す。
+
+失敗したときは、理由を出して終了コード 1 で終わる。添付の一部だけが失敗したときは、残りの添付と DB は複製され、失敗した添付の id が出る。
+
+タスクや記録の中身がそのまま入るので、バックアップ先は共有しない。Google カレンダー連携の鍵（リフレッシュトークン）は、複製には入れない。
+
+戻すときの注意：
+
+- 手元で中身を見るだけなら、`cloud.db` のコピーをリポジトリの直下に置き、`DATABASE_URL` を `file:./cloud.db` にして動かす（「別の DB で動かす」と同じ）。添付も見るなら、複製した `uploads/` も置く。もとの `uploads/` は、先に別の場所へ移しておく
+- Google カレンダーとは、つながっていない状態になる。公開版として使うものだけを、設定の「Google カレンダー」タブから連携し直す。手元で見るだけのときは、連携しない（古い予定で、カレンダーを書き換えてしまうため）
+- 公開版の Turso や Vercel Blob へ書き戻すコマンドは、まだない
+
+週1回、Windows のタスク スケジューラから `scripts/backup-cloud.bat` を起動する。出力は `logs/backup-cloud.log` に日時つきで追記される。登録の手順：
+
+1. タスク スケジューラで「基本タスクの作成」を選ぶ
+2. トリガーは「毎週」にする（曜日と時刻は、PC を使っている時間にする）
+3. 操作は「プログラムの開始」にして、`scripts/backup-cloud.bat` を、リポジトリの場所からのフルパスで指定する
+
 ## 祝日の取り込み
 
 内閣府「国民の祝日」の CSV を取りに行き、DB の祝日（Holiday）を全件の洗い替えで保存する（[ADR-025](adr/025-holiday-import-batch.md)）。期日が祝日のタスクを、前の営業日から今日の画面に出すために使う（[ADR-026](adr/026-due-on-holiday-shows-from-previous-business-day.md)）。
 
 手で実行するときは、リポジトリの直下で実行する。
 
-    npm run import-holidays
+    npm run import-holidays         # 手元の DB（.env の DATABASE_URL）
+    npm run import-holidays-cloud   # 公開版の DB（.env.turso の DATABASE_URL）
 
-成功すると「祝日を n 件取り込みました（YYYY-MM-DD〜YYYY-MM-DD）」と出る。失敗したときは理由を出して終了コード 1 で終わり、DB は変わらない。
+成功すると「手元の DB に、祝日を n 件取り込みました（YYYY-MM-DD〜YYYY-MM-DD）」と出る。公開版のときは「公開版の DB に、…」になる。失敗したときは理由を出して終了コード 1 で終わり、DB は変わらない。
 
-月1回、Windows のタスク スケジューラから `scripts/import-holidays.bat` を起動する。出力は `logs/import-holidays.log` に日時つきで追記される。登録の手順：
+月1回、Windows のタスク スケジューラから `scripts/import-holidays.bat` を起動する。手元の DB に入れたあと、`.env.turso` があれば公開版の DB にも入れる。片方が失敗しても、もう片方は動かし、どちらかが失敗したら終了コード 1 で終わる。出力は `logs/import-holidays.log` に日時つきで追記される。登録の手順：
 
 1. タスク スケジューラで「基本タスクの作成」を選ぶ
 2. トリガーは「毎月」にする（日にちと時刻は、PC を使っている時間にする）

@@ -48,7 +48,9 @@ async function main(): Promise<number> {
   // 複製できるのは、手元のファイルの DB だけ。鍵の有無より先に確かめる
   const rawUrl = process.env.DATABASE_URL;
   if (rawUrl && !rawUrl.startsWith("file:")) {
-    console.error("公開版のバックアップには対応していません");
+    console.error(
+      "複製できるのは手元の DB だけです。公開版は npm run backup-cloud を使ってください",
+    );
     return 1;
   }
 

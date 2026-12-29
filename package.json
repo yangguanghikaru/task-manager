@@ -12,7 +12,9 @@
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
     "backup": "tsx scripts/backup.ts",
+    "backup-cloud": "tsx scripts/backup-cloud.ts",
     "import-holidays": "tsx scripts/import-holidays.ts",
+    "import-holidays-cloud": "tsx scripts/import-holidays.ts --cloud",
     "migrate-cloud": "tsx scripts/migrate-cloud.ts"
   },
   "dependencies": {
