@@ -112,7 +112,7 @@ export async function copyDatabase(
 }
 
 // 保存名の形（<UUID>.png など）。区切り文字・ドライブ名・.. を通さない
-const isStoredName = (name: string) =>
+export const isStoredName = (name: string) =>
   /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/.test(name);
 
 export type CopyAttachmentsResult =
