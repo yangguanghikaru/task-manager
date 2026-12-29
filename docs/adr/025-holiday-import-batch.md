@@ -1,6 +1,6 @@
 # ADR-025: 祝日は内閣府の CSV を定期バッチで取り込み、DB に全件の洗い替えで保存する
 
-- ステータス：採用
+- ステータス：採用（公開版の DB にも入れる。追記を参照）
 - 日付：2026-12-13
 
 ## 背景
@@ -40,3 +40,7 @@
 - ログは logs/import-holidays.log に追記する（`/logs/` は .gitignore に入れた）
 - 祝日を返す API として GET /api/holidays を作った（src/app/api/holidays/route.ts）。今日の画面（src/app/page.tsx）は、これを読んで `classifyTodayTasks` に祝日を渡す。祝日を読めなかったときは、土日だけで振り分け、画面にそのことを出す
 - タスク スケジューラが動かない月があっても、CSV は全件の一覧なので、次に動いたときに追いつく
+
+## 追記（2026-12-29）
+
+公開版の DB にも、祝日を入れるようにした（[ADR-029](029-publish-on-vercel.md)）。`scripts/import-holidays.bat` が、手元の DB に入れたあと、`.env.turso` があれば公開版の DB にも入れる。公開版だけに入れるときは `npm run import-holidays-cloud` を使う。取り込み方（全件の洗い替え）は変えない。

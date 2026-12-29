@@ -29,3 +29,12 @@ Prisma 7 系（prisma@7、@prisma/client@7、@prisma/adapter-better-sqlite3@7。
 - デメリット：最新版ではなく、将来 8 への移行作業が必要になる可能性がある
 - 既知の警告：npm audit で、effect（prisma → @prisma/config 経由）に ReDoS の警告が 3 件出る。これは開発用の依存（devDependencies）の中だけに存在し、アプリ本体の実行には含まれない。ローカル専用・1名利用のため、リスクを許容する。npm audit fix --force は Prisma 6 に戻るため使用しない
 - 見直す条件：Prisma 8 の SQLite 対応が正式版（GA）になったとき、または 7 系の更新で警告が解消されたとき（M7 で npm update を実行して確認する）
+
+## 追記（2026-12-29）
+
+Vercel に公開したので（[ADR-029](029-publish-on-vercel.md)）、「既知の警告」の「ローカル専用・1名利用のため」という理由は当てはまらなくなった。確かめ直し、次の理由で、引き続きリスクを許容する。
+
+- npm audit の high は、prisma・@prisma/config・effect・mysql2 の4つ。effect と mysql2 は、Prisma の CLI（prisma）の依存として入っている
+- next build が出した、サーバーで使うファイルの一覧（.next の *.nft.json）に、この4つは入っていなかった。アプリは libsql で DB につなぎ、MySQL は使わない
+- 公開版は、ログインを二重にして、作者だけが使う
+- npm audit fix --force は、引き続き使わない

@@ -6,6 +6,8 @@
 
 個人のプロジェクトのタスクを Google カレンダーに書き、メインのカレンダーの予定を今日の画面に出す（[ADR-028](adr/028-google-calendar-sync.md)）。使わなければ、設定しなくても動く。
 
+作者の本物のデータは公開版で使うので、作者は公開版だけで連携し、手元では連携しない（同じカレンダーを、手元の古いデータで書き換えないため。[ADR-029](adr/029-publish-on-vercel.md)）。公開版で連携するときは、リダイレクト URI に「公開版のオリジン＋`/api/google/callback`」を登録し、手順4の3つを Vercel の環境変数に入れる。次は、手元で試すときの手順。
+
 1. 連携に使う自分の Google アカウントで、[個人モードの作成画面](https://console.cloud.google.com/auth/overview/personal) を開く。個人モードは、作った本人のアカウントだけが使える設定で、審査は要らない（[Google のヘルプ](https://support.google.com/cloud/answer/15549945)）。既存の「外部」のプロジェクトからは変えられないので、新しく作る
 2. プロジェクトと OAuth クライアントを一度に作る。クライアントの種類は「ウェブ アプリケーション」にし、承認済みのリダイレクト URI に `http://localhost:3000/api/google/callback` を登録する
 3. 作ったプロジェクトで、Google Calendar API を有効にする
@@ -41,7 +43,7 @@
 
 ## 公開版の DB
 
-公開版の DB は Turso に置く（[ADR-029](adr/029-publish-on-vercel.md)、下書き）。表は、`prisma/migrations/` の SQL を `npm run migrate-cloud` で流して作る。`npx prisma migrate deploy` は `libsql://` の URL を受け付けないので、使えない。
+公開版の DB は Turso に置く（[ADR-029](adr/029-publish-on-vercel.md)）。表は、`prisma/migrations/` の SQL を `npm run migrate-cloud` で流して作る。`npx prisma migrate deploy` は `libsql://` の URL を受け付けないので、使えない。
 
 1. リポジトリの直下に `.env.turso` を作り、次の2つを書く。`.gitignore` で Git に入らない。鍵が入るので、共有しない
    - `DATABASE_URL`：Turso の DB の URL。`libsql://` で始まるもの
@@ -73,7 +75,7 @@
 
 ## 公開版のログイン
 
-公開版は、作者の Google アカウント1つだけで開ける（[ADR-029](adr/029-publish-on-vercel.md)、下書き）。設定は環境変数で行う。自分の PC では、`AUTH_` の2つを書かなければ、ログインなしで動く。
+公開版は、作者の Google アカウント1つだけで開ける（[ADR-029](adr/029-publish-on-vercel.md)）。設定は環境変数で行う。自分の PC では、`AUTH_` の2つを書かなければ、ログインなしで動く。
 
 1. `AUTH_SECRET`（cookie の署名の鍵。32文字以上）を作り、公開版の環境変数に入れる
 
@@ -90,14 +92,14 @@
 
 ## バックアップ
 
-DB（`dev.db`）、添付のフォルダ（`uploads/`）、作業メモ（`docs/dev-log/`。あるときだけ）を、別の場所へ複製する（ADR-012）。週1回、手動で行う。
+DB（`dev.db`）、添付のフォルダ（`uploads/`）、作業メモ（`docs/dev-log/`。あるときだけ）を、別の場所へ複製する（ADR-012）。週1回、手動で行う。複製するのは手元の分だけで、公開版は次の「公開版のバックアップ」で複製する。
 
 1. `.env` に `BACKUP_DIR` を書く。複製先の親フォルダで、リポジトリの外の場所にする（例は `.env.example`）
 2. リポジトリの直下で実行する
 
        npm run backup
 
-DB は SQLite の `VACUUM INTO`（今の中身を、別のファイルに書き出す命令）で複製するので、開発サーバーを動かしたままでよい。複製できるのはローカルのファイルの DB だけなので、公開版は次の「公開版のバックアップ」の手順で複製する。
+DB は SQLite の `VACUUM INTO`（今の中身を、別のファイルに書き出す命令）で複製するので、開発サーバーを動かしたままでよい。複製できるのは、ローカルのファイルの DB だけ。
 
 `<BACKUP_DIR>/<日本時間の YYYYMMDD-HHmm>/` に、`dev.db`・`uploads/`・`dev-log/` が複製される。古いバックアップは消さないので、手で消す。
 
@@ -107,7 +109,7 @@ Google カレンダー連携を使うときは、`dev.db` の複製に連携の�
 
 ## 公開版のバックアップ
 
-公開版の DB（Turso）と添付（Vercel Blob）を、PC に複製する（[ADR-029](adr/029-publish-on-vercel.md)、下書き）。公開版からは読むだけで、書かない。
+公開版の DB（Turso）と添付（Vercel Blob）を、PC に複製する（[ADR-029](adr/029-publish-on-vercel.md)）。公開版からは読むだけで、書かない。
 
 1. `.env` に `BACKUP_DIR` を書く（上の「バックアップ」と同じ）
 2. リポジトリの直下の `.env.turso` に、次の3つを書く。`.gitignore` で Git に入らない。鍵が入るので、共有しない
@@ -132,7 +134,7 @@ Google カレンダー連携を使うときは、`dev.db` の複製に連携の�
 - Google カレンダーとは、つながっていない状態になる。公開版として使うものだけを、設定の「Google カレンダー」タブから連携し直す。手元で見るだけのときは、連携しない（古い予定で、カレンダーを書き換えてしまうため）
 - 公開版の Turso や Vercel Blob へ書き戻すコマンドは、まだない
 
-週1回、Windows のタスク スケジューラから `scripts/backup-cloud.bat` を起動する。出力は `logs/backup-cloud.log` に日時つきで追記される。登録の手順：
+週1回、Windows のタスク スケジューラから `scripts/backup-cloud.bat` を起動する（作者の PC では、日曜の20時に登録した）。出力は `logs/backup-cloud.log` に日時つきで追記される。登録の手順：
 
 1. タスク スケジューラで「基本タスクの作成」を選ぶ
 2. トリガーは「毎週」にする（曜日と時刻は、PC を使っている時間にする）

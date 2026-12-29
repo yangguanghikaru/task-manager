@@ -1,6 +1,6 @@
 # Task Manager（個人用タスク管理アプリ）
 
-Notion のタスク管理を置き換える、個人開発のアプリ。1名利用。今はローカル専用・認証なし。クラウドに公開する準備中（ADR-029、下書き）。
+Notion のタスク管理を置き換える、個人開発のアプリ。1名利用。Vercel に公開していて、作者だけがログインできる（ADR-029）。手元（ローカル）は開発用で、ログインなしで動く。
 作者は Salesforce の実務経験があり、Web開発は学習中。課題の整理から要件定義・設計・実装まで、筋道を説明できるものにすることが目的。
 
 ## 正とする文書
@@ -12,7 +12,7 @@ Notion のタスク管理を置き換える、個人開発のアプリ。1名利
 
 ## 技術
 
-Next.js 16（App Router）+ TypeScript / Route Handler / SQLite / Prisma **7系** / Tailwind CSS / Vitest / ESLint + Prettier / パッケージ管理は npm。
+Next.js 16（App Router）+ TypeScript / Route Handler / SQLite（公開版は Turso）/ Prisma **7系** / Tailwind CSS / Vitest / ESLint + Prettier / パッケージ管理は npm。
 
 - Prisma は 7 系に固定（ADR-013）。8 系へ上げない。設定ファイルは `prisma7.config.ts`。
 - Prisma Client は `src/lib/prisma.ts` の共有インスタンスを使う。型は `@/generated/prisma/client` から読み込む。
@@ -27,6 +27,8 @@ Next.js 16（App Router）+ TypeScript / Route Handler / SQLite / Prisma **7系*
 ## 守ること
 
 - 実在の顧客名・人名・業務データを、コードにも文書にも入れない（ADR-005）。サンプルは、一目で架空と分かる名前にする。
+- 本物のデータは公開版だけにある。手元の DB は開発用で、手元では Google と連携しない（ADR-029）。
+- スキーマを変えたら、push の前に `npm run migrate-cloud` を流す（Vercel の build では、マイグレーションを流さない）。
 - `.env`、`*.db`、`src/generated/` はコミットしない。
 - **コミットは、作者が「コミットして」と指示したときだけ行う。push は作者が行う。**
 - 日付だけの項目は、`"YYYY-MM-DD"` の文字列で持つ（ADR-015）。「今日」の日付は、日本時間で生成する関数を1か所に作って使う。
