@@ -64,6 +64,13 @@
 
 ローカルの `.env` には、この2つを書かない。`npm run backup` が複製するのは `uploads/` だけなので、Vercel Blob の添付は `npm run backup-cloud` で複製する（「公開版のバックアップ」を参照）。
 
+## 公開版のデプロイ
+
+- `main` に push すると、Vercel が build して公開する。ほかのブランチは公開しない（`vercel.json` の `git.deploymentEnabled`）
+- build の前に `prisma generate` を動かす（`src/generated` を Git に入れていないため）。関数は東京（`hnd1`）で動かす
+- build のときにも `DATABASE_URL` と `DATABASE_AUTH_TOKEN` が要る（API を読み込むときに、設定があるかを確かめるため。build は DB につながない）
+- スキーマを変えたときは、push の前に `npm run migrate-cloud` を流す。Vercel の build では、マイグレーションを流さない
+
 ## 公開版のログイン
 
 公開版は、作者の Google アカウント1つだけで開ける（[ADR-029](adr/029-publish-on-vercel.md)、下書き）。設定は環境変数で行う。自分の PC では、`AUTH_` の2つを書かなければ、ログインなしで動く。
