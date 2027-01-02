@@ -21,6 +21,7 @@ import type {
 } from "@/lib/master-validation";
 import PersonForm from "./PersonForm";
 import GoogleTab from "./GoogleTab";
+import MmdTab from "./MmdTab";
 import { googleCallbackMessage } from "./google-tab";
 import ProjectForm from "./ProjectForm";
 import ProjectStatusButton from "./ProjectStatusButton";
@@ -110,12 +111,13 @@ export default function SettingsView() {
   }
 
   // どのタブかは useState に写さず、描画のたびに URL から求める（ADR-019）。
-  // people・tags・holidays・google 以外の値は、エラーにせず「プロジェクト」にする
+  // people・tags・holidays・google・mmd 以外の値は、エラーにせず「プロジェクト」にする
   const tab = searchParams.get("tab");
   const isPeople = tab === "people";
   const isTags = tab === "tags";
   const isHolidays = tab === "holidays";
   const isGoogle = tab === "google";
+  const isMmd = tab === "mmd";
   // Google との連携から戻ってきたときの文（/settings?tab=google&google=…。ADR-028）
   const callbackMessage = googleCallbackMessage(searchParams.get("google"));
 
@@ -133,7 +135,7 @@ export default function SettingsView() {
         <TabLink
           href="/settings"
           label="プロジェクト"
-          selected={!isPeople && !isTags && !isHolidays && !isGoogle}
+          selected={!isPeople && !isTags && !isHolidays && !isGoogle && !isMmd}
         />
         <TabLink href="/settings?tab=people" label="人" selected={isPeople} />
         <TabLink href="/settings?tab=tags" label="技術タグ" selected={isTags} />
@@ -147,9 +149,12 @@ export default function SettingsView() {
           label="Google カレンダー"
           selected={isGoogle}
         />
+        <TabLink href="/settings?tab=mmd" label="MMD" selected={isMmd} />
       </nav>
 
-      {isGoogle ? (
+      {isMmd ? (
+        <MmdTab />
+      ) : isGoogle ? (
         <GoogleTab />
       ) : isHolidays ? (
         <HolidayStatus data={result.holidays} />

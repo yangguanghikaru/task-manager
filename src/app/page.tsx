@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
+import MmdDancer from "@/components/mmd/MmdDancer";
 import { previousBusinessDayIfHoliday } from "@/lib/business-day";
 import { formatDateJa, formatMonthDayJa, getTodayInTokyo } from "@/lib/date";
 import {
@@ -159,7 +160,18 @@ async function loadGoogleAlert(): Promise<string | null> {
   }
 }
 
+// MmdDancer（背景の MMD）は、読み込み中・エラー・タスクの表示のどれに替わっても同じ場所に残るように、中身の外に置く。
+// 中身のそれぞれの return に置くと、表示が替わるときに作り直され、モデルを2回読み込む
 export default function TodayPage() {
+  return (
+    <>
+      <MmdDancer />
+      <TodayContent />
+    </>
+  );
+}
+
+function TodayContent() {
   const [result, setResult] = useState<LoadResult | null>(null);
   // Google カレンダーの読み込みは、タスクの読み込みと別に持つ（Google が遅くても、タスクの表示を待たせない）
   const [calendar, setCalendar] = useState<CalendarState>({ kind: "loading" });
