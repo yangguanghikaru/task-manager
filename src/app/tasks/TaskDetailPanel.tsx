@@ -22,14 +22,14 @@ export default function TaskDetailPanel({
   }
 
   return (
-    <section className="mb-6 rounded border p-3">
+    <section className="mb-6 border p-3">
       <h2 className="mb-2 font-bold">{task.title}</h2>
       <dl className="text-sm">
         <Item label="プロジェクト">{task.project.name}</Item>
         <Item label="担当者">
           {task.assignee.name}
           {!task.assignee.isMe && (
-            <span className="ml-2 text-orange-600">依頼中</span>
+            <span className="ml-2 text-accent">依頼中</span>
           )}
         </Item>
         <Item label="依頼者">{task.requester?.name ?? "—"}</Item>
@@ -68,7 +68,7 @@ export default function TaskDetailPanel({
       {/* S3 へ移る（同じタブ）。「戻る」で、URL に持たせた S2 の絞り込みと選択に戻れる（ADR-019） */}
       <Link
         href={`/tasks/${task.id}`}
-        className="mt-2 inline-block text-sm text-blue-600 underline"
+        className="mt-2 inline-block text-sm text-accent underline"
       >
         詳細を開く
       </Link>
@@ -79,7 +79,7 @@ export default function TaskDetailPanel({
 function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex gap-2 border-t py-1">
-      <dt className="w-20 shrink-0">{label}</dt>
+      <dt className="w-20 shrink-0 text-muted">{label}</dt>
       <dd>{children}</dd>
     </div>
   );

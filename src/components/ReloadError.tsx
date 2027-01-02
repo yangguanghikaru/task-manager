@@ -8,5 +8,5 @@ export const RELOAD_ERROR =
  */
 export default function ReloadError({ message }: { message: string | null }) {
   if (message === null) return null;
-  return <p className="mb-4 text-red-500">{message}</p>;
+  return <p className="mb-4 text-danger">{message}</p>;
 }

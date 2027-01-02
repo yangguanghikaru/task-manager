@@ -104,7 +104,7 @@ export default function RecordItem({
   }
 
   return (
-    <li className="mb-4 rounded border p-3">
+    <li className="mb-4 border p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <RecordDateTime
           createdAt={record.createdAt}
@@ -123,7 +123,7 @@ export default function RecordItem({
             <button
               type="button"
               onClick={startEdit}
-              className="text-sm text-blue-600"
+              className="text-sm text-accent"
             >
               編集
             </button>
@@ -156,7 +156,7 @@ export default function RecordItem({
               type="button"
               onClick={handleSave}
               disabled={saving || isRecordBodyBlank(draft, kind)}
-              className="rounded bg-blue-600 px-4 py-1 text-white disabled:opacity-50"
+              className="bg-foreground px-4 py-1 text-background disabled:opacity-50"
             >
               {saving ? "保存中…" : "保存"}
             </button>
@@ -165,12 +165,12 @@ export default function RecordItem({
               type="button"
               onClick={() => setDraft(null)}
               disabled={saving}
-              className="rounded border px-4 py-1 disabled:opacity-50"
+              className="border px-4 py-1 disabled:opacity-50"
             >
               キャンセル
             </button>
           </div>
-          {saveError && <p className="mt-2 text-red-500">{saveError}</p>}
+          {saveError && <p className="mt-2 text-danger">{saveError}</p>}
         </div>
       )}
 
@@ -185,9 +185,9 @@ export default function RecordItem({
       {/* 添付の追加と削除のエラー文（新しいほうだけ出す）。
           追加の API のエラー文は、ファイルごとに1行なので、改行をそのまま出す */}
       {attachError && (
-        <p className="mt-2 whitespace-pre-line text-red-500">{attachError}</p>
+        <p className="mt-2 whitespace-pre-line text-danger">{attachError}</p>
       )}
-      {deleteError && <p className="mt-2 text-red-500">{deleteError}</p>}
+      {deleteError && <p className="mt-2 text-danger">{deleteError}</p>}
     </li>
   );
 }

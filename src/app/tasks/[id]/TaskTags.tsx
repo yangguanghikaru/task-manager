@@ -72,13 +72,13 @@ export default function TaskTags({
 
       {/* 付いているタグ */}
       {tags.length === 0 ? (
-        <p className="mb-2 text-gray-500">なし</p>
+        <p className="mb-2 text-muted">なし</p>
       ) : (
         <ul className="mb-2 flex flex-wrap gap-2">
           {tags.map((tag) => (
             <li
               key={tag.id}
-              className="flex items-center gap-1 rounded border px-2 py-0.5"
+              className="flex items-center gap-1 border px-2 py-0.5"
             >
               {tag.name}
               <button
@@ -86,7 +86,7 @@ export default function TaskTags({
                 aria-label={`${tag.name}を外す`}
                 onClick={() => send("DELETE", tag.id)}
                 disabled={submitting}
-                className="text-gray-500 hover:text-black disabled:opacity-50"
+                className="text-muted hover:text-foreground disabled:opacity-50"
               >
                 ×
               </button>
@@ -98,14 +98,14 @@ export default function TaskTags({
       {/* 候補（なければこの行を出さない） */}
       {suggestions.length > 0 && (
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <span className="text-gray-500">候補：</span>
+          <span className="text-muted">候補：</span>
           {suggestions.map(({ tag, matched }) => (
             <button
               key={tag.id}
               type="button"
               onClick={() => send("POST", tag.id)}
               disabled={submitting}
-              className="rounded border border-dashed px-2 py-0.5 text-blue-600 hover:bg-gray-50 disabled:opacity-50"
+              className="border border-dashed px-2 py-0.5 text-accent hover:bg-field disabled:opacity-50"
             >
               ＋ {tag.name}
               {matched !== tag.name && `（${matched}）`}
@@ -119,7 +119,7 @@ export default function TaskTags({
         <div className="flex items-center gap-2">
           <select
             aria-label="追加するタグ"
-            className="min-w-0 rounded border bg-white px-2 py-1 text-black"
+            className="min-w-0 border bg-field px-2 py-1 text-foreground"
             value={selected.id}
             onChange={(e) => setSelectedId(Number(e.target.value))}
             disabled={submitting}
@@ -134,14 +134,14 @@ export default function TaskTags({
             type="button"
             onClick={() => send("POST", selected.id)}
             disabled={submitting}
-            className="shrink-0 rounded border px-4 py-1 disabled:opacity-50"
+            className="shrink-0 border px-4 py-1 disabled:opacity-50"
           >
             追加
           </button>
         </div>
       )}
 
-      {error && <p className="mt-2 text-red-500">{error}</p>}
+      {error && <p className="mt-2 text-danger">{error}</p>}
     </section>
   );
 }

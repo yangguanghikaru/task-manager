@@ -88,7 +88,7 @@ export default function TaskDetailView() {
   }
   const { result } = loaded;
   if (!result.ok) {
-    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-danger">{result.error}</p>;
   }
 
   const { task, records, allTags, today } = result;
@@ -239,7 +239,7 @@ export default function TaskDetailView() {
             <button
               type="button"
               onClick={() => setEditingId(task.id)}
-              className="rounded border px-4 py-1"
+              className="border px-4 py-1"
             >
               編集
             </button>
@@ -283,7 +283,7 @@ export default function TaskDetailView() {
             {task.fixes.map((fix) => (
               <li key={fix.id} className="flex gap-2 border-t py-1">
                 <TaskLink task={fix} />
-                <span className="shrink-0 text-gray-500">
+                <span className="shrink-0 text-muted">
                   {TASK_STATUS_LABELS[fix.status]}
                 </span>
               </li>

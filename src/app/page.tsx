@@ -175,7 +175,7 @@ export default function TodayPage() {
     return <p className="p-4 md:p-8">読み込み中…</p>;
   }
   if (!result.ok) {
-    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-danger">{result.error}</p>;
   }
 
   const buckets: TodayBuckets<TodayTask> = classifyTodayTasks(
@@ -193,14 +193,16 @@ export default function TodayPage() {
   return (
     <main className="p-4 md:p-8 wrap-break-word md:wrap-normal">
       <h1 className="mb-1 text-2xl font-bold">今日</h1>
-      <p className="mb-6 text-sm">{formatDateJa(result.today, result.today)}</p>
+      <p className="mb-6 text-sm text-muted">
+        {formatDateJa(result.today, result.today)}
+      </p>
       {result.holidaysFailed && (
-        <p className="mb-4 text-red-500">
+        <p className="mb-4 text-danger">
           祝日を読み込めませんでした（土日だけで振り分けています）
         </p>
       )}
       {googleAlert !== null && (
-        <p className="mb-4 text-red-500">
+        <p className="mb-4 text-danger">
           {googleAlert}
           <Link href="/settings?tab=google" className="ml-2 underline">
             設定を開く
@@ -215,6 +217,7 @@ export default function TodayPage() {
           {/* 日付の表示には、振り分けと同じ「今日」（result.today）を使う */}
           <Box
             title="期限切れ"
+            warning
             tasks={buckets.overdue}
             today={result.today}
             holidays={result.holidays}
@@ -263,16 +266,20 @@ function Box({
   today,
   holidays = new Set(),
   showDueDate = false,
+  warning = false,
 }: {
   title: string;
   tasks: TodayTask[];
   today: string;
   holidays?: ReadonlySet<string>;
   showDueDate?: boolean;
+  warning?: boolean; // タスクがあるとき、見出しを警告の色にする（期限切れ）
 }) {
   return (
-    <div className="mb-4 rounded border p-3">
-      <h3 className="mb-2 font-bold">
+    <div className="mb-4 border p-3">
+      <h3
+        className={`mb-2 font-bold ${warning && tasks.length > 0 ? "text-danger" : ""}`}
+      >
         {title}（{tasks.length}）
       </h3>
       {tasks.length === 0 ? (
@@ -283,7 +290,7 @@ function Box({
             <li key={task.id} className="border-t py-1 text-sm">
               <Link
                 href={`/tasks/${task.id}`}
-                className="font-medium text-blue-600 underline"
+                className="font-medium text-accent underline"
               >
                 {task.title}
               </Link>
@@ -335,7 +342,7 @@ function ConfirmBox({
   today: string;
 }) {
   return (
-    <div className="mb-4 rounded border p-3">
+    <div className="mb-4 border p-3">
       <h3 className="mb-2 font-bold">
         {title}（{tasks.length}）
       </h3>
@@ -351,7 +358,7 @@ function ConfirmBox({
                 <div>
                   <Link
                     href={`/tasks/${task.id}`}
-                    className="font-medium text-blue-600 underline"
+                    className="font-medium text-accent underline"
                   >
                     {task.title}
                   </Link>
@@ -387,7 +394,7 @@ function MeetingBox({
   today: string;
 }) {
   return (
-    <div className="mb-4 rounded border p-3">
+    <div className="mb-4 border p-3">
       <h3 className="mb-2 font-bold">ミーティング（{projects.length}）</h3>
       {projects.length === 0 ? (
         <p className="text-sm">なし</p>
@@ -397,7 +404,7 @@ function MeetingBox({
             <li key={project.id} className="border-t py-1 text-sm">
               <Link
                 href={`/projects/${project.id}`}
-                className="font-medium text-blue-600 underline"
+                className="font-medium text-accent underline"
               >
                 {project.name}
               </Link>
@@ -426,12 +433,12 @@ function CalendarBox({
   if (state.kind === "hidden") return null;
 
   return (
-    <div className="mb-4 rounded border p-3">
+    <div className="mb-4 border p-3">
       <h3 className="mb-2 font-bold">予定（Google カレンダー）</h3>
       {state.kind === "loading" ? (
         <p className="text-sm">読み込み中…</p>
       ) : state.kind === "error" ? (
-        <p className="text-sm text-red-500">{state.error}</p>
+        <p className="text-sm text-danger">{state.error}</p>
       ) : state.events.length === 0 ? (
         <p className="text-sm">なし</p>
       ) : (
@@ -453,7 +460,7 @@ function CalendarBox({
                       href={item.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-blue-600 underline"
+                      className="text-accent underline"
                     >
                       {item.title}
                     </a>

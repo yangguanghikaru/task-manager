@@ -167,7 +167,7 @@ export default function TaskForm({
     onCreated(result.data);
   }
 
-  const inputClass = "rounded border bg-white px-2 py-1 text-black";
+  const inputClass = "border bg-field px-2 py-1 text-foreground";
 
   return (
     <div className="mb-6">
@@ -192,7 +192,7 @@ export default function TaskForm({
           ))}
         </select>
 
-        <label className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1 text-muted">
           種類
           <select
             className={inputClass}
@@ -208,7 +208,7 @@ export default function TaskForm({
         </label>
 
         {kind === "FIX" && (
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 text-muted">
             修正元
             <select
               className={inputClass}
@@ -225,7 +225,7 @@ export default function TaskForm({
           </label>
         )}
 
-        <label className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1 text-muted">
           担当者
           <select
             className={inputClass}
@@ -244,7 +244,7 @@ export default function TaskForm({
         </label>
 
         {/* 依頼者に自分は選べない（S2 の依頼者の絞り込みと同じ） */}
-        <label className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1 text-muted">
           依頼者
           <select
             className={inputClass}
@@ -262,7 +262,7 @@ export default function TaskForm({
           </select>
         </label>
 
-        <label className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1 text-muted">
           期日
           <input
             className={inputClass}
@@ -274,7 +274,7 @@ export default function TaskForm({
         </label>
 
         {isOtherPerson(assigneeId) && (
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 text-muted">
             <span>
               確認日
               <span className="ml-2 text-xs">
@@ -294,21 +294,17 @@ export default function TaskForm({
         <button
           type="submit"
           disabled={submitting}
-          className="rounded bg-blue-600 px-4 py-1 text-white disabled:opacity-50"
+          className="bg-foreground px-4 py-1 text-background disabled:opacity-50"
         >
           {submitting ? "登録中…" : "登録"}
         </button>
 
-        <button
-          type="button"
-          className="rounded border px-4 py-1"
-          onClick={onCancel}
-        >
+        <button type="button" className="border px-4 py-1" onClick={onCancel}>
           キャンセル
         </button>
       </form>
 
-      {error && <p className="mt-2 text-red-500">{error}</p>}
+      {error && <p className="mt-2 text-danger">{error}</p>}
     </div>
   );
 }

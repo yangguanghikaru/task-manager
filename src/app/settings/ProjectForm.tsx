@@ -38,12 +38,12 @@ export default function ProjectForm({ onAdded }: { onAdded: () => void }) {
     onAdded();
   }
 
-  const inputClass = "rounded border bg-white px-2 py-1 text-black";
+  const inputClass = "border bg-field px-2 py-1 text-foreground";
 
   return (
     <div className="mt-6">
       <form onSubmit={handleSubmit} className="flex items-end gap-3">
-        <label className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1 text-muted">
           名前
           <input
             className={inputClass}
@@ -52,7 +52,7 @@ export default function ProjectForm({ onAdded }: { onAdded: () => void }) {
           />
         </label>
 
-        <label className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1 text-muted">
           区分
           <select
             className={inputClass}
@@ -71,7 +71,7 @@ export default function ProjectForm({ onAdded }: { onAdded: () => void }) {
 
         {category === "WORK" && (
           <>
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 text-muted">
               フェーズ
               <select
                 className={inputClass}
@@ -86,7 +86,7 @@ export default function ProjectForm({ onAdded }: { onAdded: () => void }) {
               </select>
             </label>
 
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 text-muted">
               PL 名
               <input
                 className={inputClass}
@@ -100,13 +100,13 @@ export default function ProjectForm({ onAdded }: { onAdded: () => void }) {
         <button
           type="submit"
           disabled={submitting}
-          className="rounded bg-blue-600 px-4 py-1 text-white disabled:opacity-50"
+          className="bg-foreground px-4 py-1 text-background disabled:opacity-50"
         >
           {submitting ? "追加中…" : "追加"}
         </button>
       </form>
 
-      {error && <p className="mt-2 text-red-500">{error}</p>}
+      {error && <p className="mt-2 text-danger">{error}</p>}
     </div>
   );
 }

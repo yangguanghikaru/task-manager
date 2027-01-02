@@ -57,7 +57,7 @@ export default function LatestRecord({
     return <p className="text-sm">読み込み中…</p>;
   }
   if (state.status === "error") {
-    return <p className="text-sm text-gray-500">記録を読み込めませんでした</p>;
+    return <p className="text-sm text-muted">記録を読み込めませんでした</p>;
   }
   const { record } = state;
   if (record === null) {

@@ -41,7 +41,7 @@ export default function TaskItems({
       <Item label="担当者">
         {task.assignee.name}
         {!task.assignee.isMe && (
-          <span className="ml-2 text-orange-600">依頼中</span>
+          <span className="ml-2 text-accent">依頼中</span>
         )}
       </Item>
       <Item label="依頼者">{task.requester?.name ?? "—"}</Item>
@@ -61,7 +61,7 @@ export default function TaskItems({
 function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex gap-2 border-t py-1">
-      <dt className="w-24 shrink-0">{label}</dt>
+      <dt className="w-24 shrink-0 text-muted">{label}</dt>
       <dd className="min-w-0 break-all">{children}</dd>
     </div>
   );
@@ -77,7 +77,7 @@ function SourceUrl({ url }: { url: string | null }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-blue-600 underline"
+      className="text-accent underline"
     >
       {url}
     </a>

@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Kaisei_Opti, Zen_Kaku_Gothic_New } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// 書体（docs/screens.md の「共通」）。subsets は「先に読み込む（preload する）文字の範囲」の指定で、
+// この2つの書体の型には日本語がない（latin など3つだけ）。preload を切って subsets を省く。
+// 日本語の字形は細かいファイルに分かれていて、画面で使う文字の分だけをブラウザーが読み込む
+const kaiseiOpti = Kaisei_Opti({
+  variable: "--font-kaisei-opti",
+  weight: "700",
+  preload: false,
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const zenKakuGothicNew = Zen_Kaku_Gothic_New({
+  variable: "--font-zen-kaku-gothic-new",
+  weight: ["400", "700"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -23,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ja"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${kaiseiOpti.variable} ${zenKakuGothicNew.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <Header />

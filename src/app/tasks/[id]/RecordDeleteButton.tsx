@@ -53,7 +53,7 @@ export default function RecordDeleteButton({
       type="button"
       onClick={handleClick}
       disabled={deleting}
-      className="text-sm text-red-600 disabled:opacity-50"
+      className="text-sm text-danger disabled:opacity-50"
     >
       {deleting ? "削除中…" : "削除"}
     </button>

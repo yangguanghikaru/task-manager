@@ -79,7 +79,7 @@ export default function SearchView() {
     return (
       <main className="p-4 md:p-8">
         <h1 className="mb-2 text-2xl font-bold">検索結果</h1>
-        <p className="text-gray-500">検索語を入力してください</p>
+        <p className="text-muted">検索語を入力してください</p>
       </main>
     );
   }
@@ -88,7 +88,7 @@ export default function SearchView() {
   }
   const { result } = loaded;
   if (!result.ok) {
-    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-danger">{result.error}</p>;
   }
 
   // タグの絞り込みは画面の側で行う（S2 と同じ関数。取り直さない）。不正な値・ないタグは「すべて」
@@ -111,23 +111,23 @@ export default function SearchView() {
       <div className="mb-2 w-60">
         <TagFilterSelect value={tag} tags={result.tags} onChange={replaceTag} />
       </div>
-      <p className="mb-4 text-gray-500">
+      <p className="mb-4 text-muted">
         「{q}」の検索結果 {results.length} 件
       </p>
       {results.length === 0 ? (
-        <p className="text-gray-500">見つかりませんでした</p>
+        <p className="text-muted">見つかりませんでした</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {results.map((item) => (
             <li key={item.id}>
               <Link
                 href={`/tasks/${item.id}`}
-                className="block rounded border p-4 hover:bg-gray-50"
+                className="block border p-4 hover:bg-field"
               >
                 <p className="font-bold">
                   <Highlighted text={item.title} terms={terms} />
                 </p>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted">
                   {item.projectName}・{TASK_STATUS_LABELS[item.status]}
                   {item.tags.length > 0 &&
                     `・${item.tags.map((t) => t.name).join("、")}`}

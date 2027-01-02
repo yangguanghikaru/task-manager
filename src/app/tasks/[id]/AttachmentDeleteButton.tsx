@@ -55,7 +55,7 @@ export default function AttachmentDeleteButton({
       type="button"
       onClick={handleClick}
       disabled={deleting}
-      className="text-xs text-red-600 disabled:opacity-50"
+      className="text-xs text-danger disabled:opacity-50"
     >
       {deleting ? "削除中…" : "削除"}
     </button>

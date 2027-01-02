@@ -38,7 +38,7 @@ export default function RecordBodyEditor({
       </div>
 
       {preview ? (
-        <div className="min-h-60 overflow-x-auto rounded border p-3 md:overflow-visible">
+        <div className="min-h-60 overflow-x-auto border p-3 md:overflow-visible">
           {/* 一覧と同じく、書かなかった型の見出しは隠す（入力欄の中身と、送る本文は変えない） */}
           <Markdown>{hideEmptyTemplateSections(body, kind)}</Markdown>
         </div>
@@ -46,7 +46,7 @@ export default function RecordBodyEditor({
         <textarea
           aria-label="対応記録の本文"
           rows={10}
-          className="w-full rounded border bg-white px-2 py-1 font-mono text-black"
+          className="w-full border bg-field px-2 py-1 text-foreground"
           value={body}
           onChange={(e) => onBodyChange(e.target.value)}
         />
@@ -70,7 +70,7 @@ function ModeButton({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`rounded border px-3 py-1 text-sm ${selected ? "bg-blue-600 text-white" : ""}`}
+      className={`border px-3 py-1 text-sm ${selected ? "border-accent text-accent" : ""}`}
     >
       {label}
     </button>

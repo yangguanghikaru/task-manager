@@ -39,14 +39,10 @@ export default function RecordAttachments({
               <a href={url} target="_blank" rel="noopener noreferrer">
                 {/* 自分の API が返す画像なので、next/image の最適化（大きさの変換など）は使わない */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={url}
-                  alt={a.fileName}
-                  className="max-h-40 rounded border"
-                />
+                <img src={url} alt={a.fileName} className="max-h-40 border" />
               </a>
               <div className="mt-1 flex items-baseline gap-3">
-                <p className="text-xs break-all text-gray-500">{label}</p>
+                <p className="text-xs break-all text-muted">{label}</p>
                 {deleteButton}
               </div>
             </li>
@@ -58,7 +54,7 @@ export default function RecordAttachments({
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm break-all text-blue-600 underline"
+              className="text-sm break-all text-accent underline"
             >
               {label}
             </a>

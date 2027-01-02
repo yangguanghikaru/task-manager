@@ -32,12 +32,12 @@ export default function ProjectStatusButton({
       <button
         type="button"
         disabled={submitting}
-        className="rounded border px-2 py-1 disabled:opacity-50"
+        className="border px-2 py-1 disabled:opacity-50"
         onClick={handleClick}
       >
         {submitting ? "保存中…" : label}
       </button>
-      {error && <p className="mt-1 text-red-500">{error}</p>}
+      {error && <p className="mt-1 text-danger">{error}</p>}
     </>
   );
 }

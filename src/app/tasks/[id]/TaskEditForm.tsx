@@ -93,11 +93,11 @@ export default function TaskEditForm({
   if (options === null) {
     return (
       <div className="mb-8 max-w-2xl">
-        {error ? <p className="text-red-500">{error}</p> : <p>読み込み中…</p>}
+        {error ? <p className="text-danger">{error}</p> : <p>読み込み中…</p>}
         <button
           type="button"
           onClick={onCancel}
-          className="mt-2 rounded border px-4 py-1"
+          className="mt-2 border px-4 py-1"
         >
           キャンセル
         </button>
@@ -153,7 +153,7 @@ export default function TaskEditForm({
     onSaved(result.data);
   }
 
-  const inputClass = "rounded border bg-white px-2 py-1 text-black";
+  const inputClass = "border bg-field px-2 py-1 text-foreground";
 
   return (
     <form
@@ -313,7 +313,7 @@ export default function TaskEditForm({
         <button
           type="submit"
           disabled={!changed || submitting}
-          className="rounded bg-blue-600 px-4 py-1 text-white disabled:opacity-50"
+          className="bg-foreground px-4 py-1 text-background disabled:opacity-50"
         >
           {submitting ? "保存中…" : "保存"}
         </button>
@@ -322,13 +322,13 @@ export default function TaskEditForm({
           type="button"
           onClick={onCancel}
           disabled={submitting}
-          className="rounded border px-4 py-1 disabled:opacity-50"
+          className="border px-4 py-1 disabled:opacity-50"
         >
           キャンセル
         </button>
       </div>
 
-      {error && <p className="text-red-500">{error}</p>}
+      {error && <p className="text-danger">{error}</p>}
     </form>
   );
 }
@@ -337,7 +337,7 @@ export default function TaskEditForm({
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex items-center gap-2">
-      <span className="w-24 shrink-0">{label}</span>
+      <span className="w-24 shrink-0 text-muted">{label}</span>
       <span className="flex min-w-0 flex-1 flex-col">{children}</span>
     </label>
   );

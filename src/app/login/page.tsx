@@ -13,7 +13,7 @@ async function LoginErrorMessage({
   const { error } = await searchParams;
   const message =
     typeof error === "string" ? ERROR_MESSAGES.get(error) : undefined;
-  return message && <p className="mb-4 text-red-500">{message}</p>;
+  return message && <p className="mb-4 text-danger">{message}</p>;
 }
 
 // 公開版のログインの画面（ADR-029）。searchParams を読むところだけを <Suspense> で囲む（囲まないと build が失敗する）
@@ -27,7 +27,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       {/* next/link は、押す前にリンク先を読みに行くことがある。/api/auth/login が呼ばれないように、ふつうのリンクにする */}
       <a
         href="/api/auth/login"
-        className="block rounded bg-blue-600 px-4 py-3 text-center text-white md:inline-block"
+        className="block bg-foreground px-4 py-3 text-center text-background md:inline-block"
       >
         Google でログイン
       </a>

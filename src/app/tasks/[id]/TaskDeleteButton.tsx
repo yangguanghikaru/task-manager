@@ -63,11 +63,11 @@ export default function TaskDeleteButton({
         type="button"
         onClick={handleClick}
         disabled={deleting}
-        className="rounded border px-4 py-1 text-red-600 disabled:opacity-50"
+        className="border px-4 py-1 text-danger disabled:opacity-50"
       >
         {deleting ? "削除中…" : "削除"}
       </button>
-      {error && <span className="text-red-500">{error}</span>}
+      {error && <span className="text-danger">{error}</span>}
     </>
   );
 }

@@ -14,7 +14,7 @@ export default function RecordDateTime({
   today: string;
 }) {
   return (
-    <p className="text-sm text-gray-500">
+    <p className="text-sm text-muted">
       {formatDateTimeJa(createdAt, today)}
       {editedAt !== null && (
         <span className="ml-2">

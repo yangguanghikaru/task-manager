@@ -93,7 +93,7 @@ export default function SettingsView() {
     return <p className="p-4 md:p-8">読み込み中…</p>;
   }
   if (!result.ok) {
-    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-danger">{result.error}</p>;
   }
 
   // 追加やステータスの変更のあとに、一覧を取り直す。返事が来るまで result を変えないので、今の一覧は出たままになる。
@@ -175,9 +175,9 @@ export default function SettingsView() {
 
 // 連携から戻ってきたときの文の色（成功は緑、キャンセルは灰色、失敗は赤）
 const CALLBACK_TONE_CLASS = {
-  success: "text-green-600",
-  info: "text-gray-500",
-  error: "text-red-500",
+  success: "text-foreground",
+  info: "text-muted",
+  error: "text-danger",
 } as const;
 
 function TabLink({
@@ -192,7 +192,9 @@ function TabLink({
   return (
     <Link
       href={href}
-      className={selected ? "font-bold underline" : "hover:underline"}
+      className={
+        selected ? "font-bold text-accent underline" : "hover:underline"
+      }
       aria-current={selected ? "page" : undefined}
     >
       {label}
@@ -211,12 +213,12 @@ function ProjectTable({
     <table className="w-full text-left">
       <thead>
         <tr className="border-b">
-          <th className="py-2">名前</th>
-          <th className="py-2">区分</th>
-          <th className="py-2">フェーズ</th>
-          <th className="py-2">PL 名</th>
-          <th className="py-2">ステータス</th>
-          <th className="py-2">操作</th>
+          <th className="py-2 text-muted">名前</th>
+          <th className="py-2 text-muted">区分</th>
+          <th className="py-2 text-muted">フェーズ</th>
+          <th className="py-2 text-muted">PL 名</th>
+          <th className="py-2 text-muted">ステータス</th>
+          <th className="py-2 text-muted">操作</th>
         </tr>
       </thead>
       <tbody>
@@ -226,7 +228,7 @@ function ProjectTable({
               {/* 名前から S7（プロジェクトの画面）へ移れる */}
               <Link
                 href={`/projects/${p.id}`}
-                className="text-blue-600 underline"
+                className="text-accent underline"
               >
                 {p.name}
               </Link>
@@ -266,9 +268,9 @@ function TagTable({
     <table className="w-full text-left">
       <thead>
         <tr className="border-b">
-          <th className="py-2">名前</th>
-          <th className="py-2">キーワード</th>
-          <th className="py-2">操作</th>
+          <th className="py-2 text-muted">名前</th>
+          <th className="py-2 text-muted">キーワード</th>
+          <th className="py-2 text-muted">操作</th>
         </tr>
       </thead>
       <tbody>
@@ -290,17 +292,17 @@ function HolidayStatus({ data }: { data: HolidaysData }) {
   return (
     <div className="text-sm">
       {holidays.length === 0 || lastImportedAt === null ? (
-        <p className="mb-2 text-red-500">
+        <p className="mb-2 text-danger">
           まだ取り込まれていません。npm run import-holidays を実行してください
         </p>
       ) : (
         <>
           <dl className="mb-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            <dt>最後に取り込んだ日時</dt>
+            <dt className="text-muted">最後に取り込んだ日時</dt>
             <dd>{formatDateTimeJa(lastImportedAt, today)}</dd>
-            <dt>件数</dt>
+            <dt className="text-muted">件数</dt>
             <dd>{holidays.length} 件</dd>
-            <dt>期間</dt>
+            <dt className="text-muted">期間</dt>
             {/* API が日付の昇順で返すので、最初と最後が期間になる */}
             <dd>
               {formatDateJa(holidays[0].date, today)}〜
@@ -312,7 +314,7 @@ function HolidayStatus({ data }: { data: HolidaysData }) {
             now,
             HOLIDAY_IMPORT_STALE_DAYS,
           ) && (
-            <p className="mb-2 text-red-500">
+            <p className="mb-2 text-danger">
               {`最後の取り込みから${HOLIDAY_IMPORT_STALE_DAYS}日以上たっています。タスク スケジューラの実行結果と logs/import-holidays.log を確かめてください`}
             </p>
           )}
@@ -333,8 +335,8 @@ function PersonTable({ people }: { people: PersonRow[] }) {
     <table className="w-full text-left">
       <thead>
         <tr className="border-b">
-          <th className="py-2">名前</th>
-          <th className="py-2">自分</th>
+          <th className="py-2 text-muted">名前</th>
+          <th className="py-2 text-muted">自分</th>
         </tr>
       </thead>
       <tbody>

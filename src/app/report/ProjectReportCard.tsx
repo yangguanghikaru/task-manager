@@ -92,17 +92,17 @@ export default function ProjectReportCard({
   }
 
   return (
-    <section className="rounded border p-4">
+    <section className="border p-4">
       {/* 見出しから S7（プロジェクトの画面）へ移れる */}
       <h2 className="text-lg font-bold">
         <Link
           href={`/projects/${project.id}`}
-          className="text-blue-600 underline"
+          className="text-accent underline"
         >
           {project.name}
         </Link>
       </h2>
-      <p className="mb-3 text-sm text-gray-500">
+      <p className="mb-3 text-sm text-muted">
         {project.lastReportedAt === null
           ? "まだ報告していません（今日の0時から）"
           : `前回の報告：${formatDateTimeJa(project.lastReportedAt, today)}`}
@@ -110,11 +110,11 @@ export default function ProjectReportCard({
 
       {project.tasks.length === 0 ? (
         <div className="flex items-center gap-4">
-          <p className="text-gray-500">報告することはありません</p>
+          <p className="text-muted">報告することはありません</p>
           {/* S2 の新規登録を、このプロジェクトを選んだ状態で開く */}
           <Link
             href={`/tasks?project=${project.id}&new=1`}
-            className="text-blue-600 hover:underline"
+            className="text-accent hover:underline"
           >
             タスクを追加
           </Link>
@@ -122,14 +122,14 @@ export default function ProjectReportCard({
       ) : (
         <>
           {/* 報告文のプレビュー。編集はできない（改行と字下げはそのまま出す。長い URL は途中でも折り返す） */}
-          <pre className="mb-3 rounded bg-gray-50 p-3 font-sans text-sm wrap-anywhere whitespace-pre-wrap text-black">
+          <pre className="mb-3 bg-field p-3 font-sans text-sm wrap-anywhere whitespace-pre-wrap text-foreground">
             {report}
           </pre>
           <button
             type="button"
             onClick={handleCopy}
             disabled={submitting}
-            className="rounded bg-blue-600 px-4 py-1 text-white disabled:opacity-50"
+            className="bg-foreground px-4 py-1 text-background disabled:opacity-50"
           >
             {submitting ? "コピー中…" : "報告文をコピー"}
           </button>
@@ -138,7 +138,7 @@ export default function ProjectReportCard({
 
       {message !== null && (
         <p
-          className={`mt-2 text-sm ${message.kind === "error" ? "text-red-500" : "text-green-700"}`}
+          className={`mt-2 text-sm ${message.kind === "error" ? "text-danger" : "text-foreground"}`}
         >
           {message.text}
         </p>

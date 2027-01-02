@@ -18,10 +18,10 @@ export default function TagFilterSelect({
   onChange: (value: string | null) => void; // null は「すべて」（URL から外す）
 }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1 text-sm">
+    <label className="flex min-w-0 flex-col gap-1 text-sm text-muted">
       技術タグ
       <select
-        className="rounded border bg-white px-2 py-1 text-base text-black md:text-sm"
+        className="border bg-field px-2 py-1 text-base text-foreground md:text-sm"
         value={value === "NONE" ? "none" : String(value ?? "")}
         onChange={(e) => onChange(e.target.value || null)}
       >

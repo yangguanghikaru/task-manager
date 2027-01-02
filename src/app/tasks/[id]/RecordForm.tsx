@@ -98,12 +98,12 @@ export default function RecordForm({
       <button
         type="submit"
         disabled={blank || submitting}
-        className="mt-2 rounded bg-blue-600 px-4 py-1 text-white disabled:opacity-50"
+        className="mt-2 bg-foreground px-4 py-1 text-background disabled:opacity-50"
       >
         {submitting ? "保存中…" : "保存"}
       </button>
 
-      {error && <p className="mt-2 text-red-500">{error}</p>}
+      {error && <p className="mt-2 text-danger">{error}</p>}
     </form>
   );
 }

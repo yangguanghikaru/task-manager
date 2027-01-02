@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isActiveNav, NAV_LINKS } from "@/lib/nav";
 
-// ヘッダーのナビゲーション。今の画面のリンクを太字と下線で強調し、aria-current="page" を付ける。
+// ヘッダーのナビゲーション。今の画面のリンクを強調の色にし、aria-current="page" を付ける。
 // usePathname を使うので、Header で <Suspense> に囲む（fallback は強調なしの同じリンク）
 export default function NavLinks() {
   const pathname = usePathname();
@@ -16,7 +16,7 @@ export default function NavLinks() {
             key={href}
             href={href}
             aria-current="page"
-            className="font-bold underline"
+            className="text-accent"
           >
             {label}
           </Link>

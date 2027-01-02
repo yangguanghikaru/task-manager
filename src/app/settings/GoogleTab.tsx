@@ -103,7 +103,7 @@ export default function GoogleTab() {
   return (
     <div className="text-sm">
       {!result.ok ? (
-        <p className="mb-2 text-red-500">{result.error}</p>
+        <p className="mb-2 text-danger">{result.error}</p>
       ) : (
         <StatusPanel
           status={result.status}
@@ -114,7 +114,7 @@ export default function GoogleTab() {
         />
       )}
       {syncMessage && <p className="mb-2">{syncMessage}</p>}
-      {actionError && <p className="mb-2 text-red-500">{actionError}</p>}
+      {actionError && <p className="mb-2 text-danger">{actionError}</p>}
       {/* JSX で文を行に分けると、行の間に空白が入るので、文字列として1つに書く */}
       <p>
         {
@@ -130,7 +130,7 @@ function ConnectLink({ label }: { label: string }) {
   return (
     <a
       href="/api/google/connect"
-      className="inline-block rounded border px-2 py-1"
+      className="inline-block border border-frame px-2 py-1"
     >
       {label}
     </a>
@@ -165,7 +165,7 @@ function StatusPanel({
 
       {kind === "expired" && (
         <>
-          <p className="mb-2 text-red-500">
+          <p className="mb-2 text-danger">
             {`Google との連携が切れました（${fmt(status.invalidAt)}）。再連携してください`}
           </p>
           <ConnectLink label="再連携" />
@@ -179,7 +179,7 @@ function StatusPanel({
             <button
               type="button"
               disabled={busy}
-              className="rounded border px-2 py-1 disabled:opacity-50"
+              className="border px-2 py-1 disabled:opacity-50"
               onClick={onSync}
             >
               {busy ? "処理中…" : "今すぐ同期"}
@@ -187,7 +187,7 @@ function StatusPanel({
             <button
               type="button"
               disabled={busy}
-              className="rounded border px-2 py-1 disabled:opacity-50"
+              className="border px-2 py-1 disabled:opacity-50"
               onClick={onDisconnect}
             >
               連携を解除
@@ -203,7 +203,7 @@ function StatusPanel({
       </p>
       {/* 切れたときは、上の文と同じ内容なので重ねて出さない */}
       {status.lastSyncError !== null && kind !== "expired" && (
-        <p className="text-red-500">{status.lastSyncError}</p>
+        <p className="text-danger">{status.lastSyncError}</p>
       )}
     </div>
   );

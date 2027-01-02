@@ -51,7 +51,7 @@ export default function TaskStatusSelect({
     <>
       <select
         aria-label="ステータス"
-        className="rounded border bg-white px-2 py-1 text-black disabled:opacity-50"
+        className="border bg-field px-2 py-1 text-foreground disabled:opacity-50"
         value={saving ?? task.status}
         disabled={saving !== null}
         onChange={(e) => handleChange(e.target.value as TodayTaskStatus)}
@@ -63,7 +63,7 @@ export default function TaskStatusSelect({
         ))}
       </select>
       {saving !== null && <span className="ml-2">保存中…</span>}
-      {error !== null && <p className="mt-1 text-red-500">{error}</p>}
+      {error !== null && <p className="mt-1 text-danger">{error}</p>}
     </>
   );
 }

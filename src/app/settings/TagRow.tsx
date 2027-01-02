@@ -40,7 +40,7 @@ export default function TagRow({
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="text-blue-600 hover:underline"
+          className="text-accent hover:underline"
         >
           編集
         </button>
@@ -77,7 +77,7 @@ function TagEditRow({
         <td className="py-2 align-top">
           <input
             aria-label="名前"
-            className="rounded border bg-white px-2 py-1 text-black"
+            className="border bg-field px-2 py-1 text-foreground"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -85,7 +85,7 @@ function TagEditRow({
         <td className="py-2 align-top">
           <textarea
             aria-label="キーワード（1行に1つ）"
-            className="w-full rounded border bg-white px-2 py-1 text-black"
+            className="w-full border bg-field px-2 py-1 text-foreground"
             rows={4}
             value={keywords}
             onChange={(e) => setKeywords(e.target.value)}
@@ -97,7 +97,7 @@ function TagEditRow({
               type="button"
               onClick={handleSave}
               disabled={submitting}
-              className="rounded bg-blue-600 px-4 py-1 text-white disabled:opacity-50"
+              className="bg-foreground px-4 py-1 text-background disabled:opacity-50"
             >
               {submitting ? "保存中…" : "保存"}
             </button>
@@ -114,7 +114,7 @@ function TagEditRow({
       </tr>
       {error && (
         <tr className="border-b">
-          <td colSpan={3} className="pb-2 text-red-500">
+          <td colSpan={3} className="pb-2 text-danger">
             {error}
           </td>
         </tr>

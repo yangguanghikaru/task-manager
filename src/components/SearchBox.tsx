@@ -30,7 +30,7 @@ export default function SearchBox() {
         defaultValue={value}
         placeholder="検索"
         aria-label="検索"
-        className="w-full rounded border px-2 py-1 text-base md:w-auto md:text-sm"
+        className="w-full border bg-field px-2 py-1 text-base text-foreground md:w-48 md:text-sm"
       />
     </Form>
   );

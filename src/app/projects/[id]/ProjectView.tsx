@@ -106,7 +106,7 @@ export default function ProjectView() {
   }
   const { result } = loaded;
   if (!result.ok) {
-    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-danger">{result.error}</p>;
   }
 
   const { project, tasks, today } = result;
@@ -127,7 +127,7 @@ export default function ProjectView() {
     <main className="max-w-3xl p-4 md:p-8">
       <h1 className="mb-2 text-2xl font-bold">{project.name}</h1>
       {/* 個人のプロジェクトは、フェーズと PL 名を使わない（ADR-027） */}
-      <p className="mb-6 text-gray-500">
+      <p className="mb-6 text-muted">
         {project.category === "PERSONAL"
           ? `${PROJECT_CATEGORY_LABELS.PERSONAL}・`
           : `${PROJECT_PHASE_LABELS[project.phase]}・PL ${project.plName ?? "—"}・`}
@@ -161,7 +161,7 @@ export default function ProjectView() {
           <button
             type="button"
             onClick={() => setEditingId(project.id)}
-            className="rounded border px-4 py-1"
+            className="border px-4 py-1"
           >
             メモを編集
           </button>
@@ -171,7 +171,7 @@ export default function ProjectView() {
       <section>
         <h2 className="mb-2 text-lg font-bold">未完了のタスク</h2>
         {tasks.length === 0 ? (
-          <p className="mb-4 text-gray-500">未完了のタスクはありません</p>
+          <p className="mb-4 text-muted">未完了のタスクはありません</p>
         ) : (
           <ul className="mb-4">
             {/* 期日の古い順（期日なしは末尾。S2 の一覧と同じ並び） */}
@@ -179,11 +179,11 @@ export default function ProjectView() {
               <li key={task.id} className="flex gap-2 border-t py-1">
                 <Link
                   href={`/tasks/${task.id}`}
-                  className="min-w-0 break-all text-blue-600 underline"
+                  className="min-w-0 break-all text-accent underline"
                 >
                   {task.title}
                 </Link>
-                <span className="shrink-0 text-gray-500">
+                <span className="shrink-0 text-muted">
                   {TASK_STATUS_LABELS[task.status]}・
                   {task.dueDate === null
                     ? "期日なし"
@@ -197,7 +197,7 @@ export default function ProjectView() {
         {project.status === "IN_PROGRESS" && (
           <Link
             href={`/tasks?project=${project.id}&new=1`}
-            className="text-blue-600 underline"
+            className="text-accent underline"
           >
             タスクを追加
           </Link>

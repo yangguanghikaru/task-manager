@@ -113,10 +113,10 @@ function FilterSelect({
   children: ReactNode;
 }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1 text-sm">
+    <label className="flex min-w-0 flex-col gap-1 text-sm text-muted">
       {label}
       <select
-        className="rounded border bg-white px-2 py-1 text-base text-black md:text-sm"
+        className="border bg-field px-2 py-1 text-base text-foreground md:text-sm"
         value={value}
         onChange={(e) => onChange(e.target.value || null)}
       >

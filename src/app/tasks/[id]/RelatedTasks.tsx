@@ -47,9 +47,9 @@ export default function RelatedTasks({ taskId }: { taskId: number }) {
       {result === null ? (
         <p>読み込み中…</p>
       ) : !result.ok ? (
-        <p className="text-red-500">{result.error}</p>
+        <p className="text-danger">{result.error}</p>
       ) : result.tasks.length === 0 ? (
-        <p className="text-gray-500">同じタグのタスクはありません</p>
+        <p className="text-muted">同じタグのタスクはありません</p>
       ) : (
         <ul>
           {/* API が返す順（同じタグの数が多い順 → 新しい順）のまま並べる */}
@@ -59,7 +59,7 @@ export default function RelatedTasks({ taskId }: { taskId: number }) {
               className="flex flex-col border-t py-1 md:flex-row md:gap-2"
             >
               <TaskLink task={task} />
-              <span className="shrink-0 text-gray-500">
+              <span className="shrink-0 text-muted">
                 {task.projectName}・{TASK_STATUS_LABELS[task.status]}・
                 {task.sharedTags.map((t) => t.name).join("、")}
               </span>

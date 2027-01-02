@@ -74,7 +74,7 @@ export default function ProjectMemoEditor({
           value={meetingDate}
           min={MIN_DATE}
           onChange={(e) => setMeetingDate(e.target.value)}
-          className="w-48 rounded border bg-white px-2 py-1 text-black"
+          className="w-48 border bg-field px-2 py-1 text-foreground"
         />
       </label>
       <label className="flex flex-col gap-1">
@@ -85,14 +85,14 @@ export default function ProjectMemoEditor({
           value={memo}
           onChange={(e) => setMemo(e.target.value)}
           rows={10}
-          className="rounded border bg-white px-2 py-1 font-mono text-base text-black md:text-sm"
+          className="border bg-field px-2 py-1 text-base text-foreground md:text-sm"
         />
       </label>
       <div className="flex gap-3">
         <button
           type="submit"
           disabled={!changed || saving}
-          className="rounded border px-4 py-1 disabled:opacity-50"
+          className="bg-foreground px-4 py-1 text-background disabled:opacity-50"
         >
           {saving ? "保存中…" : "保存"}
         </button>
@@ -100,12 +100,12 @@ export default function ProjectMemoEditor({
           type="button"
           onClick={onCancel}
           disabled={saving}
-          className="rounded border px-4 py-1 disabled:opacity-50"
+          className="border px-4 py-1 disabled:opacity-50"
         >
           キャンセル
         </button>
       </div>
-      {error && <p className="text-red-500">{error}</p>}
+      {error && <p className="text-danger">{error}</p>}
     </form>
   );
 }

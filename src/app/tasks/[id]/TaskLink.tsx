@@ -8,7 +8,7 @@ export default function TaskLink({ task }: { task: TaskLinkRow }) {
   return (
     <Link
       href={`/tasks/${task.id}`}
-      className="min-w-0 break-all text-blue-600 underline"
+      className="min-w-0 break-all text-accent underline"
     >
       {task.title}
     </Link>

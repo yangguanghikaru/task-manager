@@ -16,9 +16,7 @@ export default function Markdown({
   size?: "sm";
 }) {
   const className =
-    size === "sm"
-      ? "prose prose-sm max-w-none dark:prose-invert"
-      : "prose max-w-none dark:prose-invert";
+    size === "sm" ? "prose prose-sm max-w-none" : "prose max-w-none";
   return (
     <div className={className}>
       <ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>

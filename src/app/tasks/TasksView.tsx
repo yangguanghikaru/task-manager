@@ -119,7 +119,7 @@ export default function TasksView() {
     return <p className="p-4 md:p-8">読み込み中…</p>;
   }
   if (!result.ok) {
-    return <p className="p-4 md:p-8 text-red-500">{result.error}</p>;
+    return <p className="p-4 md:p-8 text-danger">{result.error}</p>;
   }
 
   const { tasks, projects, people, tags, today } = result;
@@ -268,13 +268,13 @@ export default function TasksView() {
         {/* order-last：スマホで、登録フォームを一覧より上に出すため */}
         <section className="order-last md:order-none">
           {notFound && (
-            <p className="mb-2 text-red-500">
+            <p className="mb-2 text-danger">
               指定されたプロジェクトは見つかりません。すべてのタスクを表示しています。
             </p>
           )}
           <button
             type="button"
-            className="mb-2 rounded bg-blue-600 px-4 py-1 text-white"
+            className="mb-2 bg-foreground px-4 py-1 text-background"
             onClick={() => replaceQuery({ selected: null, new: "1" })}
           >
             新規登録
@@ -321,7 +321,7 @@ export default function TasksView() {
           // スマホでは出さない（一覧から S3 へ直接移るため）
           <div className="hidden md:block">
             {selectedIsHidden && (
-              <p className="mb-2 text-sm text-gray-500">
+              <p className="mb-2 text-sm text-muted">
                 今の絞り込みでは、一覧に表示されていません
               </p>
             )}
@@ -354,16 +354,13 @@ function ProjectLink({
     <li className="py-1">
       <Link
         href={href}
-        className={selected ? "font-bold" : "hover:underline"}
+        className={selected ? "font-bold text-accent" : "hover:underline"}
         aria-current={selected ? "page" : undefined}
       >
         {label}
       </Link>
       {detailHref !== undefined && (
-        <Link
-          href={detailHref}
-          className="ml-2 text-sm text-blue-600 underline"
-        >
+        <Link href={detailHref} className="ml-2 text-sm text-accent underline">
           詳細
         </Link>
       )}
@@ -387,11 +384,11 @@ function TaskCards({
         <li key={task.id} className="border-b">
           <Link href={`/tasks/${task.id}`} className="block py-3">
             <span className="block">{task.title}</span>
-            <span className="mt-1 flex flex-wrap gap-x-3 text-sm text-gray-500">
+            <span className="mt-1 flex flex-wrap gap-x-3 text-sm text-muted">
               {showProject && <span>{task.project.name}</span>}
               <span>{task.assignee.name}</span>
               {!task.assignee.isMe && (
-                <span className="text-orange-600">依頼中</span>
+                <span className="text-accent">依頼中</span>
               )}
               {task.dueDate !== null && (
                 <span>期日 {formatDateJa(task.dueDate, today)}</span>
@@ -422,17 +419,17 @@ function TaskTable({
     <table className="hidden w-full text-left md:table">
       <thead>
         <tr className="border-b">
-          <th className="py-2">タイトル</th>
-          {showProject && <th className="py-2">プロジェクト</th>}
-          <th className="py-2">担当者</th>
-          <th className="py-2">期日</th>
+          <th className="py-2 text-muted">タイトル</th>
+          {showProject && <th className="py-2 text-muted">プロジェクト</th>}
+          <th className="py-2 text-muted">担当者</th>
+          <th className="py-2 text-muted">期日</th>
         </tr>
       </thead>
       <tbody>
         {tasks.map((task) => (
           <tr
             key={task.id}
-            className={`cursor-pointer border-b ${task.id === selectedId ? "bg-blue-500/20" : ""}`}
+            className={`cursor-pointer border-b ${task.id === selectedId ? "bg-accent/20" : ""}`}
             onClick={() => onSelect(task.id)}
           >
             <td className="py-2">
@@ -445,7 +442,7 @@ function TaskTable({
             <td className="py-2">
               {task.assignee.name}
               {!task.assignee.isMe && (
-                <span className="ml-2 text-sm text-orange-600">依頼中</span>
+                <span className="ml-2 text-sm text-accent">依頼中</span>
               )}
             </td>
             <td className="py-2">

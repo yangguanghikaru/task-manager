@@ -98,7 +98,7 @@ export default function AttachmentUploadButton({
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={uploading}
-        className="text-sm text-blue-600 disabled:opacity-50"
+        className="text-sm text-accent disabled:opacity-50"
       >
         {uploading ? uploadingLabel : "添付"}
       </button>
