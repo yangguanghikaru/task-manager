@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Kaisei_Opti, Zen_Kaku_Gothic_New } from "next/font/google";
 import "./globals.css";
+import BackgroundWaves from "@/components/BackgroundWaves";
 import Header from "@/components/Header";
 
 // 書体（docs/screens.md の「共通」）。subsets は「先に読み込む（preload する）文字の範囲」の指定で、
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${kaiseiOpti.variable} ${zenKakuGothicNew.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <BackgroundWaves />
         <Header />
         {children}
       </body>

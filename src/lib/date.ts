@@ -120,6 +120,23 @@ export function formatDateJa(date: string, today: string): string {
 }
 
 /**
+ * 今日の画面の見出しに使う、月日と曜日を返す（例：{ monthDay: "1月2日", weekday: "土曜日" }）。
+ * 月と日はゼロ埋めしない。大きさと色を変えて出すので、1つの文字列にせず分けて返す。
+ *
+ * 前提と曜日の求め方は getDayOfWeek と同じ（入力チェックをしない）。
+ */
+export function formatMonthDayJa(date: string): {
+  monthDay: string;
+  weekday: string;
+} {
+  const [, month, day] = date.split("-");
+  return {
+    monthDay: `${Number(month)}月${Number(day)}日`,
+    weekday: `${WEEKDAYS_JA[getDayOfWeek(date)]}曜日`,
+  };
+}
+
+/**
  * 画面に表示するための日時の文字列を返す（例：12/5（土）20:25）。
  * - dateTime は API が返す ISO 形式の文字列（例："2026-12-05T11:25:20.468Z"）
  * - 日本時間に直し、日付の部分は formatDateJa と同じ形、続けて時刻を "HH:mm"（間に空白なし）

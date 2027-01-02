@@ -4,6 +4,7 @@ import {
   formatBackupFolderName,
   formatDateJa,
   formatDateTimeJa,
+  formatMonthDayJa,
   getDayOfWeek,
   getEndOfWeek,
   getTodayInTokyo,
@@ -210,6 +211,37 @@ describe("formatDateJa", () => {
     },
   ])("#$no $note（$date）→ $expected", ({ date, today, expected }) => {
     expect(formatDateJa(date, today)).toBe(expected);
+  });
+});
+
+describe("formatMonthDayJa", () => {
+  it.each([
+    {
+      no: 1,
+      note: "月と日をゼロ埋めしない",
+      date: "2027-01-02",
+      expected: { monthDay: "1月2日", weekday: "土曜日" },
+    },
+    {
+      no: 2,
+      note: "2けたの月と日",
+      date: "2026-12-25",
+      expected: { monthDay: "12月25日", weekday: "金曜日" },
+    },
+    {
+      no: 3,
+      note: "日曜日（曜日の並びの先頭）",
+      date: "2027-01-03",
+      expected: { monthDay: "1月3日", weekday: "日曜日" },
+    },
+    {
+      no: 4,
+      note: "うるう日",
+      date: "2028-02-29",
+      expected: { monthDay: "2月29日", weekday: "火曜日" },
+    },
+  ])("#$no $note（$date）", ({ date, expected }) => {
+    expect(formatMonthDayJa(date)).toEqual(expected);
   });
 });
 
