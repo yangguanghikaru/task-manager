@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { isActiveNav, NAV_LINKS } from "@/lib/nav";
+import { drawWaveLines } from "./wave-lines";
 
 // 描く間隔（毎秒30回まで）。画面の更新の時刻は少し揺れるので、1ミリ秒だけ早くても描く
 // （そうしないと、毎秒60回の画面で1回飛ばして毎秒20回になることがある）
@@ -65,25 +66,16 @@ export default function NavWave() {
       const wide = desktop.matches ? 78 : 46;
       const amp = still ? 9 : 9 + 8 * Math.exp(-(now - movedAt) / 500);
       const t = still ? 0 : now / 1000;
-      for (let k = 5; k >= 0; k--) {
-        g!.beginPath();
-        // x < w + 2：幅が奇数のときも、右の端まで線を引く
-        for (let x = 0; x < w + 2; x += 2) {
-          let y = h / 2;
-          if (cx !== null) {
-            const u = (x - cx) / wide;
-            const e = Math.exp(-u * u * (1 + k * 0.1));
-            y +=
-              e * amp * (1 - k * 0.3) * Math.sin(u * 7.5 + t * 1.6 + k * 0.12);
-          }
-          if (x === 0) g!.moveTo(x, y);
-          else g!.lineTo(x, y);
-        }
-        g!.strokeStyle = k === 0 ? accent : foreground;
-        g!.globalAlpha = k === 0 ? 1 : 0.42 - k * 0.055;
-        g!.lineWidth = k === 0 ? 1.8 : 1;
-        g!.stroke();
-      }
+      drawWaveLines(g!, {
+        width: w,
+        height: h,
+        cx,
+        wide,
+        amp,
+        t,
+        accent,
+        foreground,
+      });
     }
 
     // requestAnimationFrame は、タブが隠れている間はブラウザーが呼ばない（そのあいだは描かない）

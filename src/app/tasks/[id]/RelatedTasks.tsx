@@ -42,8 +42,8 @@ export default function RelatedTasks({ taskId }: { taskId: number }) {
   }, [taskId]);
 
   return (
-    <section className="mb-8 max-w-2xl">
-      <h2 className="mb-3 text-lg font-bold">同じ技術タグのタスク</h2>
+    <section>
+      <h2 className="mb-3 text-2xl font-bold">同じ技術タグのタスク</h2>
       {result === null ? (
         <p>読み込み中…</p>
       ) : !result.ok ? (
@@ -54,15 +54,14 @@ export default function RelatedTasks({ taskId }: { taskId: number }) {
         <ul>
           {/* API が返す順（同じタグの数が多い順 → 新しい順）のまま並べる */}
           {result.tasks.map((task) => (
-            <li
-              key={task.id}
-              className="flex flex-col border-t py-1 md:flex-row md:gap-2"
-            >
-              <TaskLink task={task} />
-              <span className="shrink-0 text-muted">
+            <li key={task.id} className="border-t py-[11px]">
+              <div className="font-bold">
+                <TaskLink task={task} />
+              </div>
+              <p className="text-sm text-muted">
                 {task.projectName}・{TASK_STATUS_LABELS[task.status]}・
                 {task.sharedTags.map((t) => t.name).join("、")}
-              </span>
+              </p>
             </li>
           ))}
         </ul>

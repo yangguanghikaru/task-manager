@@ -10,6 +10,7 @@ import RecordItem from "./RecordItem";
 import TaskDeleteButton from "./TaskDeleteButton";
 import type { TagMasterRow, TaskDetail, TaskTagRow } from "./task-detail-types";
 import TaskEditForm from "./TaskEditForm";
+import TaskHeader from "./TaskHeader";
 import TaskItems from "./TaskItems";
 import TaskLink from "./TaskLink";
 import RelatedTasks from "./RelatedTasks";
@@ -219,110 +220,124 @@ export default function TaskDetailView() {
   }
 
   return (
-    <main className="p-4 md:p-8 wrap-break-word md:wrap-normal">
-      <h1 className="mb-4 text-2xl font-bold">{task.title}</h1>
+    // 幅は S1 と同じ（中身が最大 1240px）
+    <main className="mx-auto w-full max-w-[calc(1240px+4rem)] p-4 wrap-break-word md:p-8">
+      {/* 編集中も、見出しは保存済みの値のまま出す */}
+      <TaskHeader task={task} today={today} />
 
-      {editingId === task.id ? (
-        // key：別のタスクへ移ったら、そのタスクの値からフォームを作り直す。
-        // 同じ <main> の中の RecordForm も key={task.id} なので、重ならないように "edit-" をつける
-        // （同じ親の子で key が重なると、React が要素を取り違え、保存後にフォームが消えなかった）
-        <TaskEditForm
-          key={`edit-${task.id}`}
-          task={task}
-          onSaved={handleTaskSaved}
-          onCancel={() => setEditingId(null)}
-        />
-      ) : (
-        // 編集中は「削除」を出さない（編集中はこの側が出ないので、「削除」も出ない）
-        <>
-          <div className="mb-2 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setEditingId(task.id)}
-              className="border px-4 py-1"
-            >
-              編集
-            </button>
-            {/* key：別のタスクへ移ったら、前のタスクのエラー文を残さない */}
-            <TaskDeleteButton
-              key={`delete-${task.id}`}
-              taskId={task.id}
-              projectId={task.projectId}
-            />
-          </div>
-          <TaskItems task={task} today={today} />
-        </>
-      )}
-
-      {/* 技術タグ（ADR-024）。編集中でも出す。
-          key：別のタスクへ移ったら、前のタスクのエラー文や選んだタグを残さない */}
-      <TaskTags
-        key={`tags-${task.id}`}
-        taskId={task.id}
-        title={task.title}
-        recordBodies={records.map((r) => r.body)}
-        tags={task.tags}
-        allTags={allTags}
-        onChanged={handleTagsChanged}
-      />
-
-      {/* 同じ技術タグのタスク。このタスクにタグがなければ出さない。
-          key：別のタスクへ移ったときと、タグを付け外ししたとき（付いているタグの id が変わったとき）に作り直して取り直す */}
-      {task.tags.length > 0 && (
-        <RelatedTasks
-          key={`related-${task.id}-${task.tags.map((t) => t.id).join(",")}`}
-          taskId={task.id}
-        />
-      )}
-
-      {task.fixes.length > 0 && (
-        <section className="mb-8 max-w-2xl">
-          <h2 className="mb-3 text-lg font-bold">このタスクの修正</h2>
-          <ul>
-            {/* API が返す順（新しい順）のまま並べる */}
-            {task.fixes.map((fix) => (
-              <li key={fix.id} className="flex gap-2 border-t py-1">
-                <TaskLink task={fix} />
-                <span className="shrink-0 text-muted">
-                  {TASK_STATUS_LABELS[fix.status]}
-                </span>
-              </li>
-            ))}
-          </ul>
+      {/* 1024px 以上は2列（左に対応記録、右に内容など）。それより狭いときは、HTML の順のまま1列 */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-y-12 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-x-[72px]">
+        <section>
+          <h2 className="mb-4 text-2xl font-bold">対応記録</h2>
+          {/* key：別のタスクへ移ったら、書きかけを捨てて、そのタスクの種類の型から作り直す */}
+          <RecordForm
+            key={task.id}
+            taskId={task.id}
+            kind={task.kind}
+            onAdded={handleAdded}
+          />
+          {records.length === 0 ? (
+            <p>まだ記録はありません</p>
+          ) : (
+            <ul>
+              {/* API が返す順（新しい順）のまま並べる */}
+              {records.map((record) => (
+                <RecordItem
+                  key={record.id}
+                  record={record}
+                  kind={task.kind}
+                  today={today}
+                  onUpdated={handleUpdated}
+                  onAttachmentsAdded={(attachments) =>
+                    handleAttachmentsAdded(record.id, attachments)
+                  }
+                  onAttachmentDeleted={(attachmentId) =>
+                    handleAttachmentDeleted(record.id, attachmentId)
+                  }
+                  onDeleted={() => handleDeleted(record.id)}
+                />
+              ))}
+            </ul>
+          )}
         </section>
-      )}
 
-      <h2 className="mb-3 text-lg font-bold">対応記録</h2>
-      {/* key：別のタスクへ移ったら、書きかけを捨てて、そのタスクの種類の型から作り直す */}
-      <RecordForm
-        key={task.id}
-        taskId={task.id}
-        kind={task.kind}
-        onAdded={handleAdded}
-      />
-      {records.length === 0 ? (
-        <p>まだ記録はありません</p>
-      ) : (
-        <ul className="max-w-3xl">
-          {/* API が返す順（新しい順）のまま並べる */}
-          {records.map((record) => (
-            <RecordItem
-              key={record.id}
-              record={record}
-              kind={task.kind}
-              today={today}
-              onUpdated={handleUpdated}
-              onAttachmentsAdded={(attachments) =>
-                handleAttachmentsAdded(record.id, attachments)
-              }
-              onAttachmentDeleted={(attachmentId) =>
-                handleAttachmentDeleted(record.id, attachmentId)
-              }
-              onDeleted={() => handleDeleted(record.id)}
+        <div className="flex flex-col gap-10">
+          <section>
+            <h2 className="mb-3 text-2xl font-bold">内容</h2>
+            {editingId === task.id ? (
+              // key：別のタスクへ移ったら、そのタスクの値からフォームを作り直す。
+              // 同じ親の子で key が重なると、React が要素を取り違える（前に、保存後にフォームが消えなかった）ので、
+              // このファイルの key には "edit-" などをつけて、部品を動かしても重ならないようにする
+              <TaskEditForm
+                key={`edit-${task.id}`}
+                task={task}
+                onSaved={handleTaskSaved}
+                onCancel={() => setEditingId(null)}
+              />
+            ) : (
+              // 編集中は「削除」を出さない（編集中はこの側が出ないので、「削除」も出ない）
+              <>
+                <TaskItems task={task} today={today} />
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingId(task.id)}
+                    className="border px-4 py-1"
+                  >
+                    編集
+                  </button>
+                  {/* key：別のタスクへ移ったら、前のタスクのエラー文を残さない */}
+                  <TaskDeleteButton
+                    key={`delete-${task.id}`}
+                    taskId={task.id}
+                    projectId={task.projectId}
+                  />
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* 技術タグ（ADR-024）。編集中でも出す。
+              key：別のタスクへ移ったら、前のタスクのエラー文や選んだタグを残さない */}
+          <TaskTags
+            key={`tags-${task.id}`}
+            taskId={task.id}
+            title={task.title}
+            recordBodies={records.map((r) => r.body)}
+            tags={task.tags}
+            allTags={allTags}
+            onChanged={handleTagsChanged}
+          />
+
+          {/* 同じ技術タグのタスク。このタスクにタグがなければ出さない。
+              key：別のタスクへ移ったときと、タグを付け外ししたとき（付いているタグの id が変わったとき）に作り直して取り直す */}
+          {task.tags.length > 0 && (
+            <RelatedTasks
+              key={`related-${task.id}-${task.tags.map((t) => t.id).join(",")}`}
+              taskId={task.id}
             />
-          ))}
-        </ul>
-      )}
+          )}
+
+          {task.fixes.length > 0 && (
+            <section>
+              <h2 className="mb-3 text-2xl font-bold">このタスクの修正</h2>
+              <ul>
+                {/* API が返す順（新しい順）のまま並べる */}
+                {task.fixes.map((fix) => (
+                  <li key={fix.id} className="border-t py-[11px]">
+                    <div className="font-bold">
+                      <TaskLink task={fix} />
+                    </div>
+                    <p className="text-sm text-muted">
+                      {TASK_STATUS_LABELS[fix.status]}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
     </main>
   );
 }

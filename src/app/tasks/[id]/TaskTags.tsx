@@ -67,8 +67,8 @@ export default function TaskTags({
   }
 
   return (
-    <section className="mb-8 max-w-2xl">
-      <h2 className="mb-3 text-lg font-bold">技術タグ</h2>
+    <section>
+      <h2 className="mb-3 text-2xl font-bold">技術タグ</h2>
 
       {/* 付いているタグ */}
       {tags.length === 0 ? (

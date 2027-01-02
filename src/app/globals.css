@@ -127,3 +127,28 @@ html:root {
 .prose pre {
   border-radius: 0;
 }
+
+/* 大きいほうの Markdown（タスク詳細の対応記録とプレビュー。S2 と S7 は prose-sm なので変わらない） */
+.prose:not(.prose-sm) {
+  font-size: 17px;
+  line-height: 1.9;
+
+  p,
+  li {
+    max-width: 40em;
+  }
+
+  /* 画面の h2（24px）より目立たないようにする */
+  h1,
+  h2,
+  h3 {
+    font-size: 20px;
+    line-height: 1.5;
+  }
+
+  /* コードブロックと表は、本文を大きくする前の大きさのまま */
+  pre,
+  table {
+    font-size: 14px;
+  }
+}

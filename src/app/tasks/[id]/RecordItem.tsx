@@ -104,7 +104,7 @@ export default function RecordItem({
   }
 
   return (
-    <li className="mb-4 border p-3">
+    <li className="mb-10 border-t border-frame pt-4">
       <div className="mb-2 flex items-center justify-between gap-2">
         <RecordDateTime
           createdAt={record.createdAt}
@@ -113,7 +113,7 @@ export default function RecordItem({
         />
         {/* 編集中は「添付」「編集」「削除」を出さない */}
         {draft === null && (
-          <div className="flex gap-3">
+          <div className="flex shrink-0 gap-3 whitespace-nowrap">
             <AttachmentUploadButton
               recordId={record.id}
               onAdded={onAttachmentsAdded}
@@ -138,8 +138,9 @@ export default function RecordItem({
 
       {draft === null ? (
         // 修正の型で書かなかった見出しは、表示だけ隠す（保存した本文は変えない）
-        // スマホでは、幅の広い表などがあっても画面全体を動かさず、本文の中だけを横に動かす
-        <div className="overflow-x-auto md:overflow-visible">
+        // スマホでは、幅の広い表などがあっても画面全体を動かさず、本文の中だけを横に動かす。
+        // 2列のとき（lg 以上）も、はみ出した表が右の列に重ならないように、同じにする
+        <div className="overflow-x-auto md:overflow-visible lg:overflow-x-auto">
           <Markdown>{hideEmptyTemplateSections(record.body, kind)}</Markdown>
         </div>
       ) : (

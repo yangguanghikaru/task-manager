@@ -86,7 +86,7 @@ export default function RecordForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mb-6 max-w-3xl">
+    <form onSubmit={handleSubmit} className="mb-10">
       <RecordBodyEditor
         kind={kind}
         body={body}

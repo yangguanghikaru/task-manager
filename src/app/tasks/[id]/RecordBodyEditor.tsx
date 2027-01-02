@@ -38,7 +38,7 @@ export default function RecordBodyEditor({
       </div>
 
       {preview ? (
-        <div className="min-h-60 overflow-x-auto border p-3 md:overflow-visible">
+        <div className="min-h-60 overflow-x-auto border p-3 md:overflow-visible lg:overflow-x-auto">
           {/* 一覧と同じく、書かなかった型の見出しは隠す（入力欄の中身と、送る本文は変えない） */}
           <Markdown>{hideEmptyTemplateSections(body, kind)}</Markdown>
         </div>

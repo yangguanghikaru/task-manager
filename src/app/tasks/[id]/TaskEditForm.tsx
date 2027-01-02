@@ -92,7 +92,7 @@ export default function TaskEditForm({
 
   if (options === null) {
     return (
-      <div className="mb-8 max-w-2xl">
+      <div>
         {error ? <p className="text-danger">{error}</p> : <p>読み込み中…</p>}
         <button
           type="button"
@@ -156,10 +156,7 @@ export default function TaskEditForm({
   const inputClass = "border bg-field px-2 py-1 text-foreground";
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="mb-8 flex max-w-2xl flex-col gap-3"
-    >
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       <Field label="タイトル">
         <input
           className={inputClass}
